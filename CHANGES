@@ -29,6 +29,8 @@ version 8.3.1 (unreleased):
           reverse DNS is only used (as a domain suffix match) with --with-trustrevdns
         - IPv6 builds: IPv4 clients on a dual-stack listener (::ffff:a.b.c.d) now match
           IPv4 CIDR access list entries
+        - Fix a group process crash when a task (^Ec!) was invoked on a console with
+          tasklist "" (now reports the task as undefined)
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

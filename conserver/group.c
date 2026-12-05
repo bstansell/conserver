@@ -1748,8 +1748,10 @@ void InvokeTask(CONSCLIENT *pCLServing, CONSENT *pCEServing, char id) {
         return;
     }
 
-    if ((char *)0 != strchr(pCEServing->tasklist, id) ||
-        (char *)0 != strchr(pCEServing->tasklist, '*')) {
+    /* a NULL tasklist (tasklist "") means no tasks are available */
+    if (pCEServing->tasklist != (char *)0 &&
+        ((char *)0 != strchr(pCEServing->tasklist, id) ||
+         (char *)0 != strchr(pCEServing->tasklist, '*'))) {
         for (t = taskList; t != (TASKS *)0; t = t->next) {
             if (t->id == id)
                 break;
