@@ -36,18 +36,18 @@
  */
 
 typedef struct access {
-    char ctrust;		/* how much do we trust the host        */
-    char *pcwho;		/* what is the hosts name/ip number     */
-    int isCIDR;			/* is this a CIDR addr (or hostname?)   */
-    struct access *pACnext;	/* next access list                     */
+    char ctrust;            /* how much do we trust the host        */
+    char *pcwho;            /* what is the hosts name/ip number     */
+    int isCIDR;             /* is this a CIDR addr (or hostname?)   */
+    struct access *pACnext; /* next access list                     */
 } ACCESS;
 
 extern char AccType(INADDR_STYPE *, char **);
 extern void SetDefAccess(
 #if USE_IPV6
-			    void
+    void
 #else
-			    struct in_addr *, char *
+    struct in_addr *, char *
 #endif
-    );
+);
 extern void DestroyAccessList(ACCESS *);

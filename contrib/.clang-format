@@ -1,0 +1,3 @@
+# contrib/ is third-party code; leave its formatting alone.
+DisableFormat: true
+SortIncludes: Never
