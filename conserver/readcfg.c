@@ -3359,6 +3359,11 @@ ConsoleDestroy(void)
 
     CONDDEBUG((1, "ConsoleDestroy() [%s:%d]", file, line));
 
+    /* parsing is done, so drop the lookup index before ConsoleAdd()
+     * and the final drain unlink/free entries out from under it
+     */
+    ParserConsolesHashClear();
+
     /* move aside any existing groups */
     pGroupsOld = pGroups;
     pGroups = (GRPENT *)0;
@@ -3639,7 +3644,6 @@ ConsoleDestroy(void)
     DestroyParserDefaultOrConsole(parserConsoleTemp, (CONSENT **)0,
 				  (CONSENT ***)0);
     parserConsoles = parserConsoleTemp = (CONSENT *)0;
-    ParserConsolesHashClear();
 
     /* here we check on the client permissions and adjust accordingly */
     if (!isMaster && pGroups != (GRPENT *)0) {
