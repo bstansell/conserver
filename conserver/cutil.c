@@ -2057,21 +2057,40 @@ ProbeInterfaces(in_addr_t bindAddr)
 }
 #endif /* USE_IPV6 */
 
-/* IsMe() is called once per console per process per reread.
- * getifaddrs()/freeifaddrs() every call, which thrashes the global
- * netlink_table_lock Therefore we cache, WARNING: caches results
- * for process lifetime though
+#if USE_IPV6
+/* IsMe() is called once per console per process on every config read.
+ * Calling getifaddrs()/freeifaddrs() each time thrashes the kernel's
+ * global netlink_table_lock, so cache the interface list and each
+ * hostname's answer.  The caches only live for one config read
+ * (IsMeFlush() at the start of ReadCfg()), so a reread still picks up
+ * interface and DNS changes.
  */
-#define ISME_CACHE_SIZE 256
+# define ISME_CACHE_SIZE 256
 static struct {
     char *name;
     int result;
 } isme_result_cache[ISME_CACHE_SIZE];
 static int isme_result_cache_count = 0;
-#if USE_IPV6
 static struct ifaddrs *isme_cached_addrs = (struct ifaddrs *)0;
 static int isme_addrs_initialized = 0;
 #endif
+
+/* forget cached IsMe() answers so the next call looks everything up again */
+void
+IsMeFlush(void)
+{
+#if USE_IPV6
+    int i;
+
+    for (i = 0; i < isme_result_cache_count; i++)
+	free(isme_result_cache[i].name);
+    isme_result_cache_count = 0;
+    if (isme_cached_addrs != (struct ifaddrs *)0)
+	freeifaddrs(isme_cached_addrs);
+    isme_cached_addrs = (struct ifaddrs *)0;
+    isme_addrs_initialized = 0;
+#endif
+}
 
 int
 IsMe(char *id)
@@ -2088,8 +2107,11 @@ IsMe(char *id)
 
     /* hostname memo: most consoles share a handful of master names */
     for (i = 0; i < isme_result_cache_count; i++) {
-	if (strcmp(isme_result_cache[i].name, id) == 0)
+	if (strcmp(isme_result_cache[i].name, id) == 0) {
+	    CONDDEBUG((1, "IsMe: ret %d id %s (cached)",
+		       isme_result_cache[i].result, id));
 	    return isme_result_cache[i].result;
+	}
     }
 
     memset(&hints, 0, sizeof(hints));
@@ -2102,7 +2124,7 @@ IsMe(char *id)
 	return 0;
     }
 
-    /* get list of all addresses on system (cached for process lifetime) */
+    /* get list of all addresses on system (cached until IsMeFlush()) */
     if (!isme_addrs_initialized) {
 	error = getifaddrs(&isme_cached_addrs);
 	if (error) {
@@ -2149,7 +2171,7 @@ IsMe(char *id)
 
   done:
     freeaddrinfo(res);
-    /* NB: isme_cached_addrs is process-lifetime; do NOT freeifaddrs */
+    /* NB: isme_cached_addrs is freed by IsMeFlush(), not here */
     CONDDEBUG((1, "IsMe: ret %d id %s", ret, id));
 
     /* memoize so next call skips both getaddrinfo and the inner loop */

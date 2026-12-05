@@ -5209,6 +5209,11 @@ ReadCfg(char *filename, FILE *fp)
 #endif
     isStartup = (pGroups == (GRPENT *)0 && pRCList == (REMOTE *)0);
 
+    /* IsMe() caches are only good for one read: pick up any interface
+     * or DNS changes since the last one
+     */
+    IsMeFlush();
+
     /* initialize the break lists */
     for (i = 0; i < BREAKLISTSIZE; i++) {
 	if (breakList[i].seq == (STRING *)0) {
