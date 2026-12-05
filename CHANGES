@@ -18,6 +18,9 @@ version 8.3.1 (unreleased):
         - autoreinit: retry network and IPMI consoles every minute when a reconnect fails
           after the connection attempt starts (refused, timed out, or IPMI SoL error),
           instead of leaving them down (Greg Becker <becker.greg@att.net>)
+        - New tcpkeepalive console option: set the TCP keepalive idle time and probe
+          interval for network consoles, so a dead connection to a terminal server is
+          noticed and reconnected (Greg Becker <becker.greg@att.net>)
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

@@ -548,6 +548,8 @@ void ApplyDefault(CONSENT *d, CONSENT *c) {
         c->parity = d->parity;
     if (d->idletimeout != 0)
         c->idletimeout = d->idletimeout;
+    if (d->tcpkeepalive != 0)
+        c->tcpkeepalive = d->tcpkeepalive;
     if (d->logfilemax != 0)
         c->logfilemax = d->logfilemax;
     if (d->inituid != 0)
@@ -1974,6 +1976,38 @@ void DefaultItemIdletimeout(char *id) {
     ProcessIdletimeout(parserDefaultTemp, id);
 }
 
+void ProcessTcpKeepalive(CONSENT *c, char *id) {
+    char *p;
+    int factor = 0;
+
+    if ((id == (char *)0) || (*id == '\000')) {
+        c->tcpkeepalive = 0;
+        return;
+    }
+    for (p = id; factor == 0 && *p != '\000'; p++)
+        if (*p == 's' || *p == 'S')
+            factor = 1;
+        else if (*p == 'm' || *p == 'M')
+            factor = 60;
+        else if (*p == 'h' || *p == 'H')
+            factor = 60 * 60;
+        else if (!isdigit((int)(*p)))
+            break;
+    /* if it wasn't a number or a qualifier wasn't at the end */
+    if (*p != '\000') {
+        if (isMaster)
+            Error("invalid tcpkeepalive specification `%s' [%s:%d]", id, file,
+                  line);
+        return;
+    }
+    c->tcpkeepalive = (time_t)atoi(id) * (factor == 0 ? 1 : factor);
+}
+
+void DefaultItemTcpKeepalive(char *id) {
+    CONDDEBUG((1, "DefaultItemTcpKeepalive(%s) [%s:%d]", id, file, line));
+    ProcessTcpKeepalive(parserDefaultTemp, id);
+}
+
 void ProcessRoRw(CONSENTUSERS **ppCU, char *id) {
     char *token = (char *)0;
     PARSERGROUP *pg = (PARSERGROUP *)0;
@@ -2966,6 +3000,9 @@ void ConsoleAdd(CONSENT *c) {
              timers[T_CIDLE] > pCEmatch->lastWrite + pCEmatch->idletimeout))
             timers[T_CIDLE] = pCEmatch->lastWrite + pCEmatch->idletimeout;
 
+        /* takes effect when the console next connects */
+        pCEmatch->tcpkeepalive = c->tcpkeepalive;
+
         pCEmatch->logfilemax = c->logfilemax;
         if (pCEmatch->logfilemax != (off_t)0 && timers[T_ROLL] == (time_t)0)
             timers[T_ROLL] = time((time_t *)0);
@@ -3615,6 +3652,11 @@ void ConsoleItemBreaklist(char *id) {
 void ConsoleItemIdletimeout(char *id) {
     CONDDEBUG((1, "ConsoleItemIdletimeout(%s) [%s:%d]", id, file, line));
     ProcessIdletimeout(parserConsoleTemp, id);
+}
+
+void ConsoleItemTcpKeepalive(char *id) {
+    CONDDEBUG((1, "ConsoleItemTcpKeepalive(%s) [%s:%d]", id, file, line));
+    ProcessTcpKeepalive(parserConsoleTemp, id);
 }
 
 void ConsoleItemRo(char *id) {
@@ -4547,6 +4589,7 @@ ITEM keyDefault[] = {{"baud", DefaultItemBaud},
                      {"ro", DefaultItemRo},
                      {"rw", DefaultItemRw},
                      {"tasklist", DefaultItemTasklist},
+                     {"tcpkeepalive", DefaultItemTcpKeepalive},
                      {"timestamp", DefaultItemTimestamp},
                      {"type", DefaultItemType},
                      {"uds", DefaultItemUds},
@@ -4595,6 +4638,7 @@ ITEM keyConsole[] = {{"aliases", ConsoleItemAliases},
                      {"ro", ConsoleItemRo},
                      {"rw", ConsoleItemRw},
                      {"tasklist", ConsoleItemTasklist},
+                     {"tcpkeepalive", ConsoleItemTcpKeepalive},
                      {"timestamp", ConsoleItemTimestamp},
                      {"type", ConsoleItemType},
                      {"uds", ConsoleItemUds},

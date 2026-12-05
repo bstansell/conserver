@@ -1207,6 +1207,45 @@ with the console.
 If ``*'' is used (the default), all defined tasks will be available.
 If the null string (``\f3""\fP'') is used, no tasks will be available.
 .TP
+\f3tcpkeepalive\fP \f2number\fP[\f3s\fP|\f3m\fP|\f3h\fP]
+.br
+conserver always turns on TCP keepalive (via SO_KEEPALIVE) for network
+consoles; this sets how quickly it notices a dead connection.
+Once the connection has been idle for
+.I number
+seconds, probes are sent every
+.I number
+seconds (or at the system's probe interval, if that is shorter); when
+the system's number of probes goes unanswered, the read
+fails and the console is reconnected (or, without
+.BR autoreinit ,
+goes down).
+If an `s', `m', or `h' is used after
+.IR number ,
+the specified time is interpreted as seconds, minutes, or hours.
+Values over 32767 seconds (about 9 hours), the most Linux accepts, are
+reduced to that.
+A terminal server that has gone away entirely is noticed after roughly
+.I number
+seconds plus the system's probe count (9 on Linux, 8 on FreeBSD and
+macOS) times the probe interval: about ten minutes for 60s on Linux.
+One that rebooted answers the first probe with a reset, so it is
+noticed after
+.I number
+seconds.
+Zero, the default, leaves the system's keepalive times, which on most
+systems wait two hours before the first probe, so a terminal server
+that reboots and forgets the connection isn't noticed until someone
+types on the console.
+Only consoles of
+.B type
+.B host
+use it.
+The idle time is set with the TCP_KEEPIDLE socket option (TCP_KEEPALIVE
+on macOS) and the probe interval with TCP_KEEPINTVL; FreeBSD, Linux, and
+macOS have both, and on a system with neither the option has no effect.
+Changes to this option take effect the next time the console connects.
+.TP
 \f3timestamp\fP [\f2number\fP[\f3m\fP|\f3h\fP|\f3d\fP|\f3l\fP]][\f3a\fP][\f3b\fP]|\f3""\fP
 .br
 Specifies the time between timestamps applied to the console
