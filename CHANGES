@@ -13,6 +13,11 @@ version 8.3.1 (unreleased):
           netlink lock contention with large configs (Jason Ni <jni@hudson-trading.com>)
         - Reformat the C sources with clang-format (LLVM style, see .clang-format),
           replacing package/run-gindent; no code changes
+        - Fix intermittent test #5 failures: the test config's 1s reinitcheck could
+          reopen the console the previous test had taken down
+        - autoreinit: retry network and IPMI consoles every minute when a reconnect fails
+          after the connection attempt starts (refused, timed out, or IPMI SoL error),
+          instead of leaving them down (Greg Becker <becker.greg@att.net>)
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
