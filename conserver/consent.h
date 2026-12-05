@@ -137,6 +137,7 @@ typedef struct consent { /* console information                  */
     gid_t initgid;            /* group to run initcmd as              */
     char *motd;               /* motd                                 */
     time_t idletimeout;       /* idle timeout                         */
+    time_t tcpkeepalive;      /* TCP keepalive idle/interval time     */
     char *idlestring;         /* string to print when idle            */
     unsigned short spinmax;   /* initialization spin maximum          */
     unsigned short spintimer; /* initialization spin timer            */

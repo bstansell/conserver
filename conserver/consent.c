@@ -38,6 +38,8 @@
 
 #include <compat.h>
 
+#include <limits.h>
+#include <netinet/tcp.h>
 #include <pwd.h>
 
 #include <cutil.h>
@@ -752,6 +754,49 @@ void ConsDown(CONSENT *pCE, FLAG downHard, FLAG force) {
     pCE->sentDoSGA = FLAGFALSE;
 }
 
+#if HAVE_SETSOCKOPT
+/* If the console has specified the tcpkeepalive option, set TCP keepalive's
+ * idle time to it, so the first probe goes out after that much idle time.
+ * All subsequent probes use it as their interval too, unless the system's
+ * interval is shorter, so a long keepalive time doesn't stretch them out.
+ * Without the option the system's times apply (two hours to the first
+ * probe on most systems), and a terminal server that rebooted, losing the
+ * connection, isn't noticed until someone types on the console.
+ */
+static void SetTcpKeepalive(CONSENT *pCE, int fd) {
+    int secs;
+#if defined(TCP_KEEPINTVL)
+    int intvl;
+    socklen_t len;
+#endif
+
+    if (pCE->tcpkeepalive <= (time_t)0)
+        return;
+    secs = pCE->tcpkeepalive > INT_MAX ? INT_MAX : (int)pCE->tcpkeepalive;
+
+#if defined(TCP_KEEPIDLE)
+    if (setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &secs, sizeof(secs)) < 0)
+        Error("[%s] setsockopt(%u,TCP_KEEPIDLE): %s", pCE->server, fd,
+              strerror(errno));
+#elif defined(TCP_KEEPALIVE)
+    /* macOS calls the idle time TCP_KEEPALIVE */
+    if (setsockopt(fd, IPPROTO_TCP, TCP_KEEPALIVE, &secs, sizeof(secs)) < 0)
+        Error("[%s] setsockopt(%u,TCP_KEEPALIVE): %s", pCE->server, fd,
+              strerror(errno));
+#endif
+
+#if defined(TCP_KEEPINTVL)
+    len = sizeof(intvl);
+    if (getsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &intvl, &len) == 0 &&
+        intvl <= secs)
+        return;
+    if (setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &secs, sizeof(secs)) < 0)
+        Error("[%s] setsockopt(%u,TCP_KEEPINTVL): %s", pCE->server, fd,
+              strerror(errno));
+#endif
+}
+#endif
+
 /* set up a console the way it should be for use to work with it	(ksb)
  * also, recover from silo over runs by dropping the line and re-opening
  * We also maintian the select set for the caller.
@@ -901,6 +946,7 @@ void ConsInit(CONSENT *pCE) {
                           pCE->server, host, serv, cofile, strerror(errno));
                     goto fail;
                 }
+                SetTcpKeepalive(pCE, cofile);
 #endif
                 if (!SetFlags(cofile, O_NONBLOCK, 0))
                     goto fail;
@@ -961,6 +1007,7 @@ void ConsInit(CONSENT *pCE) {
             close(cofile);
             return;
         }
+        SetTcpKeepalive(pCE, cofile);
 #endif
 
         if (!SetFlags(cofile, O_NONBLOCK, 0)) {
