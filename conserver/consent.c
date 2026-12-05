@@ -1318,30 +1318,23 @@ ConsInit(CONSENT *pCE)
 	StartInit(pCE);
 }
 
-int
-AddrsMatch(char *addr1, char *addr2)
-{
+/* The resolved addresses of one master hostname, for FindUniq() */
+typedef struct uniqaddrs {
 #if USE_IPV6
-    int error, ret = 0;
-    struct addrinfo *ai1, *ai2, *rp1, *rp2, hints;
+    struct addrinfo *ai;
 #else
-    /* so, since we might use inet_addr, we're going to use
-     * (in_addr_t)(-1) as a sign of an invalid ip address.
-     * sad, but true.
-     */
-    in_addr_t inAddr1 = (in_addr_t) (-1);
-    in_addr_t inAddr2 = (in_addr_t) (-1);
-# if HAVE_INET_ATON
-    struct in_addr inetAddr1;
-    struct in_addr inetAddr2;
-# endif
-#endif /* USE_IPV6 */
-
-    /* first try simple character string match */
-    if (strcasecmp(addr1, addr2) == 0)
-	return 1;
+    struct in_addr *addrs;
+    int count;
+#endif
+} UNIQADDRS;
 
 #if USE_IPV6
+static void
+UniqResolve(const char *name, UNIQADDRS *ua)
+{
+    int error;
+    struct addrinfo hints;
+
 # if HAVE_MEMSET
     memset(&hints, 0, sizeof(hints));
 # else
@@ -1350,191 +1343,226 @@ AddrsMatch(char *addr1, char *addr2)
     hints.ai_flags = AI_ADDRCONFIG;
     hints.ai_socktype = SOCK_STREAM;
 
-    error = getaddrinfo(addr1, NULL, &hints, &ai1);
-    if (error) {
-	Error("getaddrinfo(%s): %s", addr1, gai_strerror(error));
-	goto done;
+    error = getaddrinfo(name, NULL, &hints, &ua->ai);
+    if (error != 0) {
+	Error("getaddrinfo(%s): %s", name, gai_strerror(error));
+	ua->ai = (struct addrinfo *)0;
     }
-    error = getaddrinfo(addr2, NULL, &hints, &ai2);
-    if (error) {
-	Error("getaddrinfo(%s): %s", addr2, gai_strerror(error));
-	goto done;
-    }
+}
 
-    rp1 = ai1;
-    rp2 = ai2;
-    for (; rp1 != NULL; rp1 = rp1->ai_next) {
-	for (; rp2 != NULL; rp2 = rp2->ai_next) {
-	    if (rp1->ai_addr->sa_family != rp2->ai_addr->sa_family)
+static void
+UniqFree(UNIQADDRS *ua)
+{
+    if (ua->ai != (struct addrinfo *)0)
+	freeaddrinfo(ua->ai);
+    ua->ai = (struct addrinfo *)0;
+}
+
+static int
+UniqAddrsMatch(UNIQADDRS *ua1, UNIQADDRS *ua2)
+{
+    struct addrinfo *rp1, *rp2;
+
+    for (rp1 = ua1->ai; rp1 != (struct addrinfo *)0; rp1 = rp1->ai_next) {
+	for (rp2 = ua2->ai; rp2 != (struct addrinfo *)0;
+	     rp2 = rp2->ai_next) {
+	    void *a, *b;
+	    size_t len;
+	    if (rp1->ai_family != rp2->ai_family)
 		continue;
-
+	    if (rp1->ai_family == AF_INET) {
+		a = &(((struct sockaddr_in *)rp1->ai_addr)->sin_addr);
+		b = &(((struct sockaddr_in *)rp2->ai_addr)->sin_addr);
+		len = sizeof(struct in_addr);
+	    } else if (rp1->ai_family == AF_INET6) {
+		a = &(((struct sockaddr_in6 *)rp1->ai_addr)->sin6_addr);
+		b = &(((struct sockaddr_in6 *)rp2->ai_addr)->sin6_addr);
+		len = sizeof(struct in6_addr);
+	    } else {
+		continue;
+	    }
 	    if (
 # if HAVE_MEMCMP
-		   memcmp(&rp1->ai_addr, &rp2->ai_addr,
-			  sizeof(struct sockaddr_storage))
+		   memcmp(a, b, len)
 # else
-		   bcmp(&rp1->ai_addr, &rp2->ai_addr,
-			sizeof(struct sockaddr_storage))
-# endif
-		   == 0) {
-		ret = 1;
-		goto done;
-	    }
-	}
-    }
-
-  done:
-    freeaddrinfo(ai1);
-    freeaddrinfo(ai2);
-    Msg("compare %s and %s returns %d", addr1, addr2, ret);
-    return ret;
-#else
-    /* now try ip address match (could have leading zeros or something) */
-# if HAVE_INET_ATON
-    if (inet_aton(addr1, &inetAddr1) != 0)
-	inAddr1 = inetAddr1.s_addr;
-    if (inet_aton(addr2, &inetAddr2) != 0)
-	inAddr2 = inetAddr2.s_addr;
-# else
-    inAddr1 = inet_addr(addr1);
-    inAddr2 = inet_addr(addr2);
-# endif
-
-    /* if both are ip addresses, we just match */
-    if (inAddr1 != (in_addr_t) (-1) && inAddr2 != (in_addr_t) (-1))
-	return !
-# if HAVE_MEMCMP
-	    memcmp(&inAddr1, &inAddr2, sizeof(inAddr1))
-# else
-	    bcmp(&inAddr1, &inAddr2, sizeof(inAddr1))
-# endif
-	    ;
-
-    /* both are hostnames...this sucks 'cause we have to copy one
-     * list and compare it to the other
-     */
-    if (inAddr1 == (in_addr_t) (-1) && inAddr2 == (in_addr_t) (-1)) {
-	struct hostent *he;
-	int i, j, c;
-	in_addr_t *addrs;
-
-	if ((he = gethostbyname(addr1)) == (struct hostent *)0) {
-	    Error("AddrsMatch(): gethostbyname(%s): %s", addr1,
-		  hstrerror(h_errno));
-	    return 0;
-	}
-	if (4 != he->h_length || AF_INET != he->h_addrtype) {
-	    Error
-		("AddrsMatch(): gethostbyname(%s): wrong address size (4 != %d) or address family (%d != %d)",
-		 addr1, he->h_length, AF_INET, he->h_addrtype);
-	    return 0;
-	}
-	for (i = 0; he->h_addr_list[i] != (char *)0; i++);
-	c = i;
-	addrs = (in_addr_t *) calloc(i, sizeof(in_addr_t));
-	if (addrs == (in_addr_t *) 0)
-	    OutOfMem();
-	for (i = 0; i < c; i++) {
-# if HAVE_MEMCPY
-	    memcpy(&(addrs[i]), he->h_addr_list[i], he->h_length);
-# else
-	    bcopy(he->h_addr_list[i], &(addrs[i]), he->h_length);
-# endif
-	}
-
-	/* now process the second hostname */
-	if ((he = gethostbyname(addr2)) == (struct hostent *)0) {
-	    Error("AddrsMatch(): gethostbyname(%s): %s", addr2,
-		  hstrerror(h_errno));
-	    free(addrs);
-	    return 0;
-	}
-	if (4 != he->h_length || AF_INET != he->h_addrtype) {
-	    Error
-		("AddrsMatch(): gethostbyname(%s): wrong address size (4 != %d) or address family (%d != %d)",
-		 addr2, he->h_length, AF_INET, he->h_addrtype);
-	    free(addrs);
-	    return 0;
-	}
-	for (j = 0; he->h_addr_list[j] != (char *)0; j++) {
-	    for (i = 0; i < c; i++) {
-		if (
-# if HAVE_MEMCMP
-		       memcmp(&(addrs[i]), he->h_addr_list[j],
-			      he->h_length)
-# else
-		       bcmp(&(addrs[i]), he->h_addr_list[j], he->h_length)
-# endif
-		       == 0) {
-		    free(addrs);
-		    return 1;
-		}
-	    }
-	}
-	free(addrs);
-    } else {			/* one hostname, one ip addr */
-	in_addr_t *iaddr;
-	char *addr;
-	struct hostent *he;
-	int i;
-
-	if (inAddr1 == (in_addr_t) (-1)) {
-	    addr = addr1;
-	    iaddr = &inAddr2;
-	} else {
-	    addr = addr2;
-	    iaddr = &inAddr1;
-	}
-	if ((he = gethostbyname(addr)) == (struct hostent *)0) {
-	    Error("AddrsMatch(): gethostbyname(%s): %s", addr,
-		  hstrerror(h_errno));
-	    return 0;
-	}
-	if (4 != he->h_length || AF_INET != he->h_addrtype) {
-	    Error
-		("AddrsMatch(): wrong address size (4 != %d) or address family (%d != %d)",
-		 he->h_length, AF_INET, he->h_addrtype);
-	    return 0;
-	}
-	for (i = 0; he->h_addr_list[i] != (char *)0; i++) {
-	    if (
-# if HAVE_MEMCMP
-		   memcmp(iaddr, he->h_addr_list[i], he->h_length)
-# else
-		   bcmp(iaddr, he->h_addr_list[i], he->h_length)
+		   bcmp(a, b, len)
 # endif
 		   == 0)
 		return 1;
 	}
     }
     return 0;
-#endif /* USE_IPV6 */
 }
+#else /* !USE_IPV6 */
+static void
+UniqResolve(const char *name, UNIQADDRS *ua)
+{
+    struct in_addr inetAddr;
+    struct hostent *he;
+    int i;
+
+    ua->addrs = (struct in_addr *)0;
+    ua->count = 0;
+
+    /* an ip address stands for itself */
+# if HAVE_INET_ATON
+    if (inet_aton(name, &inetAddr) != 0) {
+# else
+    if ((inetAddr.s_addr = inet_addr(name)) != (in_addr_t) (-1)) {
+# endif
+	if ((ua->addrs =
+	     (struct in_addr *)calloc(1, sizeof(struct in_addr)))
+	    == (struct in_addr *)0)
+	    OutOfMem();
+	ua->addrs[0] = inetAddr;
+	ua->count = 1;
+	return;
+    }
+
+    if ((he = gethostbyname(name)) == (struct hostent *)0) {
+	Error("FindUniq(): gethostbyname(%s): %s", name,
+	      hstrerror(h_errno));
+	return;
+    }
+    if (4 != he->h_length || AF_INET != he->h_addrtype) {
+	Error
+	    ("FindUniq(): gethostbyname(%s): wrong address size (4 != %d) or address family (%d != %d)",
+	     name, he->h_length, AF_INET, he->h_addrtype);
+	return;
+    }
+    for (i = 0; he->h_addr_list[i] != (char *)0; i++);
+    if (i == 0)
+	return;
+    if ((ua->addrs = (struct in_addr *)calloc(i, sizeof(struct in_addr)))
+	== (struct in_addr *)0)
+	OutOfMem();
+    for (ua->count = 0; ua->count < i; ua->count++) {
+# if HAVE_MEMCPY
+	memcpy(&(ua->addrs[ua->count]), he->h_addr_list[ua->count],
+	       he->h_length);
+# else
+	bcopy(he->h_addr_list[ua->count], &(ua->addrs[ua->count]),
+	      he->h_length);
+# endif
+    }
+}
+
+static void
+UniqFree(UNIQADDRS *ua)
+{
+    if (ua->addrs != (struct in_addr *)0)
+	free(ua->addrs);
+    ua->addrs = (struct in_addr *)0;
+    ua->count = 0;
+}
+
+static int
+UniqAddrsMatch(UNIQADDRS *ua1, UNIQADDRS *ua2)
+{
+    int i, j;
+
+    for (i = 0; i < ua1->count; i++) {
+	for (j = 0; j < ua2->count; j++) {
+	    if (
+# if HAVE_MEMCMP
+		   memcmp(&(ua1->addrs[i]), &(ua2->addrs[j]),
+			  sizeof(struct in_addr))
+# else
+		   bcmp(&(ua1->addrs[i]), &(ua2->addrs[j]),
+			sizeof(struct in_addr))
+# endif
+		   == 0)
+		return 1;
+	}
+    }
+    return 0;
+}
+#endif /* USE_IPV6 */
 
 /* thread ther list of uniq console server machines, aliases for	(ksb)
  * machines will screw us up
+ *
+ * Two entries are the same machine if their hostnames match (ignoring
+ * case) or they share a resolved address.  Each unique hostname is
+ * resolved exactly once, then the list is walked tail-to-head so the
+ * result matches the original recursive version: the first entry
+ * seen from the tail for each machine is the one kept.
  */
 REMOTE *
 FindUniq(REMOTE *pRCAll)
 {
-    REMOTE *pRC;
+    struct nameent {
+	char *name;
+	UNIQADDRS ua;
+    } *names;
+    REMOTE **entries;
+    int *nameOf;		/* entries[i]'s index into names */
+    int *uniqIdx;		/* entries[] index of each uniq entry */
+    int n, i, k, u, uniqCount, nameCount;
+    REMOTE *entry, *uniqHead;
 
-    /* INV: tail of the list we are building always contains only
-     * uniq hosts, or the empty list.
-     */
     if (pRCAll == (REMOTE *)0)
 	return (REMOTE *)0;
 
-    pRCAll->pRCuniq = FindUniq(pRCAll->pRCnext);
+    n = 0;
+    for (entry = pRCAll; entry != (REMOTE *)0; entry = entry->pRCnext)
+	n++;
 
-    /* if it is in the returned list of uniq hosts, return that list
-     * else add us by returning our node
-     */
-    for (pRC = pRCAll->pRCuniq; (REMOTE *)0 != pRC; pRC = pRC->pRCuniq) {
-	if (AddrsMatch(pRC->rhost, pRCAll->rhost))
-	    return pRCAll->pRCuniq;
+    names = (struct nameent *)calloc(n, sizeof(struct nameent));
+    entries = (REMOTE **)calloc(n, sizeof(REMOTE *));
+    nameOf = (int *)calloc(n, sizeof(int));
+    uniqIdx = (int *)calloc(n, sizeof(int));
+    if (names == (struct nameent *)0 || entries == (REMOTE **)0 ||
+	nameOf == (int *)0 || uniqIdx == (int *)0)
+	OutOfMem();
+
+    /* resolve each unique hostname once */
+    nameCount = 0;
+    for (entry = pRCAll, i = 0; entry != (REMOTE *)0;
+	 entry = entry->pRCnext, i++) {
+	entries[i] = entry;
+	for (k = 0; k < nameCount; k++) {
+	    if (strcasecmp(names[k].name, entry->rhost) == 0)
+		break;
+	}
+	if (k == nameCount) {
+	    names[nameCount].name = entry->rhost;
+	    UniqResolve(entry->rhost, &names[nameCount].ua);
+	    nameCount++;
+	}
+	nameOf[i] = k;
     }
-    return pRCAll;
+
+    /* walk the input list tail-to-head and build the uniq chain */
+    uniqCount = 0;
+    uniqHead = (REMOTE *)0;
+    for (i = n - 1; i >= 0; i--) {
+	int matched = 0;
+
+	for (u = 0; u < uniqCount; u++) {
+	    int a = nameOf[uniqIdx[u]], b = nameOf[i];
+	    /* names[] is deduped, so a == b is the hostname match */
+	    if (a == b || UniqAddrsMatch(&names[a].ua, &names[b].ua)) {
+		matched = 1;
+		break;
+	    }
+	}
+
+	entries[i]->pRCuniq = uniqHead;
+	if (!matched) {
+	    uniqIdx[uniqCount++] = i;
+	    uniqHead = entries[i];
+	}
+    }
+
+    for (k = 0; k < nameCount; k++)
+	UniqFree(&names[k].ua);
+    free(names);
+    free(entries);
+    free(nameOf);
+    free(uniqIdx);
+
+    return uniqHead;
 }
 
 void
