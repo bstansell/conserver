@@ -1577,6 +1577,17 @@ void ExpandString(char *str, CONSENT *pCE, short breaknum) {
         PutConsole(pCE, '^', 1);
 }
 
+/* Return 1 if break sequence bt (1 and up) is in the console's breaklist.
+ * A NULL breaklist (breaklist "") allows none.
+ */
+static int BreakAllowed(CONSENT *pCE, short bt) {
+    char c = '0' + bt + (bt > 9 ? BREAKALPHAOFFSET : 0);
+
+    return pCE->breaklist != (char *)0 &&
+           ((char *)0 != strchr(pCE->breaklist, c) ||
+            (char *)0 != strchr(pCE->breaklist, '*'));
+}
+
 void SendBreak(CONSCLIENT *pCLServing, CONSENT *pCEServing, short bt) {
     CONSCLIENT *pCL;
 
@@ -1589,7 +1600,8 @@ void SendBreak(CONSCLIENT *pCLServing, CONSENT *pCEServing, short bt) {
         bt = pCEServing->breakNum;
         waszero = 1;
     }
-    if (bt == 0 || breakList[bt - 1].seq->used <= 1) {
+    if (bt == 0 || breakList[bt - 1].seq->used <= 1 ||
+        !BreakAllowed(pCEServing, bt)) {
         FileWrite(pCLServing->fd, FLAGFALSE, "undefined]\r\n", -1);
         return;
     }
@@ -3381,12 +3393,8 @@ void DoClientRead(GRPENT *pGE, CONSCLIENT *pCLServing) {
                         int mod;
                         FileWrite(pCLServing->fd, FLAGFALSE, "list]\r\n", -1);
                         i = pCEServing->breakNum;
-                        mod = i > 9 ? BREAKALPHAOFFSET : 0;
                         if (i == 0 || breakList[i - 1].seq->used <= 1 ||
-                            pCEServing->breaklist == (char *)0 ||
-                            ((char *)0 ==
-                                 strchr(pCEServing->breaklist, '0' + i + mod) &&
-                             (char *)0 == strchr(pCEServing->breaklist, '*')))
+                            !BreakAllowed(pCEServing, i))
                             FileWrite(pCLServing->fd, FLAGTRUE,
                                       " 0 -   0ms, <undefined>\r\n", -1);
                         else {
@@ -3401,10 +3409,7 @@ void DoClientRead(GRPENT *pGE, CONSCLIENT *pCLServing) {
                                 char btc;
                                 mod = i > 8 ? BREAKALPHAOFFSET : 0;
                                 btc = '1' + i + mod;
-                                if ((char *)0 ==
-                                        strchr(pCEServing->breaklist, btc) &&
-                                    (char *)0 ==
-                                        strchr(pCEServing->breaklist, '*'))
+                                if (!BreakAllowed(pCEServing, i + 1))
                                     continue;
                                 if (breakList[i].seq->used > 1) {
                                     FmtCtlStr(breakList[i].seq->string,
