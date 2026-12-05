@@ -8,7 +8,9 @@ default * {
 	include full;
 }
 config * {
-	reinitcheck 1s;
+	# in seconds to test the unit, but long enough that it never fires
+	# during the run: it reopens downed consoles, which races test #5
+	reinitcheck 600s;
 }
 break 5 {
 	string "\rtest\r";
