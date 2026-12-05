@@ -6,30 +6,31 @@
 
 #include <stdarg.h>
 #if HAVE_OPENSSL
-# include <openssl/ssl.h>
-# include <openssl/bn.h>
-# include <openssl/dh.h>
-# include <openssl/err.h>
-# if OPENSSL_VERSION_NUMBER < 0x10100000L
-#  define TLS_method SSLv23_method
-# endif/* OPENSSL_VERSION_NUMBER < 0x10100000L */
-# if (OPENSSL_VERSION_NUMBER < 0x10100000L) || defined(LIBRESSL_VERSION_NUMBER)
-#  define CIPHER_SEC0
-# else
-#  define CIPHER_SEC0 ":@SECLEVEL=0"
-# endif/* OPENSSL_VERSION_NUMBER < 0x10100000L || defined(LIBRESSL_VERSION_NUMBER) */
+#include <openssl/ssl.h>
+#include <openssl/bn.h>
+#include <openssl/dh.h>
+#include <openssl/err.h>
+#if OPENSSL_VERSION_NUMBER < 0x10100000L
+#define TLS_method SSLv23_method
+#endif /* OPENSSL_VERSION_NUMBER < 0x10100000L */
+#if (OPENSSL_VERSION_NUMBER < 0x10100000L) || defined(LIBRESSL_VERSION_NUMBER)
+#define CIPHER_SEC0
+#else
+#define CIPHER_SEC0 ":@SECLEVEL=0"
+#endif /* OPENSSL_VERSION_NUMBER < 0x10100000L ||                              \
+          defined(LIBRESSL_VERSION_NUMBER) */
 #endif
 #if HAVE_GSSAPI
-# include <gssapi/gssapi.h>
+#include <gssapi/gssapi.h>
 #endif
 
 /* communication constants
  */
-#define OB_IAC		0xff	/* quote char                   */
-#define OB_EXEC		'E'	/* exec a command on the client */
-#define OB_GOTO		'G'	/* goto next console            */
-#define OB_SUSP		'Z'	/* suspended by server          */
-#define OB_ABRT		'.'	/* abort                        */
+#define OB_IAC 0xff /* quote char                   */
+#define OB_EXEC 'E' /* exec a command on the client */
+#define OB_GOTO 'G' /* goto next console            */
+#define OB_SUSP 'Z' /* suspended by server          */
+#define OB_ABRT '.' /* abort                        */
 
 /* Struct to wrap information about a "file"...
  * This can be a socket, local file, whatever.  We do this so
@@ -59,12 +60,7 @@ typedef enum IOState {
     ISFLUSHING
 } IOSTATE;
 
-typedef enum flag {
-    FLAGUNKNOWN = 0,
-    FLAGTRUE,
-    FLAGFALSE
-} FLAG;
-
+typedef enum flag { FLAGUNKNOWN = 0, FLAGTRUE, FLAGFALSE } FLAG;
 
 typedef struct dynamicString {
     char *string;
@@ -78,7 +74,7 @@ typedef struct consFile {
     /* Standard socket type stuff */
     enum consFileType ftype;
     int fd;
-    int fdout;			/* only used when a simplePipe */
+    int fdout; /* only used when a simplePipe */
     STRING *wbuf;
     FLAG errored;
     FLAG quoteiac;
@@ -114,11 +110,7 @@ typedef struct section {
     ITEM *items;
 } SECTION;
 
-typedef enum substToken {
-    ISNOTHING = 0,
-    ISNUMBER,
-    ISSTRING
-} SUBSTTOKEN;
+typedef enum substToken { ISNOTHING = 0, ISNUMBER, ISSTRING } SUBSTTOKEN;
 
 typedef struct subst {
     /* function to retrieve a token type based on a character
@@ -146,9 +138,9 @@ extern fd_set winit;
 extern int maxfd;
 extern int debugLineNo;
 extern char *debugFileName;
-extern int line;		/* used by ParseFile */
-extern char *file;		/* used by ParseFile */
-extern SECTION sections[];	/* used by ParseFile */
+extern int line;           /* used by ParseFile */
+extern char *file;         /* used by ParseFile */
+extern SECTION sections[]; /* used by ParseFile */
 extern int isMaster;
 
 extern const char *StrTime(time_t *);
@@ -156,7 +148,7 @@ extern void Debug(int, char *, ...);
 extern void Error(char *, ...);
 extern void Msg(char *, ...);
 extern void Verbose(char *, ...);
-extern void SimpleSignal(int, void(*)(int));
+extern void SimpleSignal(int, void (*)(int));
 extern int GetMaxFiles();
 extern char *FmtCtl(int, STRING *);
 extern void FmtCtlStr(char *, int, STRING *);

@@ -13,7 +13,6 @@
 #include <cutil.h>
 #include <version.h>
 
-
 /* the next two routines assure that the users tty is in the
  * correct mode for us to do our thing
  */
@@ -22,23 +21,20 @@ static struct termios o_tios;
 /* this holds the password given to us by the user */
 static STRING *pass = (STRING *)0;
 
-
 /*
  * show characters that are already tty processed,
  * and read characters before cononical processing
  * we really use cbreak at PUCC because we need even parity...
  */
-static void
-C2Raw(int fd)
-{
+static void C2Raw(int fd) {
     struct termios n_tios;
 
     if (!isatty(fd) || 0 != screwy)
-	return;
+        return;
 
     if (0 != tcgetattr(fd, &o_tios)) {
-	Error("tcgetattr(%d): %s", fd, strerror(errno));
-	Bye(EX_UNAVAILABLE);
+        Error("tcgetattr(%d): %s", fd, strerror(errno));
+        Bye(EX_UNAVAILABLE);
     }
     n_tios = o_tios;
     n_tios.c_iflag &= ~(IUCLC | IXON);
@@ -47,8 +43,8 @@ C2Raw(int fd)
     n_tios.c_cc[VMIN] = 1;
     n_tios.c_cc[VTIME] = 0;
     if (0 != tcsetattr(fd, TCSANOW, &n_tios)) {
-	Error("tcsetattr(%d, TCSANOW): %s", fd, strerror(errno));
-	Bye(EX_UNAVAILABLE);
+        Error("tcsetattr(%d, TCSANOW): %s", fd, strerror(errno));
+        Bye(EX_UNAVAILABLE);
     }
     screwy = 1;
 }
@@ -56,48 +52,44 @@ C2Raw(int fd)
 /*
  * put the tty back as it was, however that was
  */
-static void
-C2Normal(int fd)
-{
+static void C2Normal(int fd) {
     if (!screwy)
-	return;
+        return;
     tcsetattr(fd, TCSANOW, &o_tios);
     screwy = 0;
 }
 
-char *
-GetPassword(char *prompt)
-{
+char *GetPassword(char *prompt) {
     int fd;
     int nc;
     char buf[BUFSIZ];
     int done = 0;
 
     if (prompt == (char *)0)
-	prompt = "";
+        prompt = "";
     if ((pass = AllocString()) == (STRING *)0)
-	OutOfMem();
+        OutOfMem();
     BuildString((char *)0, pass);
 
     if ((fd = open("/dev/tty", O_RDWR)) == -1) {
-	Error("could not open `/dev/tty': %s", strerror(errno));
-	return (char *)0;
+        Error("could not open `/dev/tty': %s", strerror(errno));
+        return (char *)0;
     }
 
     C2Raw(fd);
     write(fd, prompt, strlen(prompt));
     while (!done) {
-	int i;
-	if ((nc = read(0, buf, sizeof(buf))) == 0)
-	    break;
-	for (i = 0; i < nc; ++i) {
-	    if (buf[i] == 0x0d || buf[i] == 0x0a) {
-		/* CR, NL */
-		done = 1;
-		break;
-	    } else
-		BuildStringChar(buf[i], pass);
-	}
+        int i;
+        if ((nc = read(0, buf, sizeof(buf))) == 0)
+            break;
+        for (i = 0; i < nc; ++i) {
+            if (buf[i] == 0x0d || buf[i] == 0x0a) {
+                /* CR, NL */
+                done = 1;
+                break;
+            } else
+                BuildStringChar(buf[i], pass);
+        }
     }
     C2Normal(fd);
     /*
@@ -117,16 +109,14 @@ GetPassword(char *prompt)
     close(fd);
     /* this way a (char*)0 is only returned on error */
     if (pass->string == (char *)0)
-	return "";
+        return "";
     else
-	return pass->string;
+        return pass->string;
 }
 
-void
-ClearPassword(void)
-{
+void ClearPassword(void) {
     if (pass == (STRING *)0 || pass->allocated == 0)
-	return;
+        return;
 
 #if HAVE_MEMSET
     memset((void *)(pass->string), '\000', pass->allocated);

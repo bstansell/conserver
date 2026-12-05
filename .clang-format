@@ -1,0 +1,6 @@
+# Code style for conserver; run clang-format on changed C files
+# (e.g. "git clang-format" before committing).
+BasedOnStyle: LLVM
+IndentWidth: 4
+SortIncludes: Never
+BreakStringLiterals: false

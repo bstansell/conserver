@@ -33,31 +33,31 @@
  */
 
 /* timers used to have various things happen */
-#define T_STATE		0
-#define T_CIDLE		1
-#define T_MARK		2
-#define T_REINIT	3
-#define T_AUTOUP	4
-#define T_ROLL		5
-#define T_INITDELAY	6
-#define T_MAX		7	/* T_MAX *must* be last */
+#define T_STATE 0
+#define T_CIDLE 1
+#define T_MARK 2
+#define T_REINIT 3
+#define T_AUTOUP 4
+#define T_ROLL 5
+#define T_INITDELAY 6
+#define T_MAX 7 /* T_MAX *must* be last */
 
 /* return values used by CheckPass()
  */
-#define AUTH_SUCCESS	0	/* ok                                   */
-#define AUTH_NOUSER	1	/* no user                              */
-#define AUTH_INVALID	2	/* invalid password                     */
+#define AUTH_SUCCESS 0 /* ok                                   */
+#define AUTH_NOUSER 1  /* no user                              */
+#define AUTH_INVALID 2 /* invalid password                     */
 
-typedef struct grpent {		/* group info                           */
-    unsigned int id;		/* uniqueue group id                    */
-    unsigned short port;	/* port group listens on                */
-    pid_t pid;			/* pid of server for group              */
-    int imembers;		/* number of consoles in this group     */
-    CONSENT *pCElist;		/* list of consoles in this group       */
-    CONSENT *pCEctl;		/* our control `console'                */
-    CONSCLIENT *pCLall;		/* all clients to scan after select     */
-    CONSCLIENT *pCLfree;	/* head of free list                    */
-    struct grpent *pGEnext;	/* next group entry                     */
+typedef struct grpent {     /* group info                           */
+    unsigned int id;        /* uniqueue group id                    */
+    unsigned short port;    /* port group listens on                */
+    pid_t pid;              /* pid of server for group              */
+    int imembers;           /* number of consoles in this group     */
+    CONSENT *pCElist;       /* list of consoles in this group       */
+    CONSENT *pCEctl;        /* our control `console'                */
+    CONSCLIENT *pCLall;     /* all clients to scan after select     */
+    CONSCLIENT *pCLfree;    /* head of free list                    */
+    struct grpent *pGEnext; /* next group entry                     */
 } GRPENT;
 
 extern time_t timers[];
@@ -84,6 +84,6 @@ extern void SendIWaitClientsMsg(CONSENT *, char *);
 extern int AttemptSSL(CONSCLIENT *);
 #endif
 #if HAVE_GSSAPI
-#define MAX_GSSAPI_TOKSIZE 64*1024
+#define MAX_GSSAPI_TOKSIZE 64 * 1024
 extern int AttemptGSSAPI(CONSCLIENT *);
 #endif

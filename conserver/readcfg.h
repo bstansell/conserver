@@ -5,8 +5,8 @@
  */
 
 #define BREAKDELAYDEFAULT 250
-#define BREAKLISTSIZE 35	/* ('z'-('a'-1))+('9'-('1'-1)) */
-#define BREAKALPHAOFFSET 39	/* ('a'-('9'+1)) */
+#define BREAKLISTSIZE 35    /* ('z'-('a'-1))+('9'-('1'-1)) */
+#define BREAKALPHAOFFSET 39 /* ('a'-('9'+1)) */
 
 typedef struct config {
     STRING *name;
@@ -50,18 +50,18 @@ typedef struct tasks {
     struct tasks *next;
 } TASKS;
 
-extern NAMES *userList;		/* user list */
-extern GRPENT *pGroups;		/* group info */
-extern REMOTE *pRCList;		/* list of remote consoles we know about */
-extern REMOTE *pRCUniq;		/* list of uniq console servers */
-extern ACCESS *pACList;		/* `who do you love' (or trust) */
-extern CONSENTUSERS *pADList;	/* list of admin users */
-extern CONSENTUSERS *pLUList;	/* list of limited users */
-extern BREAKS breakList[BREAKLISTSIZE];	/* list of break sequences */
-extern TASKS *taskList;		/* list of tasks */
-extern SUBST *taskSubst;	/* substitution function data for tasks */
-extern CONFIG *pConfig;		/* settings seen by config parser */
-extern SUBST *substData;	/* substitution function data */
+extern NAMES *userList;       /* user list */
+extern GRPENT *pGroups;       /* group info */
+extern REMOTE *pRCList;       /* list of remote consoles we know about */
+extern REMOTE *pRCUniq;       /* list of uniq console servers */
+extern ACCESS *pACList;       /* `who do you love' (or trust) */
+extern CONSENTUSERS *pADList; /* list of admin users */
+extern CONSENTUSERS *pLUList; /* list of limited users */
+extern BREAKS breakList[BREAKLISTSIZE]; /* list of break sequences */
+extern TASKS *taskList;                 /* list of tasks */
+extern SUBST *taskSubst; /* substitution function data for tasks */
+extern CONFIG *pConfig;  /* settings seen by config parser */
+extern SUBST *substData; /* substitution function data */
 
 extern void ReadCfg(char *, FILE *);
 extern void ReReadCfg(int, int);

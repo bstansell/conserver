@@ -34,8 +34,8 @@
 
 /* program options and stuff
  */
-extern int fAll, fNoinit, fInteractive, fStrip, fDaemon, fReopen,
-    fNoautoreup, fSyntaxOnly;
+extern int fAll, fNoinit, fInteractive, fStrip, fDaemon, fReopen, fNoautoreup,
+    fSyntaxOnly;
 #if USE_IPV6
 extern struct addrinfo *bindAddr;
 extern struct addrinfo *bindBaseAddr;

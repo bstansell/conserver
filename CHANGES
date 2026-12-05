@@ -11,6 +11,8 @@ version 8.3.1 (unreleased):
           builds always have), so distinct names sharing an address are listed as one peer
         - Cache IsMe() interface and hostname lookups for each config (re)read, avoiding
           netlink lock contention with large configs (Jason Ni <jni@hudson-trading.com>)
+        - Reformat the C sources with clang-format (LLVM style, see .clang-format),
+          replacing package/run-gindent; no code changes
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
