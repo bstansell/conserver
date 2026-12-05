@@ -1,8 +1,6 @@
 Conserver
 =========
 
-[![Build Status](https://api.cirrus-ci.com/github/bstansell/conserver.svg?branch=master)](https://cirrus-ci.com/github/bstansell/conserver)
-
 Conserver is an application that allows multiple users to watch a
 serial console at the same time. It can log the data, allows users to
 take write-access of a console (one at a time), and has a variety of
