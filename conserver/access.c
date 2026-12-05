@@ -118,17 +118,119 @@ int AddrCmp(struct in_addr *addr, char *pattern) {
     return (hostaddr & netmask) != (pattern_addr & netmask);
 }
 
+#if USE_IPV6
+/* If ss holds an IPv4-mapped IPv6 address (::ffff:a.b.c.d, which a
+ * dual-stack listener reports for IPv4 clients), rewrite it in place as a
+ * plain IPv4 address, so it compares equal to IPv4 access list entries.
+ */
+static void UnmapAddr(struct sockaddr_storage *ss) {
+    struct sockaddr_in6 *sin6 = (struct sockaddr_in6 *)ss;
+    struct sockaddr_in sin;
+
+    if (ss->ss_family != AF_INET6 || !IN6_IS_ADDR_V4MAPPED(&sin6->sin6_addr))
+        return;
+    memset(&sin, 0, sizeof(sin));
+#if HAVE_SA_LEN
+    sin.sin_len = sizeof(sin);
+#endif
+    sin.sin_family = AF_INET;
+    sin.sin_port = sin6->sin6_port;
+    memcpy(&sin.sin_addr, &sin6->sin6_addr.s6_addr[12], sizeof(sin.sin_addr));
+    memset(ss, 0, sizeof(*ss));
+    memcpy(ss, &sin, sizeof(sin));
+}
+
+/* the length of the sockaddr in ss, by address family */
+static socklen_t AddrLen(struct sockaddr_storage *ss) {
+    if (ss->ss_family == AF_INET)
+        return sizeof(struct sockaddr_in);
+    if (ss->ss_family == AF_INET6)
+        return sizeof(struct sockaddr_in6);
+    return sizeof(*ss);
+}
+
+/* Return 1 if a and b are the same host address.  An IPv6 scope
+ * (fe80::1%eth0) only has to match when both addresses have one.
+ */
+static int SameAddr(struct sockaddr_storage *a, struct sockaddr_storage *b) {
+    if (a->ss_family != b->ss_family)
+        return 0;
+    if (a->ss_family == AF_INET)
+        return memcmp(&((struct sockaddr_in *)a)->sin_addr,
+                      &((struct sockaddr_in *)b)->sin_addr,
+                      sizeof(struct in_addr)) == 0;
+    if (a->ss_family == AF_INET6) {
+        struct sockaddr_in6 *a6 = (struct sockaddr_in6 *)a;
+        struct sockaddr_in6 *b6 = (struct sockaddr_in6 *)b;
+        if (memcmp(&a6->sin6_addr, &b6->sin6_addr, sizeof(struct in6_addr)) !=
+            0)
+            return 0;
+        return a6->sin6_scope_id == 0 || b6->sin6_scope_id == 0 ||
+               a6->sin6_scope_id == b6->sin6_scope_id;
+    }
+    return 0;
+}
+
+/* Return 1 if the access list entry who, a hostname or a numeric address,
+ * resolves to addr.  Like the IPv4 code, names are looked up forward, so
+ * the client's reverse DNS isn't trusted here.
+ */
+static int HostMatch(struct sockaddr_storage *addr, char *who) {
+    struct addrinfo hints, *res, *rp;
+    struct sockaddr_storage ss;
+    int error, match = 0;
+
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    error = getaddrinfo(who, NULL, &hints, &res);
+    if (error) {
+        Error("AccType(): getaddrinfo(%s): %s", who, gai_strerror(error));
+        return 0;
+    }
+    for (rp = res; rp != NULL && !match; rp = rp->ai_next) {
+        if (rp->ai_addrlen > sizeof(ss))
+            continue;
+        memset(&ss, 0, sizeof(ss));
+        memcpy(&ss, rp->ai_addr, rp->ai_addrlen);
+        UnmapAddr(&ss);
+        match = SameAddr(addr, &ss);
+    }
+    freeaddrinfo(res);
+    return match;
+}
+
+#if TRUST_REVERSE_DNS
+/* Return 1 if who is name or one of its parent domains, so that
+ *    allowed conserver.com;
+ * matches host.conserver.com, as the IPv4 code does.
+ */
+static int DomainMatch(char *name, char *who) {
+    while (name != (char *)0) {
+        CONDDEBUG((1, "AccType(): name=%s", name));
+        if (strcasecmp(name, who) == 0)
+            return 1;
+        name = strchr(name, '.');
+        if (name != (char *)0)
+            name++;
+    }
+    return 0;
+}
+#endif
+#endif /* USE_IPV6 */
+
 /* return the access type for a given host entry			(ksb)
  */
 char AccType(INADDR_STYPE *addr, char **peername) {
     ACCESS *pACtmp;
-    socklen_t so;
     char ret;
 #if USE_IPV6
-    int error;
+    int error, named;
     char host[NI_MAXHOST];
     char ipaddr[NI_MAXHOST];
+    struct sockaddr_storage peer;
 #else
+    socklen_t so;
     struct hostent *he = (struct hostent *)0;
     int a;
 #if TRUST_REVERSE_DNS
@@ -139,38 +241,41 @@ char AccType(INADDR_STYPE *addr, char **peername) {
 #endif /* USE_IPV6 */
 
     ret = config->defaultaccess;
-    so = sizeof(*addr);
 
 #if USE_IPV6
     /*
-     * XXX where is the TRUST_REVERSE_DNS support for IPv6???
-     *
      * XXX IPv4 should use getnameinfo() et al as well
      * (if available, they are in IEEE Std 1003.1g-2000)
      */
-    error = getnameinfo((struct sockaddr *)addr, so, ipaddr, sizeof(ipaddr),
-                        NULL, 0, NI_NUMERICHOST);
+    memcpy(&peer, addr, sizeof(peer));
+    UnmapAddr(&peer);
+    named = 0;
+    error = getnameinfo((struct sockaddr *)&peer, AddrLen(&peer), ipaddr,
+                        sizeof(ipaddr), NULL, 0, NI_NUMERICHOST);
     if (error) {
         Error("AccType(): getnameinfo failed: %s", gai_strerror(error));
         goto common_ret;
     }
     CONDDEBUG((1, "AccType(): ip=%s (%s)", ipaddr,
-               addr->ss_family == AF_UNSPEC  ? "AF_UNSPEC"
-               : addr->ss_family == AF_LOCAL ? "AF_LOCAL"
-               : addr->ss_family == AF_INET  ? "AF_INET"
-               : addr->ss_family == AF_INET6 ? "AF_INET6"
-                                             : "IF_???"));
+               peer.ss_family == AF_UNSPEC  ? "AF_UNSPEC"
+               : peer.ss_family == AF_LOCAL ? "AF_LOCAL"
+               : peer.ss_family == AF_INET  ? "AF_INET"
+               : peer.ss_family == AF_INET6 ? "AF_INET6"
+                                            : "IF_???"));
 
-    error = getnameinfo((struct sockaddr *)addr, so, host, sizeof(host), NULL,
-                        0, 0);
-    if (!error)
+    named = getnameinfo((struct sockaddr *)&peer, AddrLen(&peer), host,
+                        sizeof(host), NULL, 0, NI_NAMEREQD) == 0;
+    if (named) {
         CONDDEBUG((1, "AccType(): host=%s", host));
+    } else
+        StrCpy(host, ipaddr, sizeof(host));
 
     for (pACtmp = pACList; pACtmp != (ACCESS *)0; pACtmp = pACtmp->pACnext) {
         CONDDEBUG(
             (1, "AccType(): who=%s, trust=%c", pACtmp->pcwho, pACtmp->ctrust));
-        if (addr->ss_family == AF_INET && pACtmp->isCIDR != 0) {
-            if (AddrCmp(&(((struct sockaddr_in *)addr)->sin_addr),
+        if (pACtmp->isCIDR != 0) {
+            if (peer.ss_family == AF_INET &&
+                AddrCmp(&(((struct sockaddr_in *)&peer)->sin_addr),
                         pACtmp->pcwho) == 0) {
                 ret = pACtmp->ctrust;
                 goto common_ret;
@@ -178,22 +283,25 @@ char AccType(INADDR_STYPE *addr, char **peername) {
             continue;
         }
 
-        if (strstr(ipaddr, pACtmp->pcwho) != NULL) {
+        if (HostMatch(&peer, pACtmp->pcwho)) {
             CONDDEBUG((1, "AccType(): match for ip=%s", ipaddr));
             ret = pACtmp->ctrust;
             goto common_ret;
         }
 
-        if (!error && strstr(host, pACtmp->pcwho) != NULL) {
+#if TRUST_REVERSE_DNS
+        if (named && DomainMatch(host, pACtmp->pcwho)) {
             CONDDEBUG((1, "AccType(): match for host=%s", host));
             ret = pACtmp->ctrust;
             goto common_ret;
         }
+#endif
     }
 common_ret:
     if (config->loghostnames == FLAGTRUE && !error)
         *peername = StrDup(host);
 #else /* !USE_IPV6 */
+    so = sizeof(*addr);
 #if TRUST_REVERSE_DNS
     /* if we trust reverse dns, we get the names associated with
      * the address we're checking and then check each of those
