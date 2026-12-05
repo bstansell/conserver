@@ -1223,6 +1223,16 @@ goes down).
 If an `s', `m', or `h' is used after
 .IR number ,
 the specified time is interpreted as seconds, minutes, or hours.
+Values over 32767 seconds (about 9 hours), the most Linux accepts, are
+reduced to that.
+A terminal server that has gone away entirely is noticed after roughly
+.I number
+seconds plus the system's probe count (9 on Linux, 8 on FreeBSD and
+macOS) times the probe interval: about ten minutes for 60s on Linux.
+One that rebooted answers the first probe with a reset, so it is
+noticed after
+.I number
+seconds.
 Zero, the default, leaves the system's keepalive times, which on most
 systems wait two hours before the first probe, so a terminal server
 that reboots and forgets the connection isn't noticed until someone

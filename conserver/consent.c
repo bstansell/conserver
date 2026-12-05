@@ -38,7 +38,6 @@
 
 #include <compat.h>
 
-#include <limits.h>
 #include <netinet/tcp.h>
 #include <pwd.h>
 
@@ -755,6 +754,11 @@ void ConsDown(CONSENT *pCE, FLAG downHard, FLAG force) {
 }
 
 #if HAVE_SETSOCKOPT
+/* the largest TCP_KEEPIDLE and TCP_KEEPINTVL Linux accepts (about 9 hours);
+ * larger values fail with EINVAL and would leave the system's times in place
+ */
+#define MAX_TCP_KEEPALIVE 32767
+
 /* If the console has specified the tcpkeepalive option, set TCP keepalive's
  * idle time to it, so the first probe goes out after that much idle time.
  * All subsequent probes use it as their interval too, unless the system's
@@ -772,7 +776,8 @@ static void SetTcpKeepalive(CONSENT *pCE, int fd) {
 
     if (pCE->tcpkeepalive <= (time_t)0)
         return;
-    secs = pCE->tcpkeepalive > INT_MAX ? INT_MAX : (int)pCE->tcpkeepalive;
+    secs = pCE->tcpkeepalive > MAX_TCP_KEEPALIVE ? MAX_TCP_KEEPALIVE
+                                                 : (int)pCE->tcpkeepalive;
 
 #if defined(TCP_KEEPIDLE)
     if (setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &secs, sizeof(secs)) < 0)
