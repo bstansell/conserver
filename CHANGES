@@ -21,6 +21,14 @@ version 8.3.1 (unreleased):
         - New tcpkeepalive console option: set the TCP keepalive idle time and probe
           interval for network consoles, so a dead connection to a terminal server is
           noticed and reconnected (Greg Becker <becker.greg@att.net>)
+        - IPv6 builds: SECURITY: access list (trusted/allowed/rejected) hostnames and
+          addresses were matched as substrings of the client's address and reverse DNS
+          name, so "trusted 10.1.1.1" also trusted 110.1.1.15 and "trusted host.example.com"
+          trusted host.example.com.evil.org; they now match as non-IPv6 builds always have:
+          names are resolved forward and must match the client's address exactly, and
+          reverse DNS is only used (as a domain suffix match) with --with-trustrevdns
+        - IPv6 builds: IPv4 clients on a dual-stack listener (::ffff:a.b.c.d) now match
+          IPv4 CIDR access list entries
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
