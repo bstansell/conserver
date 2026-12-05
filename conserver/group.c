@@ -4317,6 +4317,11 @@ static void Kiddie(GRPENT *pGE, int sfd) {
                  * no clients attached, so it's basically the same.
                  */
                 ConsDown(pCEServing, FLAGTRUE, FLAGTRUE);
+                /* but, like ConsoleError(), have autoreinit try again later
+                 * (ConsDown() clears autoReUp)
+                 */
+                if (pCEServing->autoreinit == FLAGTRUE)
+                    pCEServing->autoReUp = 1;
             }
         }
 
@@ -4450,6 +4455,8 @@ static void Kiddie(GRPENT *pGE, int sfd) {
                             /* no ConsoleError() for same reason as above */
                             SendIWaitClientsMsg(pCEServing, "down]\r\n");
                             ConsDown(pCEServing, FLAGTRUE, FLAGTRUE);
+                            if (pCEServing->autoreinit == FLAGTRUE)
+                                pCEServing->autoReUp = 1;
                             break;
                         }
                     } else
@@ -4475,6 +4482,8 @@ static void Kiddie(GRPENT *pGE, int sfd) {
                             /* no ConsoleError() for same reason as above */
                             SendIWaitClientsMsg(pCEServing, "down]\r\n");
                             ConsDown(pCEServing, FLAGTRUE, FLAGTRUE);
+                            if (pCEServing->autoreinit == FLAGTRUE)
+                                pCEServing->autoReUp = 1;
                             break;
                         }
                         if (flags != 0) {
@@ -4483,6 +4492,8 @@ static void Kiddie(GRPENT *pGE, int sfd) {
                             /* no ConsoleError() for same reason as above */
                             SendIWaitClientsMsg(pCEServing, "down]\r\n");
                             ConsDown(pCEServing, FLAGTRUE, FLAGTRUE);
+                            if (pCEServing->autoreinit == FLAGTRUE)
+                                pCEServing->autoReUp = 1;
                             break;
                         }
 
