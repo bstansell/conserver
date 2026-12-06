@@ -199,7 +199,8 @@ Detailed Instructions
       to a console.  --with-uds will cause the client and server to use
       unix domain sockets for their communication, eliminating the
       tcp communication they normally do (which means --with-master and
-      --with-port are not used).  --with-dmalloc should only be used to
+      --with-port are not used, and it can't be combined with
+      --with-ipv6).  --with-dmalloc should only be used to
       do memory allocation debugging and not used in production.
 
     - Run './configure'.  This will detect system specific

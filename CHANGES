@@ -103,6 +103,11 @@ version 8.4.0 (unreleased):
           GSSAPI, reply formats, and ^Ec| details
         - Fix intermittent test #11 failures: it attached to the console test #10 had
           just restarted, so the new shell's prompt could land in its output
+        - --with-trust-uds-cred works on Linux again (broken since 8.2.5: configure's
+          check always failed): a client running as root, or as the user it logs in
+          as, is now accepted without a password, as documented.  configure's
+          summary now shows whether it's on
+        - configure refuses --with-uds with --with-ipv6, which didn't compile
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
