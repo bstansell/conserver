@@ -60,6 +60,14 @@ version 8.4.0 (unreleased):
           including 1200 and the rates above 115200
         - conserver.cf(5): document that "" (or 0) in a default block does not clear a
           value when the block is included, so set it in the console block instead
+        - conserver.cf(5): correct the docs to match the code: the `b' substitution is a
+          string, task output goes to attached clients, `exec ""' runs root's login shell,
+          noop forces !login, device consoles need baud and parity, password and
+          passwordfile use whichever comes last, portbase accepts -1, host-less consoles
+          share one initdelay group, ipmiworkaround replaces earlier settings, and
+          #include need not start the line; document loghostnames, the timestamp `t'
+          flag, the default break sequences, what admin users can do, parity's character
+          size, turning off spin detection, and which options need a restart on reread
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
