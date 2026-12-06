@@ -601,7 +601,15 @@ respectively.
 may be a username or numeric uid and
 .I group
 may be a group name or numeric gid.
-Either one is optional.
+Either one is optional; with only
+.IR user ,
+the group is left unchanged (root's).
+The process's supplementary groups are reduced to just its group.
+If
+.I user
+or
+.I group
+can't be found, the command is not run.
 If the server is not running with root privileges, these values
 are not used.
 If the null string (``\f3""\fP'') is specified, the default of running
@@ -800,7 +808,15 @@ respectively.
 may be a username or numeric uid and
 .I group
 may be a group name or numeric gid.
-Either one is optional.
+Either one is optional; with only
+.IR user ,
+the group is left unchanged (root's).
+The process's supplementary groups are reduced to just its group.
+If
+.I user
+or
+.I group
+can't be found, the command is not run.
 If the server is not running with root privileges, these values
 are not used.
 If the null string (``\f3""\fP'') is specified, the default of running
@@ -1428,7 +1444,15 @@ respectively.
 may be a username or numeric uid and
 .I group
 may be a group name or numeric gid.
-Either one is optional.
+Either one is optional; with only
+.IR user ,
+the group is left unchanged (root's).
+The process's supplementary groups are reduced to just its group.
+If
+.I user
+or
+.I group
+can't be found, the command is not run.
 If the server is not running with root privileges, these values
 are not used.
 If the null string (``\f3""\fP'') is specified, the default of running

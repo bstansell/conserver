@@ -1725,12 +1725,7 @@ static int StartTask(CONSENT *pCE, char *cmd, uid_t uid, gid_t gid) {
     }
 #endif
 
-    if (geteuid() == 0) {
-        if (gid != 0)
-            setgid(gid);
-        if (uid != 0)
-            setuid(uid);
-    }
+    RunAs(pCE->server, uid, gid);
 
     SetupTty(pCE, 1);
 

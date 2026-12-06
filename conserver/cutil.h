@@ -149,6 +149,7 @@ extern void Error(char *, ...);
 extern void Msg(char *, ...);
 extern void Verbose(char *, ...);
 extern void SimpleSignal(int, void (*)(int));
+extern void RunAs(char *, uid_t, gid_t);
 extern int GetMaxFiles();
 extern char *FmtCtl(int, STRING *);
 extern void FmtCtlStr(char *, int, STRING *);

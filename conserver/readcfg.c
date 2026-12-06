@@ -1005,7 +1005,10 @@ void ProcessUidGid(uid_t *uid, gid_t *gid, char *id) {
                 CONDDEBUG((1, "ProcessUidGid(): getpwnam(%s): %s", id,
                            strerror(errno)));
                 if (isMaster)
-                    Error("invalid user name `%s' [%s:%d]", id, file, line);
+                    Error(
+                        "invalid user name `%s' (command will not run) [%s:%d]",
+                        id, file, line);
+                *uid = (uid_t)-1;
             } else {
                 *uid = pwd->pw_uid;
             }
@@ -1028,8 +1031,10 @@ void ProcessUidGid(uid_t *uid, gid_t *gid, char *id) {
                     CONDDEBUG((1, "ProcessUidGid(): getgrnam(%s): %s", colon,
                                strerror(errno)));
                     if (isMaster)
-                        Error("invalid group name `%s' [%s:%d]", colon, file,
-                              line);
+                        Error(
+                            "invalid group name `%s' (command will not run) [%s:%d]",
+                            colon, file, line);
+                    *gid = (gid_t)-1;
                 } else {
                     *gid = grp->gr_gid;
                 }

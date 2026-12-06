@@ -33,6 +33,10 @@ version 8.3.1 (unreleased):
           tasklist "" (now reports the task as undefined)
         - breaklist now limits which break sequences can be sent (^Ecl<n>, including
           ^Ecl0, the console's default break); it used to only limit what ^Ecl? listed
+        - SECURITY: execrunas, initrunas and task runas: the command no longer inherits
+          root's supplementary groups, a failed setuid/setgid stops it instead of running
+          it as root, and an unknown user or group stops it (it used to run as root, or
+          with gid 0); with only a user given, the group is still left unchanged
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

@@ -481,12 +481,7 @@ void StartInit(CONSENT *pCE) {
     close(pout[0]);
     close(pin[1]);
 
-    if (geteuid() == 0) {
-        if (pCE->initgid != 0)
-            setgid(pCE->initgid);
-        if (pCE->inituid != 0)
-            setuid(pCE->inituid);
-    }
+    RunAs(pCE->server, pCE->inituid, pCE->initgid);
 
     tcsetpgrp(0, iNewGrp);
 
@@ -621,14 +616,12 @@ static int VirtDev(CONSENT *pCE) {
         exit(EX_OSERR);
     }
 
-    if (geteuid() == 0) {
-        if (pCE->execgid != 0)
-            setgid(pCE->execgid);
-        if (pCE->execuid != 0) {
-            fchown(0, pCE->execuid, -1);
-            setuid(pCE->execuid);
-        }
-    }
+    /* give the pty to the user the command runs as */
+    if (geteuid() == 0 && pCE->execuid != 0 && pCE->execuid != (uid_t)-1 &&
+        fchown(0, pCE->execuid, -1) != 0)
+        Error("[%s] fchown(pty, %lu): %s", pCE->server,
+              (unsigned long)pCE->execuid, strerror(errno));
+    RunAs(pCE->server, pCE->execuid, pCE->execgid);
 
     SetupTty(pCE, 0);
 
