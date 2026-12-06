@@ -767,7 +767,7 @@ int CheckPass(char *pcUser, char *pcWord, FLAG empty_check) {
          * "!" or "*" with libxcrypt on RHEL and others): no match
          */
         if (encrypted == (char *)0 || strcmp(pass, encrypted) != 0) {
-            CONDDEBUG((1, "CheckPass(): password check failed (%s)", pass));
+            CONDDEBUG((1, "CheckPass(): password check failed for %s", pcUser));
             retval = AUTH_INVALID;
         }
     }

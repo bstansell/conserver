@@ -47,6 +47,8 @@ version 8.3.1 (unreleased):
           libxcrypt as built on RHEL and similar, crypt() returns NULL there, so with no
           conserver.passwd file a "login" as a locked account crashed the server without
           a password
+        - Don't write a user's password hash to the debug output (-D) when a system
+          password check fails
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
