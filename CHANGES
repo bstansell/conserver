@@ -84,6 +84,7 @@ version 8.4.0 (unreleased):
           -m for the per-process limit, point to GitHub Discussions instead of the old
           mailing list and site search, send suggestions to GitHub issues instead of
           faq@conserver.com, and drop a dead link
+        - console(1), conserver(8): ask for bug reports as GitHub issues
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

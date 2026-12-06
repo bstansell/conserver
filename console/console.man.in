@@ -1098,7 +1098,9 @@ denied, an unauthorized command), so check its output instead.
 Only usage errors and some local failures give a non-zero status.
 .PP
 I'm sure there are more, I just don't know where they are.
-Please let me know if you find any.
+Please report any you find as GitHub issues:
+.br
+.B \%https://github.com/bstansell/conserver/issues
 .SH AUTHORS
 Thomas A. Fine, Ohio State Computer Science
 .br

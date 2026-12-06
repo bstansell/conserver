@@ -536,7 +536,9 @@ to separate files specified in
 .BR conserver.cf (5).
 .SH BUGS
 I'm sure there are bugs, I just don't know where they are.
-Please let me know if you find any.
+Please report any you find as GitHub issues:
+.br
+.B \%https://github.com/bstansell/conserver/issues
 .SH AUTHORS
 Thomas A. Fine, Ohio State Computer Science
 .br
