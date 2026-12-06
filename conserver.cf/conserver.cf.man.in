@@ -472,6 +472,21 @@ If
 is ``*'', the automatically applied default block is defined (basically
 all consoles have an implicit ``include "*";'' at the beginning
 of their definition).
+.IP
+Including a default block copies only the values it sets.
+A value of \f3""\fP (or \f30\fP for numeric options) in a default block
+clears that block's own setting, but including the block does not clear
+a value the console or default block already has, whether from
+the ``*'' block, an earlier
+.BR include ,
+or its own earlier lines.
+So ``default * { tasklist ""; }'' does not disable tasks, because
+consoles start with a
+.B tasklist
+(and
+.BR breaklist )
+of ``*''.
+To clear a value for a console, set it in the console block itself.
 .RS
 .TP
 \f3baud\fP \f2rate\fP
@@ -787,6 +802,9 @@ The default block defined using the name
 .I default
 is applied to the current console or default block.
 The included default block must be previously defined.
+Empty values in the included block do not clear existing values (see
+.B default
+above).
 .TP
 \f3initcmd\fP \f2command\fP|\f3""\fP
 .br
