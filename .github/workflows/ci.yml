@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  linux:
+    name: linux (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: default
+            configure: ""
+          - name: ipv6
+            configure: --with-ipv6
+          - name: uds
+            configure: --with-trust-uds-cred --with-uds
+          - name: pam-openssl
+            configure: --with-pam --with-openssl
+          - name: gssapi
+            configure: --with-gssapi
+          - name: ipv6-asan
+            configure: --with-ipv6
+            cflags: -g -O1 -fsanitize=address -fno-omit-frame-pointer
+            ldflags: -fsanitize=address
+            # without this, configure finds ASan's crypt() interceptor
+            # instead of libcrypt, and crypt() calls jump to NULL
+            libs: -lcrypt
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libpam0g-dev libssl-dev libkrb5-dev
+      - name: Generate configure
+        run: ./package/setup-configure
+      - name: Configure
+        env:
+          CFLAGS: ${{ matrix.cflags || '-g -O2 -Wall' }}
+          LDFLAGS: ${{ matrix.ldflags }}
+          LIBS: ${{ matrix.libs }}
+        run: ./configure ${{ matrix.configure }} || { cat config.log; exit 1; }
+      - name: Build
+        run: make -j"$(nproc)"
+      - name: Test
+        run: make test
+
+  freebsd:
+    name: freebsd ${{ matrix.release }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ["14", "15"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and test in a FreeBSD VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: ${{ matrix.release }}
+          prepare: pkg install -y autoconf automake gmake
+          run: |
+            set -e
+            ./package/setup-configure
+            for opts in "" "--with-trust-uds-cred --with-uds" \
+                "--with-pam --with-openssl" "--with-gssapi"; do
+              echo "::group::configure $opts"
+              [ -f Makefile ] && gmake distclean
+              ./configure $opts || { cat config.log; exit 1; }
+              gmake
+              gmake test
+              echo "::endgroup::"
+            done
+
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      # clang-format 20 and older format these C sources as C++
+      # (e.g. "not" and "new" are keywords), so pin a newer one
+      - name: Install clang-format
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cf"
+          "$RUNNER_TEMP/cf/bin/pip" install "clang-format>=23,<24"
+          echo "$RUNNER_TEMP/cf/bin" >>"$GITHUB_PATH"
+      - name: Check clang-format
+        run: |
+          clang-format --version
+          git ls-files '*.c' '*.h' ':!:contrib/' |
+            xargs clang-format --dry-run -Werror

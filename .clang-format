@@ -1,5 +1,6 @@
 # Code style for conserver; run clang-format on changed C files
-# (e.g. "git clang-format" before committing).
+# (e.g. "git clang-format" before committing).  Needs clang-format 21 or
+# later: older ones format C as C++.  CI checks with 23.
 BasedOnStyle: LLVM
 IndentWidth: 4
 SortIncludes: Never
