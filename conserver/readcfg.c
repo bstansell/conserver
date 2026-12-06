@@ -3289,7 +3289,7 @@ void ConsoleDestroy(void) {
             if (c->aliases != (NAMES *)0) {
                 NAMES *n;
                 for (n = c->aliases; n != (NAMES *)0; n = n->next) {
-                    if (n == c->aliases)
+                    if (n != c->aliases)
                         BuildStringChar(',', s);
                     BuildString(n->name, s);
                 }

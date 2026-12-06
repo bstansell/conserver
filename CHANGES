@@ -37,6 +37,8 @@ version 8.3.1 (unreleased):
           root's supplementary groups, a failed setuid/setgid stops it instead of running
           it as root, and an unknown user or group stops it (it used to run as root, or
           with gid 0); with only a user given, the group is still left unchanged
+        - conserver -S -S: put the commas between console aliases (the list started with
+          a comma and had none between names)
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
