@@ -540,6 +540,17 @@ void SetupTty(CONSENT *pCE, int fd) {
         exit(EX_OSERR);
 }
 
+/* the shell an exec console with no command runs: root's login shell,
+ * or /bin/sh if root has none
+ */
+char *RootShell(void) {
+    struct passwd *pwd;
+
+    if ((struct passwd *)0 != (pwd = getpwuid(0)) && '\000' != pwd->pw_shell[0])
+        return pwd->pw_shell;
+    return "/bin/sh";
+}
+
 /* setup a virtual device						(ksb)
  */
 static int VirtDev(CONSENT *pCE) {
@@ -628,17 +639,12 @@ static int VirtDev(CONSENT *pCE) {
     tcsetpgrp(0, iNewGrp);
 
     /* if the command is null we should run root's shell, directly
-     * if we can't find root's shell run /bin/sh
      */
     pcShell = "/bin/sh";
     if (pCE->exec == (char *)0) {
         static char *apcArgv[] = {"-shell", "-i", (char *)0};
-        struct passwd *pwd;
 
-        if ((struct passwd *)0 != (pwd = getpwuid(0)) &&
-            '\000' != pwd->pw_shell[0]) {
-            pcShell = pwd->pw_shell;
-        }
+        pcShell = RootShell();
         ppcArgv = apcArgv;
     } else {
         static char *apcArgv[] = {"/bin/sh", "-ce", (char *)0, (char *)0};

@@ -90,6 +90,8 @@ version 8.4.0 (unreleased):
         - conserver.cf: an `#include' in the middle of an unfinished value is a comment, so
           the missing `;' is reported instead of the value being silently replaced
         - ^Ec? help no longer lists `o' to spies, since it needs read-write
+        - console -i and conserver -S -S show root's shell for exec consoles with no
+          command, which is what runs, instead of /bin/sh
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

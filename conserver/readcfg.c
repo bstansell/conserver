@@ -3287,7 +3287,7 @@ void ConsoleDestroy(void) {
             case EXEC:
                 BuildString(
                     BuildTmpStringPrint(
-                        "|:%s", (c->exec != (char *)0 ? c->exec : "/bin/sh")),
+                        "|:%s", (c->exec != (char *)0 ? c->exec : RootShell())),
                     s);
                 break;
             case HOST:
