@@ -2402,7 +2402,10 @@ GetWord(FILE *fp, int *line, short spaceok, STRING *word) {
             backslash = 1;
         } else if (c == '#') {
             comment = 1;
-            if (checkInc == -1)
+            /* "#include" in the middle of a value is just a comment, so
+             * the unfinished value is reported instead of being replaced
+             */
+            if (checkInc == -1 && word->used <= 1 && !sawQuote)
                 checkInc = 0;
         } else if (c == '"') {
             quote = 1;
