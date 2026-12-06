@@ -2,6 +2,11 @@
                                 =======
 
 version 8.4.0 (unreleased):
+        Much of this release was done with Claude Code: finding and fixing bugs,
+        checking the documentation against the code, writing tests, and setting up
+        CI.  Changes were reviewed before being merged.  AI tools are expected to
+        remain an integral part of how conserver is developed going forward.
+
         - GSSAPI: fix logins dropping the connection right after connecting: the
           master process's buffer was too small for the exchange
           (Jeff Moyer <jmoyer@redhat.com>)
