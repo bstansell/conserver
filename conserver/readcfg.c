@@ -3372,6 +3372,10 @@ void ConsoleDestroy(void) {
                     continue;
                 pCL->fro = access;
                 if (access) {
+                    /* end ^Ec| mode first, as a bump does, so the
+                     * client's program doesn't get the message
+                     */
+                    AbortAnyClientExec(pCL);
                     FileWrite(
                         pCL->fd, FLAGFALSE,
                         "[Conserver reconfigured - r/w access removed]\r\n",
