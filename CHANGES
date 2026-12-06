@@ -85,6 +85,8 @@ version 8.4.0 (unreleased):
           mailing list and site search, send suggestions to GitHub issues instead of
           faq@conserver.com, and drop a dead link
         - console(1), conserver(8): ask for bug reports as GitHub issues
+        - timestamp: a number without a unit before `a', `b' or `t' (like `5a') is
+          minutes, as documented, instead of logging an error that claimed to ignore it
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
