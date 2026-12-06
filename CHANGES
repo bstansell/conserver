@@ -74,6 +74,12 @@ version 8.4.0 (unreleased):
           need read-write and which limited users can't use; document ^Ecn, that a
           console name given to -i/-u/-w/-x attaches to it, the replay/playback lengths,
           and that the exit status is 0 after most errors
+        - conserver(8): SIGINT acts like SIGTERM; SIGHUP and SIGUSR2 also reopen the -U
+          unified log; -u output covers consoles with no read-write user (spies don't
+          count); -O 0 leaves the reinitcheck option in effect; -b searches upward for a
+          free port with no limit; -S -S shows `@' for IPMI; mention sslcacertificatefile;
+          FILES says where the config files really are and that the pid file is
+          compile-time only
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
