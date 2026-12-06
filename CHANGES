@@ -98,6 +98,9 @@ version 8.4.0 (unreleased):
         - A reread that removes read-write access from a client in `^Ec|' mode ends
           that mode, as a bump does, instead of leaving the client's program running
           read-only and feeding it the server's messages
+        - PROTOCOL: bring up to date: the ^Ec; connect step and attach handshake,
+          which replies drop the connection, replies without an end marker,
+          GSSAPI, reply formats, and ^Ec| details
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

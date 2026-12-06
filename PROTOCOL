@@ -5,28 +5,36 @@
 What Is This?
 -------------
 
-The following is an attempt to describe the client/server protocol used
-between the server (conserver) and the client (console).  This document
-bases its information on conserver version 8.1.4, as it's the release
-currently available.  If there are changes to the client/server
-protocol, the INSTALL file should reference them and, ideally, this
-document will be updated.
+The following describes the client/server protocol used between the
+server (conserver) and the client (console), as of conserver 8.4.0.  If
+the protocol changes, the INSTALL file notes it and this document should
+be updated.
 
 The information is looked at from the point of the server, since it's
 the server that controls all information and triggers actions on the
-client (like a suspend).  The client's perspective should be obvious
-from this information.
+client (like a suspend).  Where the console client relies on something
+the server does, that's noted too.
 
 
-SSL
----
+SSL and GSSAPI
+--------------
 
-The client and server can negotiate an SSL connection.  As far as the
-code is concerned, the SSL "layer" is transparent.  Data is sent and
-received just as if it was unencrypted.  Therefore, aside bringing up
-the SSL connection, the SSL bits are unimportant from a protocol
-standpoint.  The client and server still send and receive the same
-information - it just happens to be encrypted to everyone else.
+The client and server can negotiate an SSL connection, in builds with
+OpenSSL support.  Before logging in, the client sends "ssl", the server
+replies "ok", and the two start an SSL session on the same connection
+(if that fails, the connection is dropped).  After that, the SSL "layer"
+is transparent: the client and server send and receive the same
+information as they would unencrypted.  If the server requires
+encryption, a "login" sent without SSL gets "encryption required".
+
+In builds with GSSAPI support, the client can log in with a GSSAPI token
+instead of "login".  It sends "gssapi <size>", where <size> is the
+length of its token in bytes, the server replies "ok" (or "gssapi
+requires argument"), and the client then sends the raw token.  If the
+server accepts it, it sends back its own raw token, with no "ok", and
+the client is logged in as the token's user.  If not, the connection is
+dropped.  Sizes over 64K get "gssapi token size too large" (and only 64K
+is read).
 
 
 "On-The-Wire" Data
@@ -44,7 +52,12 @@ a 0xFF character in the data stream to be sent, the code will send two
 '\').
 
 The other options are used in various contexts, which will be described
-in detail below.
+in detail below.  The server only acts on 'E' and '.' from a client;
+other options from a client are logged as errors.
+
+The line-based modes below read commands one line at a time.  A line
+ends with "\n" or "\r\n".  Every reply line the server sends ends with
+"\r\n".
 
 
 Life As A Server
@@ -63,7 +76,8 @@ and they each listen on a new socket for client connections.  So, you
 end up with a parent process (that knows about all consoles) that
 manages the child processes (that know only about consoles it manages),
 and everyone is listening on an individual socket for connections from
-clients.
+clients.  In builds that use Unix domain sockets, the "ports" below are
+socket names in the socket directory instead of TCP ports.
 
 The parent process interacts with clients in "master" mode.  That mode
 expects line-based commands and responds similarly.  Because it's the
@@ -75,93 +89,141 @@ negotiate a change to "console" mode when a client requests a connection
 to a specific console.
 
 
+Replies Without An End Marker
+-----------------------------
+
+Most replies are a single line, but some ("help", an ambiguous "call",
+and the group mode "info", "examine", "group" and "hosts") can be any
+number of lines, and none of them have an end marker.  An empty list
+sends nothing at all.  The console client deals with this by sending
+"exit" right after such a command and reading until the server closes
+the connection, then removing the final "goodbye" line.
+
+
+A Typical Session
+-----------------
+
+To attach to a console, the console client:
+
+    1. Connects to the master port, reads "ok", and logs in (see
+       "master" mode).
+    2. Sends "call <console>".  A port number means the console is
+       managed by this host.  An "@hostname" means another conserver
+       host manages it, and the client starts over at step 1 with that
+       host.  Either way, it sends "exit" to this master.
+    3. Connects to the port, reads "ok", logs in again, and sends
+       "call <console>" (see "group" mode).
+    4. Uses a few escape sequences to set things up, then sends "^Ec;"
+       to start receiving console data (see "console" mode).
+
+For commands like "console -i", the client asks the master for its
+"groups" (and, if needed, other "master" hosts), and sends the command
+to each group's port.
+
+
 "master" Mode
 -------------
 
-When parent process gets a connection from a client, it either sends an
-"ok" string to signal it's ready or an error message (like "access from
-your host is refused") and the connection is dropped.  At this point,
+When the parent process gets a connection from a client, it either sends
+an "ok" string to signal it's ready or an error message (like "access
+from your host refused") and the connection is dropped.  At this point,
 there are a small number of commands recognized by the server, since
 most are restricted to "logged in" clients.  Here's the list of
-available commands:
+available commands, as "help" shows it:
 
     exit   disconnect
     help   this help message
     login  log in
-    ssl    start ssl session
+    ssl    start ssl session        (OpenSSL builds only)
+    gssapi log in with gssapi       (GSSAPI builds only)
 
 An "exit" is sent a "goodbye" response and the connection is dropped.  A
-"help" is sent the list above.  A "ssl" is sent an "ok" response and
-then the server expects the client to negotiate an ssl connection.  A
-"login" requires one argument (the username) and is either sent an "ok",
-meaning the client is logged in, or a "passwd?" followed by the local
-hostname, asking for the user's password, which it expects next.  If the
-client sends a valid password, an "ok" is sent, otherwise an error
-message and the connection is dropped.
+"help" is sent the list above.  "ssl" and "gssapi" are described above.
+A "login" requires one argument (the username), or the reply is "login
+requires argument".  It is either sent an "ok", meaning the client is
+logged in, or a "passwd?" followed by the local hostname, asking for the
+user's password, which it expects as the next line.  If the client
+sends a valid password, an "ok" is sent, otherwise "invalid password" is
+sent and the connection is dropped.  "ok" without a password happens
+when the client's host is trusted, when the user's password in
+conserver.passwd is empty, or when the server trusts the credentials of
+a Unix domain socket client (see conserver(8)).
+
+A command split from its argument by ':' works as well as a space
+("call:name" is the same as "call name").  Any command that isn't known,
+or isn't allowed yet (like "call" before logging in), gets "unknown
+command".
 
 Upon successful login, the commands available are:
 
-    call      provide port for given console
-    exit      disconnect
-    groups    provide ports for group leaders
-    help      this help message
-    master    provide a list of master servers
-    newlogs*  close and open all logfiles (SIGUSR2)
-    pid       provide pid of master process
-    quit*     terminate conserver (SIGTERM)
-    restart*  restart conserver (SIGHUP) - deprecated
-    reconfig* reread config file (SIGHUP)
-    version   provide version info for server
-    up*       bring up all downed consoles (SIGUSR1)
+    call       provide port for given console
+    exit       disconnect
+    groups     provide ports for group leaders
+    help       this help message
+    master     provide a list of master servers
+    newlogs*   close and open all logfiles (SIGUSR2)
+    pid        provide pid of master process
+    quit*      terminate conserver (SIGTERM)
+    restart*   restart conserver (SIGHUP) - deprecated
+    reconfig*  reread config file (SIGHUP)
+    version    provide version info for server
+    up*        bring up all downed consoles (SIGUSR1)
     * = requires admin privileges
 
-"exit" and "help" are the same as before the client logged login.
+"exit" and "help" are the same as before the client logged in.  Of all
+these commands, only "exit" and a successful "quit" disconnect the
+client.  The admin commands send "unauthorized command" to users without
+administrative access.
 
-The "call" command expects one argument, the console name to connect to.
-The server will respond with either a port number (if it's a locally
-managed console), an "@hostname" where hostname is the name of the
-remote conserver host managing the console (if it's a remotely managed
-console), or an error message (possibly multi-line).  The client is not
-disconnected, whatever the response.
+The "call" command expects one argument, the console name to connect to
+("call requires argument" if it's missing).  The server responds with:
+
+    <port>              a port number, if the console is managed by
+                        this host
+    @<hostname>         if another conserver host manages it
+    console `X' not found
+    ambiguous console abbreviation, `X'
+    \tchoices are A, B, C
+                        two lines: the second starts with a tab and
+                        lists the matches
+    automatic redirection disabled - console on master `H'
+                        if another host manages it and the
+                        "redirect" option is off
+
+Names are matched exactly first, and then (if the "autocomplete" option
+is on) as a case-insensitive prefix of console names and aliases.  The
+client is not disconnected, whatever the response.
 
 The "groups" command responds with a colon-separated list of port
 numbers, which correspond to each of the child processes running on the
-local host.  The client is not disconnected.
+local host.
 
-The "master" command responds with a colon-separated list of "@hostname"
-names.  The list includes any hosts (including the possibility of the
-local host) which have locally managed consoles.  The client is not
-disconnected.
+The "master" command responds with a colon-separated list of
+"@address" entries.  The first is the address the client connected to
+("@0" in builds that use Unix domain sockets), and it's only there if
+this host manages any consoles.  The other conserver hosts that manage
+consoles in the configuration follow, but only if the "redirect" option
+is on.
 
-The "newlogs" command reopens all logfiles used by conserver, assuming
-the user has administrative access.  It responds with a message starting
-with "ok" if successful and an error message otherwise (like
-"unauthorized command").  The client is disconnected if it's successful.
+The "newlogs" command reopens all logfiles used by conserver.  It
+responds with "ok -- opening new logfiles".
 
 The "pid" command responds with the pid of the master process (in this
-case, the one the client is talking to).  The client is not
-disconnected.
+case, the one the client is talking to).
 
-The "quit" command will shut down conserver, assuming the user has
-administrative access.  It responds with a message starting with "ok" if
-successful and an error message otherwise (like "unauthorized command").
-The client is disconnected if it's successful.
+The "quit" command shuts down conserver.  It responds with "ok --
+terminated" and drops the connection.
 
-The "restart" command has been deprecated.  You should use "reconfig".
+The "reconfig" command causes conserver to reread the configuration file
+and apply any changes.  It responds with "ok -- reconfiguring".
+"restart" is a deprecated name for it, and responds with "ok --
+restarting".
 
-The "reconfig" command will cause conserver to reread the configuration
-file and apply any changes, assuming the user has administrative access.
-It responds with a message starting with "ok" if successful and an error
-message otherwise (like "unauthorized command").  The client is not
-disconnected.
+The "version" command responds with "version `X'", where X is the
+version string.
 
-The "version" command responds with the version string.  The client is
-not disconnected.
-
-The "up" command tries to "bring up" all disconnected consoles, assuming
-the user has administrative access.  It responds with a message starting
-with "ok" if successful and an error message otherwise (like
-"unauthorized command").  The client is disconnected if it's successful.
+The "up" command tries to "bring up" all downed consoles.  It responds
+with "ok -- bringing up consoles".
 
 
 "group" Mode
@@ -169,10 +231,10 @@ with "ok" if successful and an error message otherwise (like
 
 When a child process gets a connection from a client, it either sends an
 "ok" string to signal it's ready or an error message (like "access from
-your host is refused") and the connection is dropped.  At this point,
-"group" mode acts just like "master" mode.  Once the client successfully
-logs in, however, "group" mode has the recognizes the following
-commands:
+your host refused") and the connection is dropped.  At this point,
+"group" mode acts just like "master" mode, except that a command is only
+split from its argument by a space.  Once the client successfully logs
+in, however, "group" mode recognizes the following commands:
 
     broadcast    send broadcast message
     call         connect to given console
@@ -187,6 +249,9 @@ commands:
     * = requires admin privileges
 
 The "exit" and "help" commands are like the others documented above.
+Commands that need an argument reply "X requires argument" without one
+("textmsg requires two arguments" for "textmsg"), and anything else
+gets "unknown command".
 
 The "broadcast" command expects a text string of the message to be sent
 to all users connected to this process.  An "ok" is sent as a response.
@@ -194,24 +259,32 @@ to all users connected to this process.  An "ok" is sent as a response.
 The "call" command expects one argument, the console name to connect to,
 just like in "master" mode.  The difference here is that this requests
 the server to attach the client to the console and go into "console"
-mode.  If the attachment is successful, the response will begin with a
-'[' character.  If not, an error message is returned.  The success
-responses are:
+mode.  The name is matched exactly, then case-insensitively, then (with
+"autocomplete" on) as a prefix, taking the first match without checking
+for ambiguity, since the master has already done that.  If the
+attachment is successful, the response begins with a '[' character:
 
-    [console is read-only]	 - console is read only
-    [read-only -- initializing]	 - console is initializing, and
-				   read-only for the time being
-    [line to console is down]	 - console is down
-    [attached]			 - attached read-write
-    [spy]			 - attached read-only
+    [console is read-only]  - the console is read-only
+    [attached]              - attached read-write
+    [spy]                   - attached read-only (someone else has
+                              read-write, or the user only has
+                              read-only access)
 
+These replies say nothing about whether the console is up; the "^Ec="
+escape sequence (see "console" mode) does that.  If the attachment
+fails, the server sends one of the following and drops the connection:
+
+    X: no such console
+    X: permission denied
+    X: no logins allowed at this time
+    X: <message of the day>   - no logins are allowed, and the console
+                                has a "motd"
 
 The "disconnect" command expects an argument of the form "user@console"
 where either the "user" or "@console" part may be omitted.  Upon
 success, a response of the form "ok -- disconnected X users" is sent,
-where X is the number of users disconnected.  If a user is unauthorized
-or some other problem occurs, an error message (like "unauthorized
-command") is sent.
+where X is the number of users disconnected.  If a user is unauthorized,
+"unauthorized command" is sent.
 
 The "examine" command returns a list of console information of the form
 that 'console -x' shows.
@@ -225,6 +298,9 @@ that 'console -u' shows.
 The "info" command returns a list of console information of the form
 that 'console -i' shows.
 
+These four commands take an optional console name, to show only that
+console.
+
 The "textmsg" command expects two arguments, the first being the
 recipient of the message in the form "user@console" (again, where the
 "user" or "@console" portion may be omitted) and the second being the
@@ -235,36 +311,87 @@ string, like the "broadcast" command.  The server returns "ok".
 --------------
 
 As mentioned above, "console" mode is obtained by using the "call"
-command when connected to a child processes operating in "group" mode.
+command when connected to a child process operating in "group" mode.
 
 "console" mode should look very familiar to a user of conserver, as it's
-what the user interacts with when connected to a console.  There's
-really nothings special here.  Each character received from the client
-is compared to the escape sequence, and if it matches, an action occurs
-on the server side.  If it doesn't match the escape sequence, the data
-is sent on to the console.  All data received from the console is sent
-to the client(s).  Of course, there are certain exceptions to these
-rules, based on the state of the console and the state of the client.
-And, certain escape sequences cause special behaviors to occur.
+what the user interacts with when connected to a console.  Each
+character received from the client is compared to the escape sequence
+(^Ec by default), and if it matches, an action occurs on the server
+side.  If it doesn't match the escape sequence, the data is sent on to
+the console (if the client is attached read-write).  All data received
+from the console is sent to the client(s).  Of course, there are certain
+exceptions to these rules, based on the state of the console and the
+state of the client.  And, certain escape sequences cause special
+behaviors to occur.
 
 Most escape sequences cause the server to send information back to the
 user.  Stuff like "^Ecw", "^Eci", and "^Ecu" are examples.  The escape
 sequence is absorbed by the server, the server sends the client a
-variety of information, and things continue as before.
+variety of information, and things continue as before.  The server
+sends '[' as soon as it sees the escape sequence, so every reply starts
+with '[' and ends with "]\r\n".  An unknown escape (or one the client
+isn't allowed to use) gets "[unknown -- use `?']" (possibly with more
+text before the ']').
+
+A client that isn't attached read-write and sends a newline gets a hint
+like "[read-only -- use ^E c ? for help]".
+
+Getting Connected
+
+After "call", the client receives no console data, broadcasts or
+messages until it sends "^Ec;".  This lets it set things up without
+console output getting in the way.  The console client sends these, in
+order, reading one reply after each:
+
+    ^Ece<c1><c2>  (only if the user asked for a different escape
+                  sequence, and sent with the default one) changes the
+                  escape sequence to <c1><c2>.  The reply starts with
+                  "[redef:".
+
+    ^Ec=          the console's state: "[up]", or "[`name' -- console
+                  is STATE]", where STATE is something like "down",
+                  "initializing", "connecting" or "disconnected".  This
+                  only works before "^Ec;"; afterwards it's unknown.
+
+    ^Ec 0xD6      ('v' with the high bit set) the server's version as a
+                  number, like "[8004000]" for 8.4.0.
+
+    ^Ecm          the message of the day, "[-- MOTD -- <motd>]", or
+                  "[-- MOTD --]" if there isn't one.
+
+    ^EcP<n>\r     sets the number of lines "^Ecp" plays back.
+
+    ^EcR<n>\r     sets the number of lines "^Ecr" replays.
+
+    ^Ec;          "[connected]".  From now on, the client gets console
+                  data and messages.
+
+The client then sends "^Eca", "^Ecs" or "^Ecf" if the "call" reply
+doesn't match the attachment the user asked for, and possibly "^Ecr"
+(replay) or "^Ec^R" (replay the last line).
+
+Messages from the server (broadcasts, "textmsg" messages, notices that
+another user took read-write, that the configuration was reread, and so
+on) are sent as lines that start with '[' and end with "]\r\n", and
+only to connected clients.
 
 The more "interesting" escape sequences are the following.
 
-"^Ec;"  The server sends a 0xFF,'G' command sequence to the client, to
-	signal a wish to move to a new console.  The client then gets
-	put into the same state as the "^Ecz" sequence (paused), which
-	gives the client a chance to either resume the connection or
-	disconnect.
+"^Ec;"  After the client is connected (see above), the server sends '['
+	and a 0xFF,'G' command sequence to the client, to signal a wish
+	to move to a new console.  The client then gets put into the
+	same state as the "^Ecz" sequence (paused, and no longer
+	attached read-write), which gives the client a chance to either
+	resume the connection or disconnect.  The console client asks
+	the user for a console name and connects to it on a new
+	connection; if that works, it closes this one, and if not, it
+	resumes this one by sending "\n".
 
-"^Ec|"  The server sends a 0xFF,'E' command sequence to the client, to
-	signal a wish to have the client program interact with a
-	program, as opposed to the user.  The server discards all data
-	until it receives one of the following command sequences from
-	the client:
+"^Ec|"  The server sends '[' and a 0xFF,'E' command sequence to the
+	client, to signal a wish to have the client program interact
+	with a program, as opposed to the user.  This needs read-write
+	access.  The server discards all data until it receives one of
+	the following command sequences from the client:
 
 	    0xFF,'E'	Signals successful redirection of interaction to
 			a program.  The server then responds with "[rw]"
@@ -276,27 +403,39 @@ The more "interesting" escape sequences are the following.
 
 	    0xFF,'.'	Abort the operation.  The server assumes the
 			redirection didn't happen and returns the client
-			to it's normal mode.
+			to its normal mode.
 
 	The server keeps the client in the "redirected" state until it
 	receives a 0xFF,'.' command sequence from the client (which
-	usually occurs when the client command terminates).
+	usually occurs when the client command terminates).  While
+	redirected, the client's data is sent to the console without
+	looking for escape sequences, the client gets console data but
+	no messages, and the server doesn't reply to the client's
+	0xFF,'.'.
 
-	If the client is "bumped" from read-write to read-only by
-	another user, the server will send the client a 0xFF,'.' command
-	sequence to tell it to abort the redirection and return control
-	back to the user.
+	If the client loses read-write access (another user forces it
+	to spy mode, or a configuration reread takes away its
+	read-write access), is disconnected, or the console is removed
+	by a reread, the server first sends the client a 0xFF,'.'
+	command sequence (with no '[') to tell it to abort the
+	redirection and return control back to the user.  The console
+	client stops the program when it gets this.
 
-"^Ecz"  The server sends a 0xFF,'Z' command sequence to the client, to
-	signal a wish to suspend to client process.  The client is then
-	put into a "paused" state where it receives no more data from
-	the server.  When the client is ready to resume receiving data,
-	it sends a character of data to the server, at which point the
-	server discards the character and sends back a status message of
-	the form " -- MSG]".  The current set of possible messages are:
+"^Ecz"  The server sends '[' and a 0xFF,'Z' command sequence to the
+	client, to signal a wish to suspend the client process.  The
+	client is then put into a "paused" state where it receives no
+	more data from the server, and gives up read-write access if it
+	had it.  When the client is ready to resume receiving data, it
+	sends a character of data to the server, at which point the
+	server discards the character, attaches the client read-write
+	if it can, and sends back a status message of the form " --
+	MSG]".  The current set of possible messages are:
 
 	    " -- line down]"
 	    " -- read-only]"
 	    " -- attached (nologging)]"
 	    " -- attached]"
 	    " -- spy mode]"
+
+Users in the configuration's "limited" list can't use "^Ec|", "^Ecz", or
+"^Ec;" once connected; they get "[unknown -- use `?']".
