@@ -40,6 +40,8 @@ version 8.3.1 (unreleased):
         - conserver -S -S: put the commas between console aliases (the list started with
           a comma and had none between names)
         - console -e: accept ^? (DEL) as an escape character, as documented
+        - Config files: a comment like "#includes ..." is no longer read as an include, and
+          a "#include" right after a partial or empty one ("#incl", "#include") now works
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

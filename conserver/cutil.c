@@ -2336,6 +2336,8 @@ GetWord(FILE *fp, int *line, short spaceok, STRING *word) {
                 if (include[checkInc] == '\000') {
                     if (isspace(c))
                         checkInc = -3;
+                    else
+                        checkInc = -2; /* "#includes", not "#include " */
                 } else if (c == include[checkInc])
                     checkInc++;
                 else
@@ -2365,6 +2367,11 @@ GetWord(FILE *fp, int *line, short spaceok, STRING *word) {
                         BuildStringChar(c, fname);
                 }
             }
+            /* the next line can start a #include, even if this one was
+             * a partial or empty one ("#incl", "#include")
+             */
+            if (c == '\n')
+                checkInc = -1;
             continue;
         }
         if (backslash) {
