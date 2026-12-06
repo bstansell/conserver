@@ -39,6 +39,7 @@ version 8.3.1 (unreleased):
           with gid 0); with only a user given, the group is still left unchanged
         - conserver -S -S: put the commas between console aliases (the list started with
           a comma and had none between names)
+        - console -e: accept ^? (DEL) as an escape character, as documented
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
