@@ -422,7 +422,7 @@ a command, `!' for a remote port, `@' for an IPMI connection,
 .I details
 Multiple values are comma-separated and depend on the type of the console.
 Local devices will have the values of the device file and baud rate/parity.
-Commands will have string to invoke (``/bin/sh'' if none is set).
+Commands will have string to invoke (root's shell if none is set).
 Remote ports will have the values of the remote hostname and port number.
 IPMI connections will have the remote hostname.
 Unix domain sockets will have the path to the socket.

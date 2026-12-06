@@ -217,4 +217,5 @@ extern void DestroyRemoteConsole(REMOTE *);
 extern void StartInit(CONSENT *);
 extern void StopInit(CONSENT *);
 extern char *ConsState(CONSENT *);
+extern char *RootShell(void);
 extern void SetupTty(CONSENT *, int);

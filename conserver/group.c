@@ -2246,7 +2246,7 @@ void CommandInfo(GRPENT *pGE, CONSCLIENT *pCLServing, CONSENT *pCEServing,
         switch (pCE->type) {
         case EXEC:
             FilePrint(pCLServing->fd, FLAGTRUE, "|:%s,%lu,%s,%d:",
-                      (pCE->exec != (char *)0 ? pCE->exec : "/bin/sh"),
+                      (pCE->exec != (char *)0 ? pCE->exec : RootShell()),
                       (unsigned long)pCE->ipid,
                       (pCE->execSlaveFD > 0) ? pCE->execSlave : "(inactive)",
                       FileFDNum(pCE->cofile));

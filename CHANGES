@@ -85,6 +85,16 @@ version 8.4.0 (unreleased):
           mailing list and site search, send suggestions to GitHub issues instead of
           faq@conserver.com, and drop a dead link
         - console(1), conserver(8): ask for bug reports as GitHub issues
+        - timestamp: a number without a unit before `a', `b' or `t' (like `5a') is
+          minutes, as documented, instead of logging an error that claimed to ignore it
+        - conserver.cf: an `#include' in the middle of an unfinished value is a comment, so
+          the missing `;' is reported instead of the value being silently replaced
+        - ^Ec? help no longer lists `o' to spies, since it needs read-write
+        - console -i and conserver -S -S show root's shell for exec consoles with no
+          command, which is what runs, instead of /bin/sh
+        - Look up each master name once per config read, not once per console: non-IPv6
+          builds now cache IsMe() answers too, and both cache names that don't resolve,
+          so they're reported once (IPv6 builds' error now names the host)
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

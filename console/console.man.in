@@ -465,7 +465,7 @@ The details regarding the console.
 The values here (all comma-separated) depend on the type of the console.
 Local devices will have values of the device file, baud rate/parity, and
 file descriptor for the device.
-Commands will have values of the command (``/bin/sh'' if none is set),
+Commands will have values of the command (root's shell if none is set),
 the command's pid, the pseudo-tty, and file descriptor for the pseudo-tty.
 Remote ports will have values of the remote hostname, remote port number,
 ``raw'' or ``telnet'' protocol, and file descriptor for the socket connection.

@@ -378,7 +378,7 @@ static HELP aHLTable[] = {
     {WHEN_ATTACH, "l1-9a-z send specific break sequence"},
     {WHEN_ALWAYS, "m       display message of the day"},
     {WHEN_ALWAYS, "n       write a note to the logfile"},
-    {WHEN_ALWAYS, "o       (re)open the tty and log file"},
+    {WHEN_ATTACH, "o       (re)open the tty and log file"},
     {WHEN_ALWAYS, "p       playback the last %hu lines"},
     {WHEN_ALWAYS, "P       set number of playback lines"},
     {WHEN_ALWAYS, "r       replay the last %hu lines"},

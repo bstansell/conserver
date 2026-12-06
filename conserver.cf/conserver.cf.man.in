@@ -120,8 +120,8 @@ Everything in
 .I filename
 is taken literally, so none of the normal parser quoting applies.
 Any comment that begins with ``#include'' followed by whitespace is an
-include statement, even if it doesn't start the line, so put it on a line
-of its own.
+include statement, even if it doesn't start the line (but not in the
+middle of a value), so put it on a line of its own.
 To comment out an include, put a space after the ``#''.
 There is an include file depth limit of 10 to prevent infinite recursion.
 .SH BLOCKS

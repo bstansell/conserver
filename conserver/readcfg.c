@@ -2070,28 +2070,16 @@ void ProcessTimestamp(CONSENT *c, char *id) {
 
     for (p = id; *p != '\000'; p++) {
         if (*p == 'a' || *p == 'A') {
-            if (n != (char *)0) {
-                if (isMaster)
-                    Error(
-                        "invalid timestamp specification `%s': numeral before `a' (ignoring numeral) [%s:%d]",
-                        id, file, line);
-            }
+            if (n != (char *)0) /* a number without a unit is minutes */
+                pfactor = 60;
             activity = FLAGTRUE;
         } else if (*p == 'b' || *p == 'B') {
-            if (n != (char *)0) {
-                if (isMaster)
-                    Error(
-                        "invalid timestamp specification `%s': numeral before `b' (ignoring numeral) [%s:%d]",
-                        id, file, line);
-            }
+            if (n != (char *)0) /* a number without a unit is minutes */
+                pfactor = 60;
             bactivity = FLAGTRUE;
         } else if (*p == 't' || *p == 'T') {
-            if (n != (char *)0) {
-                if (isMaster)
-                    Error(
-                        "invalid timestamp specification `%s': numeral before `t' (ignoring numeral) [%s:%d]",
-                        id, file, line);
-            }
+            if (n != (char *)0) /* a number without a unit is minutes */
+                pfactor = 60;
             tactivity = FLAGTRUE;
         } else if (*p == 'm' || *p == 'M') {
             pfactor = 60;
@@ -3299,7 +3287,7 @@ void ConsoleDestroy(void) {
             case EXEC:
                 BuildString(
                     BuildTmpStringPrint(
-                        "|:%s", (c->exec != (char *)0 ? c->exec : "/bin/sh")),
+                        "|:%s", (c->exec != (char *)0 ? c->exec : RootShell())),
                     s);
                 break;
             case HOST:
