@@ -80,6 +80,10 @@ version 8.4.0 (unreleased):
           free port with no limit; -S -S shows `@' for IPMI; mention sslcacertificatefile;
           FILES says where the config files really are and that the pid file is
           compile-time only
+        - FAQ: update the port and host lookup errors and their runtime fixes, mention
+          -m for the per-process limit, point to GitHub Discussions instead of the old
+          mailing list and site search, send suggestions to GitHub issues instead of
+          faq@conserver.com, and drop a dead link
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

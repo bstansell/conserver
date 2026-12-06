@@ -3,21 +3,22 @@
 				=============
 
 This is the Conserver FAQ.  Any suggestions/corrections/etc should be
-directed to faq@conserver.com.  The FAQ answers the following questions:
+filed as GitHub issues (https://github.com/bstansell/conserver/issues).
+The FAQ answers the following questions:
 
     1) What is conserver?
     2) Where can I find the software?
-    3) How do I deal with these serial ports?
+    3) How do I wire/hook up serial ports?
     4) How can I tell what compile-time defaults were used?
-    5) What does "conserver: getservbyname: conserver: No such file or
-       directory" mean (or something close to that)?
-    6) What does "console: gethostbyname: console: host lookup error"
+    5) What does "getservbyname(conserver) failed" mean (or something
+       close to that)?
+    6) What does "console: gethostbyname(console): host lookup error"
        mean (or something close to that)?
-    7) How do I set up a serial port for no parity?
-    8) Is "Conserver" a Trademark or Registered Trademark?
+    7) How do I set up a local serial port for no parity?
+    8) Is "Conserver" a trademark or registered trademark?
     9) When I connect to a console, it says it is down.  Why?
-   10) Is there a technical reason why --with-maxmemb's default is 16?
-       I've changed mine to 96.
+   10) Is there a technical reason why the default limit is 16 consoles
+       per process?  I've changed mine to 96.
    99) OK, things just don't seem to work.  Help?!?
 
 
@@ -41,41 +42,45 @@ directed to faq@conserver.com.  The FAQ answers the following questions:
 
  2) Where can I find the software?
 
-    The latest version can be found at http://www.conserver.com/
+    The latest version can be found at https://www.conserver.com/ and
+    https://github.com/bstansell/conserver/releases.
 
  3) How do I wire/hook up serial ports?
 
     David "Zonker" Harris has a wonderful set of pages that talk about
     hooking up many types of terminal servers, equipment, etc.  It also
     provides links to other serial port references.  You can find his
-    pages at http://www.conserver.com/consoles/.
-
-    Celeste Stokely also has a wealth of references at
-    http://www.stokely.com/.  Just look around and be amazed at what
-    you'll find!
+    pages at https://www.conserver.com/consoles/.
 
  4) How can I tell what compile-time defaults were used?
 
     The compile-time defaults can be found by running conserver and
     console with the -V flag.  Simple as that.
 
- 5) What does "conserver: getservbyname: conserver: No such file or
-    directory" mean (or something close to that)?
+ 5) What does "getservbyname(conserver) failed" mean (or something
+    close to that)?
 
-    When conserver was compiled, it was told to use the /etc/services
-    entry of "conserver" (what came after getservbyname:).  You'll need
-    to either recompile conserver and hard-code a port number (using
-    --with-port=<num>) or enter "conserver" in /etc/services.
+    Unless told otherwise, conserver and console use the /etc/services
+    entry named "conserver" (what's inside the parentheses) for the
+    port, and your system doesn't have one.  Builds with --with-ipv6
+    say "getaddrinfo((null)): Servname not supported for ai_socktype"
+    (or similar) instead.  Either add "conserver 782/tcp" to
+    /etc/services, or give a port number: conserver's -p option or the
+    primaryport option in conserver.cf, and console's -p option or the
+    port option in console.cf.  You can also build in a different
+    default with --with-port=<num>.
 
- 6) What does "console: gethostbyname: console: host lookup error"
+ 6) What does "console: gethostbyname(console): host lookup error"
     mean (or something close to that)?
 
-    When the console command was compiled, it was told to use the
-    hostname "console" (what came after gethostbyname:) as the master
-    conserver host.  You'll need to either reconfigure with the
-    appropriate name of your conserver host (--with-master=<name>) or
-    add an alias of "console".  In most cases, adding an alias is my
-    suggestion.
+    Unless told otherwise, the console command uses the hostname
+    "console" (what's inside the parentheses) as the master conserver
+    host, and that name doesn't resolve.  Builds with --with-ipv6 say
+    "getaddrinfo(console): Name or service not known" instead.  Either
+    add a DNS alias of "console" for your conserver host (my usual
+    suggestion), or name the host with console's -M option or the
+    master option in console.cf.  You can also build in a different
+    default with --with-master=<name>.
 
  7) How do I set up a local serial port for no parity?
 
@@ -83,7 +88,7 @@ directed to faq@conserver.com.  The FAQ answers the following questions:
     want to read it, here are some guidelines.  For pre-7.2.2, you'd
     want to use a 'p' after the baud rate ("9600p", for example).  For
     7.2.2 thru 7.2.7, you can use an 'n'.  For 8.0.0 and beyond, you use
-    'parity none;'.
+    'parity none;' (device consoles must set both baud and parity).
 
  8) Is "Conserver" a trademark or registered trademark?
 
@@ -99,7 +104,9 @@ directed to faq@conserver.com.  The FAQ answers the following questions:
 
     There are multiple reasons why this might happen.  First, see if it's
     just a remnant of some other temporary problem.  Try and bring the
-    console up by doing a '^Eco' from the client.  If that doesn't work,
+    console up by doing a '^Eco' from the client (you need to be
+    attached read-write; starting conserver with -o brings a down
+    console up whenever a client connects).  If that doesn't work,
     there's a more serious problem which, hopefully, the conserver logfile
     will explain.  Check the log for any permission problems, connection
     refused messages, etc.  You might get more useful information in
@@ -110,22 +117,23 @@ directed to faq@conserver.com.  The FAQ answers the following questions:
     telnet session), or there was an unseen typo in a path or hostname.
     The logfile should show hints of things like this and other issues.
 
-10) Is there a technical reason why --with-maxmemb's default is 16?
-    I've changed mine to 96.
+10) Is there a technical reason why the default limit is 16 consoles
+    per process?  I've changed mine to 96.
 
-    The following is an array of things you need to think about when
-    adjusting --with-maxmemb.  It's a bit long, but it's an important
-    question.
+    The limit can be set when conserver starts, with its -m option, or
+    built in with --with-maxmemb.  The following is an array of things
+    you need to think about when adjusting it.  It's a bit long, but
+    it's an important question.
 
     The big reason (and the main reason for conserver spawning multiple
     processes) is the maximum number of open files a process can have.
     Each console can have a few file descriptors associated with it
     (device, logfile, connected users, and listening socket).  So, each
     process will have about ( 2 * consoles + users + 1 ) open files
-    (--with-maxmemb sets the maximum number of consoles per process
-    in the equation).  Although most current operating systems allow a
-    large number of open files per process, the general assumption is
-    it's still pretty low.
+    (-m or --with-maxmemb sets the maximum number of consoles per
+    process in the equation).  Although most current operating systems
+    allow a large number of open files per process, the general
+    assumption is it's still pretty low.
 
     You also have the speed of your conserver host vs the rates at which
     data could be streaming to it.  Go back a decade and this was probably
@@ -155,8 +163,8 @@ directed to faq@conserver.com.  The FAQ answers the following questions:
       adapters, wiring, etc. could be the issue.  Using a signal tracer
       or attaching other equipment that's known to work (like a laptop)
       might be enlightening.  Check out
-      http://www.conserver.com/consoles/msock.html for basic serial
-      information (or http://www.conserver.com/consoles/ for even more
+      https://www.conserver.com/consoles/msock.html for basic serial
+      information (or https://www.conserver.com/consoles/ for even more
       info).
 
     - Can you talk to the serial port with different software?  Try
@@ -178,9 +186,10 @@ directed to faq@conserver.com.  The FAQ answers the following questions:
       this?  These are the types of things I look at first.  If that
       doesn't help you determine the problem, others will want to see
       this info (and possibly the same steps with both the client and
-      server using the -D option) to be able to help.  Posting your
-      questions to the users mailing list is probably your next step.
+      server using the -D option) to be able to help.  Asking in
+      GitHub Discussions (https://github.com/bstansell/conserver/discussions)
+      is probably your next step.
 
-    - Have you tried a search on the conserver site (it searches
-      mailing list traffic as well) to see if someone else has gone
-      through the same problem?
+    - Have you searched the GitHub issues and discussions to see if
+      someone else has gone through the same problem?  The old users
+      mailing list ended in August 2020 and moved there.
