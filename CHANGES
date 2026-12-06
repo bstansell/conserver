@@ -89,6 +89,7 @@ version 8.4.0 (unreleased):
           minutes, as documented, instead of logging an error that claimed to ignore it
         - conserver.cf: an `#include' in the middle of an unfinished value is a comment, so
           the missing `;' is reported instead of the value being silently replaced
+        - ^Ec? help no longer lists `o' to spies, since it needs read-write
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
