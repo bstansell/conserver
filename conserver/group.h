@@ -74,6 +74,7 @@ extern void DestroyConsentUsers(CONSENTUSERS **);
 extern CONSENTUSERS *ConsentFindUser(CONSENTUSERS *, char *);
 extern int ConsentUserOk(CONSENTUSERS *, char *);
 extern void DisconnectClient(GRPENT *, CONSCLIENT *, char *, FLAG);
+extern void AbortAnyClientExec(CONSCLIENT *);
 extern int ClientAccess(CONSENT *, char *);
 extern void DestroyClient(CONSCLIENT *);
 extern int CheckPasswd(CONSCLIENT *, char *, FLAG);
