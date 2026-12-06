@@ -379,6 +379,7 @@ AC_SUBST(CONSLDFLAGS)
 
 AC_MSG_CHECKING(whether to use Unix domain sockets)
 cons_with_uds="NO"
+cons_trust_uds_cred="NO"
 AC_ARG_WITH(uds,
 	AS_HELP_STRING([--with-uds@<:@=DIR@:>@    ],
 	    [Use Unix domain sockets for client/server communication @<:@/tmp/conserver@:>@]),
@@ -425,13 +426,14 @@ u.uid = 0;
 				     AC_DEFINE(UDS_CRED_STYPE, sockpeercred, [Defined to UDS credential structure name])
 				     AC_DEFINE(UDS_CRED_UID, uid, [Defined to UDS credential structure uid field])
 				     AC_DEFINE(UDS_CRED_SO, SO_PEERCRED, [Defined to UDS credential socket option])
-				     AC_DEFINE(TRUST_UDS_CRED)],
+				     AC_DEFINE(TRUST_UDS_CRED)
+				     cons_trust_uds_cred="YES"],
 				    [
 					AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <sys/types.h>
 						#include <sys/socket.h>]],
 						[[
 struct ucred u;
-u.euid = 0;
+u.uid = 0;
 #if !defined(SO_PEERCRED)
 #error "no SO_PEERCRED defined"
 #endif
@@ -440,7 +442,8 @@ u.euid = 0;
 						AC_DEFINE(UDS_CRED_STYPE, ucred, [Defined to UDS credential structure name])
 						AC_DEFINE(UDS_CRED_UID, uid, [Defined to UDS credential structure uid field])
 						AC_DEFINE(UDS_CRED_SO, SO_PEERCRED, [Defined to UDS credential socket option])
-						AC_DEFINE(TRUST_UDS_CRED)],
+						AC_DEFINE(TRUST_UDS_CRED)
+						cons_trust_uds_cred="YES"],
 						[
 							AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <sys/types.h>
 								#include <sys/socket.h>]],
@@ -455,7 +458,8 @@ u.euid = 0;
 								 AC_DEFINE(UDS_CRED_STYPE, peercred_struct, [Defined to UDS credential structure name])
 								 AC_DEFINE(UDS_CRED_UID, euid, [Defined to UDS credential structure uid field])
 								 AC_DEFINE(UDS_CRED_SO, SO_PEERID, [Defined to UDS credential socket option])
-								 AC_DEFINE(TRUST_UDS_CRED)],
+								 AC_DEFINE(TRUST_UDS_CRED)
+								 cons_trust_uds_cred="YES"],
 								[AC_MSG_RESULT(no)]),
 						    ])
 				    ])
@@ -882,6 +886,9 @@ echo "=============================================================="
 echo "                      Feature Summary"
 echo ""
 echo "  Unix domain sockets (--with-uds)       : $cons_with_uds"
+if [ $cons_with_uds = "YES" ]; then
+echo "  trust UDS creds (--with-trust-uds-cred): $cons_trust_uds_cred"
+fi
 echo "         TCP wrappers (--with-libwrap)   : $cons_with_libwrap"
 echo "              OpenSSL (--with-openssl)   : $cons_with_openssl"
 echo "              GSS-API (--with-gssapi)    : $cons_with_gssapi"
