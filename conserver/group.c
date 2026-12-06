@@ -763,7 +763,10 @@ int CheckPass(char *pcUser, char *pcWord, FLAG empty_check) {
         else
 #endif
             encrypted = crypt(pcWord, salt);
-        if ((strcmp(pass, encrypted) != 0)) {
+        /* crypt() returns NULL for a hash it can't use (a locked account's
+         * "!" or "*" with libxcrypt on RHEL and others): no match
+         */
+        if (encrypted == (char *)0 || strcmp(pass, encrypted) != 0) {
             CONDDEBUG((1, "CheckPass(): password check failed (%s)", pass));
             retval = AUTH_INVALID;
         }
@@ -1333,6 +1336,16 @@ static void ReapVirt(GRPENT *pGE) {
     }
 }
 
+/* Return 1 if pw encrypts to hash.  crypt() returns NULL for a hash it
+ * can't use (such as "*" or "!" with libxcrypt on RHEL and others), which
+ * is no match.
+ */
+static int CryptMatch(char *pw, char *hash) {
+    char *encrypted = crypt(pw, hash);
+
+    return encrypted != (char *)0 && strcmp(hash, encrypted) == 0;
+}
+
 int CheckPasswd(CONSCLIENT *pCL, char *pw_string, FLAG empty_check) {
     FILE *fp;
     int iLine = 0;
@@ -1410,7 +1423,7 @@ int CheckPasswd(CONSCLIENT *pCL, char *pw_string, FLAG empty_check) {
                 ((strcmp(this_pw, "*passwd*") == 0)
                      ? (CheckPass(pCL->username->string, pw_string,
                                   empty_check) == AUTH_SUCCESS)
-                     : (strcmp(this_pw, crypt(pw_string, this_pw)) == 0))) {
+                     : CryptMatch(pw_string, this_pw))) {
                 Verbose("user %s authenticated", pCL->acid->string);
                 fclose(fp);
                 return AUTH_SUCCESS;
