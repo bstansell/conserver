@@ -9,6 +9,7 @@
 #include <cutil.h>
 #include <time.h>
 #include <version.h>
+#include <grp.h>
 
 #include <net/if.h>
 #if USE_IPV6
@@ -507,6 +508,41 @@ void SimpleSignal(int sig, void (*disp)(int)) {
 #else
     signal(sig, disp);
 #endif
+}
+
+/* Switch a newly forked child to uid and gid, as the execrunas, initrunas
+ * and task runas options ask; 0 leaves that one unchanged.  Only root can
+ * switch, so otherwise nothing changes.  The supplementary groups are
+ * reduced to the new group, so root's aren't inherited.  An unknown user
+ * or group in the config (stored as -1) or any failure exits the child, so
+ * the command never runs with more privilege than the config asked for.
+ */
+void RunAs(char *who, uid_t uid, gid_t gid) {
+    if (geteuid() != 0)
+        return;
+    if (uid == (uid_t)-1 || gid == (gid_t)-1) {
+        Error("[%s] unknown user or group in config: not running command", who);
+        exit(EX_OSERR);
+    }
+    if (uid == 0 && gid == 0)
+        return;
+    if (gid == 0)
+        gid = getegid();
+#if HAVE_SETGROUPS
+    if (setgroups(1, &gid) != 0) {
+        Error("[%s] setgroups(%lu): %s", who, (unsigned long)gid,
+              strerror(errno));
+        exit(EX_OSERR);
+    }
+#endif
+    if (setgid(gid) != 0) {
+        Error("[%s] setgid(%lu): %s", who, (unsigned long)gid, strerror(errno));
+        exit(EX_OSERR);
+    }
+    if (uid != 0 && setuid(uid) != 0) {
+        Error("[%s] setuid(%lu): %s", who, (unsigned long)uid, strerror(errno));
+        exit(EX_OSERR);
+    }
 }
 
 int GetMaxFiles(void) {
