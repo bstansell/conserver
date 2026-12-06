@@ -122,7 +122,7 @@ The
 parent process will automatically respawn any child process that dies.
 The following signals are propagated by the parent process to its children.
 .TP 10
-SIGTERM
+SIGTERM, SIGINT
 Close all connections and exit.
 .TP
 SIGHUP
@@ -133,6 +133,10 @@ and changes to consoles are done "in place", resetting the console
 port (bringing it down and up) only when necessary.
 The console name is used to determine when consoles
 have been added/removed/changed.
+Changes to a few
+.B config
+block options only take effect on a restart; see
+.BR conserver.cf (5).
 All actions performed by SIGUSR2 are also performed.
 .TP
 SIGUSR1
@@ -143,19 +147,20 @@ that wasn't accepting connections at startup and you want
 to try to reconnect to all those downed ports.
 .TP
 SIGUSR2
-Close and reopen all console logfiles
-and, if in daemon mode
+Close and reopen all console logfiles, the unified logfile (see the
+.B \-U
+option), and, if in daemon mode
 .RB ( \-d
 option), the error logfile (see the
 .BR \-L
 option).
 All actions performed by SIGUSR1 are also performed.
 .PP
-Consoles which have no current client
+Consoles which have no read-write client
 connection might produce important error messages.
 With the
 .B \-u
-option, these ``unloved'' errors are labeled with a machine name
+option, these ``unloved'' errors are labeled with the console name
 and output on stdout (or, in daemon mode, to the logfile).
 This allows a live operator or an automated log scanner
 to find otherwise unseen errors by watching in a single location.
@@ -177,10 +182,20 @@ To add certificate exchanges, use the
 .B \-c
 option with the client and server.
 For authentication of the certificates to work,
-the signing certificate must be properly trusted, which usually means
-the public portion is in
-.IB OPENSSL_ROOT /ssl/certs
-(on both the client and server sides).
+the signing certificate must be properly trusted (on both the client and
+server sides): either in OpenSSL's default certificate locations, which
+usually means the public portion is in
+.IB OPENSSL_ROOT /ssl/certs ,
+or in the file named by the
+.B sslcacertificatefile
+option of
+.BR conserver.cf (5)
+(and, for the client, by the
+.B sslcacertificatefile
+or
+.B sslcacertificatepath
+options of its configuration file; see
+.BR console (1)).
 See the sample self-signing certificate making script
 .B contrib/maketestcerts
 for further clues.
@@ -224,9 +239,8 @@ the access section of
 Set the base port for children to listen on.
 Each child starts looking for free ports at
 .I port
-and working upward, trying a maximum number of ports
-equal to twice the maximum number of groups.
-If no free ports are available in that range,
+and works upward until it finds one.
+If no free port is found,
 .B conserver
 exits.
 By default,
@@ -335,7 +349,11 @@ minutes) to open (``bring up'') all downed
 consoles (similar to sending a SIGUSR1).
 Without this option, or if
 .I min
-is zero, no periodic attempts occur.
+is zero, the
+.B reinitcheck
+option of
+.BR conserver.cf (5)
+is used; if that isn't set either, no periodic attempts occur.
 .TP
 .BI \-p port
 Set the TCP port for the master process to listen on.
@@ -398,14 +416,15 @@ The console aliases in a comma-separated list.
 .I type
 The type of console.
 Values will be a `/' for a local device, `|' for
-a command, `!' for a remote port, `%' for a Unix domain socket,
-and `#' for a noop console.
+a command, `!' for a remote port, `@' for an IPMI connection,
+`%' for a Unix domain socket, and `#' for a noop console.
 .TP
 .I details
 Multiple values are comma-separated and depend on the type of the console.
 Local devices will have the values of the device file and baud rate/parity.
-Commands will have string to invoke.
+Commands will have string to invoke (``/bin/sh'' if none is set).
 Remote ports will have the values of the remote hostname and port number.
+IPMI connections will have the remote hostname.
 Unix domain sockets will have the path to the socket.
 Noop consoles will have nothing.
 .RE
@@ -414,7 +433,8 @@ Noop consoles will have nothing.
 Send unloved console output to
 .BR conserver 's
 stdout (which, in daemon mode, is redirected to the logfile).
-This applies to all consoles to which no user is attached,
+This applies to all consoles to which no user is attached read-write
+(spies don't count),
 independent of whether logging of individual consoles is enabled via
 .B conserver.cf
 entries.
@@ -478,7 +498,14 @@ file in the distribution for further details.
 .SH FILES
 .PP
 The following default file locations may be overridden
-at compile time or by the command-line options described above.
+at compile time, and all but the pid file by the command-line options
+described above.
+The configuration and password files are in the directory chosen when
+conserver was built (its
+.IR sysconfdir ,
+.B /usr/local/etc
+by default), shown here as
+.BR /etc .
 Run
 .B conserver \-V
 to see the defaults set at compile time.
@@ -509,7 +536,9 @@ to separate files specified in
 .BR conserver.cf (5).
 .SH BUGS
 I'm sure there are bugs, I just don't know where they are.
-Please let me know if you find any.
+Please report any you find as GitHub issues:
+.br
+.B \%https://github.com/bstansell/conserver/issues
 .SH AUTHORS
 Thomas A. Fine, Ohio State Computer Science
 .br

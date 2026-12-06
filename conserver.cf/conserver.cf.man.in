@@ -119,10 +119,10 @@ is ignored, but whitespace embedded inside is preserved.
 Everything in
 .I filename
 is taken literally, so none of the normal parser quoting applies.
-The
-.B #include
-must begin in ``column 0'' - no whitespace is allowed between it and
-the start of the physical line.
+Any comment that begins with ``#include'' followed by whitespace is an
+include statement, even if it doesn't start the line, so put it on a line
+of its own.
+To comment out an include, put a space after the ``#''.
 There is an include file depth limit of 10 to prevent infinite recursion.
 .SH BLOCKS
 .TP
@@ -144,6 +144,16 @@ below for how hosts and users are matched.
 \f3admin\fP [\f3!\fP]\f2username\fP[\f3,\fP...]|\f3""\fP
 .br
 Define a list of users making up the admin list for the console server.
+Only admin users can shut down the server, make it reread its
+configuration, bring up consoles that are down, reopen its logfiles, and
+disconnect other users (the
+.BR console (1)
+.BR \-q ,
+.BR \-z ,
+and
+.B \-d
+options).
+With no admin list, no one can.
 If
 .I username
 matches a previously defined group name, all members of the previous
@@ -184,7 +194,7 @@ shift to another console, or attach to a local command.
 If
 .I username
 matches a previously defined group name, all members of the previous
-group are applied to the admin list (with access reversed if prefixed
+group are applied to the limited list (with access reversed if prefixed
 with a `!').
 If
 .I username
@@ -222,6 +232,12 @@ Define a break sequence where (1 <=
 Break sequences are accessed via the
 .RI ``^Ecl n ''
 client escape sequence.
+Sequences 1 through 4 are predefined as ``\ez'', ``\er~^b'', ``#.'', and
+``\er\ed~\ed^b'' (with a delay of 600ms); the others are empty.
+A
+.B break
+block replaces all of a sequence's settings, so ones it doesn't give
+revert to their defaults.
 .RS
 .TP
 \f3confirm\fP \f3yes\fP|\f3true\fP|\f3on\fP|\f3no\fP|\f3false\fP|\f3off\fP
@@ -236,7 +252,9 @@ Set the time delay for the
 .B \ed
 sequence to
 .I n
-milliseconds.
+milliseconds, where 0 <=
+.I n
+<= 999.
 The default time delay is 250ms.
 .TP
 \f3string\fP \f2breakseq\fP
@@ -316,6 +334,17 @@ or using the address
 .IR ipaddr .
 If the value of ``*'' is used, the configuration block will be applied to
 all conserver hosts.
+When the configuration is reread, changes to
+.BR daemonmode ,
+.BR primaryport ,
+.BR secondaryport ,
+.BR setproctitle ,
+.BR sslcacertificatefile ,
+.BR sslcredentials ,
+and
+.B sslreqclientcert
+only log a warning: they take effect when the server is restarted.
+The other options take effect right away.
 .RS
 .TP
 \f3autocomplete\fP \f3yes\fP|\f3true\fP|\f3on\fP|\f3no\fP|\f3false\fP|\f3off\fP
@@ -345,7 +374,7 @@ All consoles with the same
 .B host
 value will be throttled as a group (those without a
 .B host
-value are their own group).
+value form one group).
 In other words, each console within a group will only be initialized after
 .I number
 seconds passes from the previous initialization of a console in that group.
@@ -369,6 +398,14 @@ is zero, all consoles are initialized without delay.
 Set the logfile to write to when in daemon mode (see the
 .B \-L
 command-line flag).
+.TP
+\f3loghostnames\fP \f3yes\fP|\f3true\fP|\f3on\fP|\f3no\fP|\f3false\fP|\f3off\fP
+.br
+Set whether clients are identified by the hostname of the host they
+connect from, looked up with reverse DNS, rather than its address.
+The ``\f2user\fP@\f2host\fP'' identity is shown to other clients and
+written to the logs.
+The default is ``yes''.
 .TP
 \f3passwdfile\fP \f2filename\fP
 .br
@@ -472,6 +509,26 @@ If
 is ``*'', the automatically applied default block is defined (basically
 all consoles have an implicit ``include "*";'' at the beginning
 of their definition).
+.IP
+Including a default block copies only the values it sets.
+For most options, a value of \f3""\fP in a default block (or \f30\fP for
+.BR idletimeout ,
+.BR logfilemax ,
+.BR tcpkeepalive ,
+and the
+.B timestamp
+interval) clears that block's own setting, but including the block does
+not clear a value the console or default block already has, whether from
+the ``*'' block, an earlier
+.BR include ,
+or its own earlier lines.
+So ``default * { tasklist ""; }'' does not disable tasks, because
+consoles start with a
+.B tasklist
+(and
+.BR breaklist )
+of ``*''.
+To clear a value for a console, set it in the console block itself.
 .RS
 .TP
 \f3baud\fP \f2rate\fP
@@ -482,7 +539,7 @@ is one of the standard rates the system supports:
 300, 600, 1200, 1800, 2400, 4800, 9600, 19200, 38400, 57600, 115200,
 230400, 460800, 500000, 576000, 921600, 1000000, 1152000, 1500000,
 2000000, 2500000, 3000000, 3500000 or 4000000.
-Only consoles of type ``device'' will use this value.
+Only consoles of type ``device'' will use this value, and they must have one.
 .TP
 \f3break\fP \f2n\fP
 .br
@@ -490,6 +547,7 @@ Assign the break sequence
 .I n
 as the default for the console, which is used by
 the ``^Ecl0'' client escape sequence.
+The default is 1.
 .TP
 \f3breaklist\fP \f2n\fP[\f3,\fP...]|\f3""\fP
 Associate a list of break sequences referenced by
@@ -547,13 +605,13 @@ value
 .B r
 .B replstring
 value
-.sp
-.PP
-Numeric Replacement
 .TP
 .B b
 .B baud
-value
+value, as written (such as ``9600'')
+.sp
+.PP
+Numeric Replacement
 .TP
 .B p
 config
@@ -591,7 +649,8 @@ Conserver will run the command by
 invoking ``/bin/sh -ce "\f2command\fP"''.
 If the null string (``\f3""\fP'') is used or no
 .B exec
-keyword is specified, conserver will use the command ``/bin/sh -i''.
+keyword is specified, conserver runs root's shell (from the password
+database, or /bin/sh if it has none) as an interactive login shell.
 Only consoles of type ``exec'' will use this value.
 .TP
 \f3execrunas\fP [\f2user\fP][:\f2group\fP]|\f3""\fP
@@ -645,8 +704,9 @@ Normally, only consoles of type ``host'' and ``ipmi'' will use this value,
 however if the
 .BR devicesubst ,
 .BR execsubst ,
+.BR initsubst ,
 or
-.B initsubst
+.B udssubst
 keywords are used in any console type, this value is used.
 .TP
 \f3idlestring\fP \f2string\fP|\f3""\fP
@@ -769,6 +829,10 @@ and their mapping to FreeIPMI settings:
 .PD
 .RE
 .IP
+Each
+.B ipmiworkaround
+replaces the previous setting, including one from an included default
+block, so a `!' only turns off a workaround named earlier in the same list.
 If no
 .B ipmiworkaround
 is specified, the ``\f3default\fP'' workaround will be used.
@@ -787,6 +851,9 @@ The default block defined using the name
 .I default
 is applied to the current console or default block.
 The included default block must be previously defined.
+Most empty values in the included block do not clear existing values (see
+.B default
+above).
 .TP
 \f3initcmd\fP \f2command\fP|\f3""\fP
 .br
@@ -850,6 +917,11 @@ the counter for reaching
 .B initspinmax
 resets to zero.
 When a console is determined to be ``spinning'' it is forced down.
+If
+.B initspinmax
+or
+.B initspintimer
+is 0, spin detection is turned off.
 If the null string (``\f3""\fP'') is specified, the default of
 .B 5
 is used.
@@ -1067,7 +1139,18 @@ Default is
 \f3parity\fP \f3even\fP|\f3mark\fP|\f3none\fP|\f3odd\fP|\f3space\fP
 .br
 Set the parity option for the console.
-Only consoles of type ``device'' will use this value.
+This also sets the character size: 8 bits for
+.BR none ,
+7 bits for the others.
+On systems without mark and space parity,
+.B mark
+acts as
+.B odd
+and
+.B space
+as
+.BR even .
+Only consoles of type ``device'' will use this value, and they must have one.
 .TP
 \f3password\fP \f2password\fP|\f3""\fP
 .br
@@ -1082,13 +1165,13 @@ Read the IPMI password from
 .IR filename .
 The first line of the file will be used as the password with trailing
 whitespace stripped.
+The file is read when the configuration is read, so a change to it takes
+effect at the next reread.
 If both
 .B password
 and
 .B passwordfile
-are specified,
-.B passwordfile
-takes precedence.
+are specified, whichever comes last is used.
 If the null string (``\f3""\fP'') is used (the default), no password file will be used.
 .TP
 \f3port\fP \f2number\fP|\f2name\fP
@@ -1129,15 +1212,16 @@ Normally, only consoles of type ``host'' will use this value, however
 if the
 .BR devicesubst ,
 .BR execsubst ,
+.BR initsubst ,
 or
-.B initsubst
+.B udssubst
 keywords are used in any console type, this value is used.
 .TP
 \f3portbase\fP \f2number\fP
 .br
 Set the base value for the port calculation formula.
 .I number
-must be 0 or greater.
+must be -1 or greater.
 The default is zero.
 See
 .B port
@@ -1172,8 +1256,9 @@ can impact the encapsulation process.
 A generic replacement string that can be used by the
 .BR devicesubst ,
 .BR execsubst ,
+.BR initsubst ,
 and
-.B initsubst
+.B udssubst
 keywords.
 .TP
 \f3ro\fP [\f3!\fP]\f2username\fP[\f3,\fP...]|\f3""\fP
@@ -1276,7 +1361,7 @@ on macOS) and the probe interval with TCP_KEEPINTVL; FreeBSD, Linux, and
 macOS have both, and on a system with neither the option has no effect.
 Changes to this option take effect the next time the console connects.
 .TP
-\f3timestamp\fP [\f2number\fP[\f3m\fP|\f3h\fP|\f3d\fP|\f3l\fP]][\f3a\fP][\f3b\fP]|\f3""\fP
+\f3timestamp\fP [\f2number\fP[\f3m\fP|\f3h\fP|\f3d\fP|\f3l\fP]][\f3a\fP][\f3b\fP][\f3t\fP]|\f3""\fP
 .br
 Specifies the time between timestamps applied to the console
 log file and whether to log read/write connection actions.
@@ -1290,7 +1375,7 @@ tags specify ``minutes'' (the default), ``hours'', and ``days''.
 The
 .RB ` l '
 tag specifies ``lines'' and will cause timestamps of the
-form ``[Mon Jan 25 14:46:56 PST 1999]'' to
+form ``[Mon Jan 25 14:46:56 1999]'' to
 be placed every
 .I number
 lines (a newline character signifies a new line).
@@ -1303,7 +1388,10 @@ and ``bumped'' actions, including the user's name and the host from which the
 client connection was made.
 A
 .RB ` b '
-can be specified to add logging of break sequences sent to the console.
+can be specified to add logging of break sequences sent to the console,
+and a
+.RB ` t '
+to add logging of tasks started on it.
 .TP
 \f3type\fP \f3device\fP|\f3ipmi\fP|\f3exec\fP|\f3host\fP|\f3noop\fP|\f3uds\fP
 .br
@@ -1311,8 +1399,11 @@ Set the type of console.
 A type of
 .RB `` device ''
 should be used for local serial ports (also set the
-.B device
-value).
+.BR device ,
+.BR baud ,
+and
+.B parity
+values, which have no defaults).
 A type of
 .RB `` ipmi ''
 should be used for IPMI serial over LAN consoles (also set the
@@ -1341,7 +1432,7 @@ A type of
 should be used as a placeholder - it does nothing, ignores any
 .B logfile
 value and forces the
-.B !nologin
+.B !login
 option (so you might want to set the
 .B motd
 value).
@@ -1425,12 +1516,13 @@ client escape sequence.
 Invoke
 .I command
 on the server when instructed by the client.
-All file descriptors are closed, except for stderr (which is inherited from
-the server).
 The
 .I command
-is passed as an argument to ``/bin/sh -ce'' and is a ``fire and forget''
-methodology (you need to check logs for any issues).
+is passed as an argument to ``/bin/sh -ce'' with stdin closed and
+stdout and stderr on a pseudo-tty.
+Its output is sent to every client attached to the console (including
+spies) but is not written to the console or its logfile.
+Only one task can run on a console at a time; ``^Ec!.'' stops it.
 If the null string (``\f3""\fP'') is used, the entire task definition is ignored.
 .TP
 \f3confirm\fP \f3yes\fP|\f3true\fP|\f3on\fP|\f3no\fP|\f3false\fP|\f3off\fP
@@ -1575,6 +1667,12 @@ says (``rw *; ro !bob'' gives bob read-write access), and a ``!'' entry in
 only takes away read-write access, so
 .B ro
 can still grant read-only access.
+.PP
+When the configuration is reread, the users of connected clients are
+checked against the new lists: a client that has lost access to its
+console is disconnected, and one whose read-write access changed is
+moved to read-only or read-write.
+Hosts are only checked when a client connects.
 .SS Passwords
 Clients from
 .B trusted

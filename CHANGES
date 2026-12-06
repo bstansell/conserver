@@ -58,6 +58,33 @@ version 8.4.0 (unreleased):
           every unmatched host gets anyway, so it had no effect (no behavior change)
         - conserver.cf(5): list the supported baud rates in the baud entry's text,
           including 1200 and the rates above 115200
+        - conserver.cf(5): document that "" (or 0) in a default block does not clear a
+          value when the block is included, so set it in the console block instead
+        - conserver.cf(5): correct the docs to match the code: the `b' substitution is a
+          string, task output goes to attached clients, `exec ""' runs root's login shell,
+          noop forces !login, device consoles need baud and parity, password and
+          passwordfile use whichever comes last, portbase accepts -1, host-less consoles
+          share one initdelay group, ipmiworkaround replaces earlier settings, and
+          #include need not start the line; document loghostnames, the timestamp `t'
+          flag, the default break sequences, what admin users can do, parity's character
+          size, turning off spin detection, and which options need a restart on reread
+        - console(1): every command logs in; -q, -d and the admin -z commands need the
+          admin list (not root's password); correct the -l default order, the -i
+          logfile, type and perm fields, and -z version (same as -r); say which escapes
+          need read-write and which limited users can't use; document ^Ecn, that a
+          console name given to -i/-u/-w/-x attaches to it, the replay/playback lengths,
+          and that the exit status is 0 after most errors
+        - conserver(8): SIGINT acts like SIGTERM; SIGHUP and SIGUSR2 also reopen the -U
+          unified log; -u output covers consoles with no read-write user (spies don't
+          count); -O 0 leaves the reinitcheck option in effect; -b searches upward for a
+          free port with no limit; -S -S shows `@' for IPMI; mention sslcacertificatefile;
+          FILES says where the config files really are and that the pid file is
+          compile-time only
+        - FAQ: update the port and host lookup errors and their runtime fixes, mention
+          -m for the per-process limit, point to GitHub Discussions instead of the old
+          mailing list and site search, send suggestions to GitHub issues instead of
+          faq@conserver.com, and drop a dead link
+        - console(1), conserver(8): ask for bug reports as GitHub issues
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

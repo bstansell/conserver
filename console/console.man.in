@@ -45,11 +45,13 @@ is used to manipulate console terminals remotely or to poll running
 .BR conserver (8)
 daemons for status information.
 .PP
-In the first form above,
-.B console
-asks the user's password before
-granting interactive access to a console (on a non-trusted system),
-since such a session may provide single-user access.
+.B Console
+logs in to each server it contacts as the user named by
+.B \-l
+(see below), whatever it was asked to do.
+The server asks for that user's password unless the client's host is
+trusted; see
+.BR conserver.passwd (5).
 If the server's autocompletion feature is enabled,
 only as much of the console name as is required to
 identify it uniquely to the server is required.
@@ -137,6 +139,10 @@ or
 .I user
 attached to
 .IR console ).
+Only
+.B admin
+users can disconnect others (see
+.BR \-q ).
 .TP
 .B \-D
 Enable debugging output.
@@ -187,9 +193,10 @@ Set the login name used for authentication to
 .IR user .
 By default,
 .B console
-uses $USER if its uid matches the user's real uid,
-or $LOGNAME if its uid matches the user's real uid,
-or else the name associated with the user's real uid.
+uses $LOGNAME, or $USER if that isn't set, or else the name associated
+with the user's real uid.
+The name isn't checked against the uid; the server's password check is
+what authenticates the user.
 .TP
 .BI \-M master
 The
@@ -242,9 +249,20 @@ The
 .B console
 client connects to each server to request that the
 server daemon quit (shut down).
-The root password of the host(s) running conserver is required
-unless the local host is listed as ``trusted'' in the
-conserver.cf file; in that case, just press <return>.
+The user must be in the
+.B admin
+list of the server's access blocks (see
+.BR conserver.cf (5)),
+as for
+.BR \-d
+and the
+.BR bringup ,
+.BR quit ,
+.BR reconfig ,
+and
+.B reopen
+commands of
+.BR \-z .
 .TP
 .B \-Q
 Same as
@@ -387,7 +405,7 @@ Same as
 .TP
 .B version
 Returns the version of the server (this is equivalent to
-.BR \-V )
+.BR \-r )
 .PD
 .RE
 .TP
@@ -403,10 +421,12 @@ The
 .BR \-F ", or"
 .B \-S
 options have the same effect as their lower-case variants.
-In addition, they each request the last 20 lines of the console output after
+In addition, they each request the last lines of the console output after
 making the connection (as if
 .RB `` ^Ecr ''
-were typed).
+were typed): 20 lines unless the
+.B replay
+configuration option says otherwise.
 .PP
 The
 .BR \-i ,
@@ -414,6 +434,14 @@ The
 .BR \-w ", and"
 .B \-x
 options can be given a console name, which will limit their output to that console.
+To find the console,
+.B console
+attaches to it, so this needs the same access as attaching, is logged
+as an attach and detach (with the
+.B a
+timestamp option), and starts an ondemand console.
+Without a console name, every console is listed, including ones the user
+can't attach to.
 .PP
 The
 .B \-i
@@ -429,18 +457,20 @@ the console.
 .I type
 The type of console.
 Values will be a `/' for a local device, `|' for
-a command, `!' for a remote port, `%' for a Unix domain socket,
-and `#' for a noop console.
+a command, `!' for a remote port, `@' for an IPMI connection,
+`%' for a Unix domain socket, and `#' for a noop console.
 .TP
 .I console-details
 The details regarding the console.
 The values here (all comma-separated) depend on the type of the console.
 Local devices will have values of the device file, baud rate/parity, and
 file descriptor for the device.
-Commands will have values of the command, the command's pid, the
-pseudo-tty, and file descriptor for the pseudo-tty.
+Commands will have values of the command (``/bin/sh'' if none is set),
+the command's pid, the pseudo-tty, and file descriptor for the pseudo-tty.
 Remote ports will have values of the remote hostname, remote port number,
 ``raw'' or ``telnet'' protocol, and file descriptor for the socket connection.
+IPMI connections will have the remote hostname and the file descriptor
+for the connection.
 Unix domain sockets will have the path to the socket and the file
 descriptor for the socket connection.
 Noop consoles will have nothing.
@@ -461,16 +491,19 @@ Values with either be ``up'', ``down'', or ``init''.
 .I perm
 This value will either be ``rw'' or ``ro''.
 It will only be ``ro'' if
-the console is a local device (`/' type) and the permissions are such
-that the server can open the file for read, but not write.
+the console is a local device (`/' type) whose file has no write
+permission bits set.
 .TP
 .I logfile-details
 The details regarding the logging for the console.
 The comma-separated
 values will be the logfile, ``log'' or ``nolog'' (if logging is on
 or not - toggled via ``^EcL''), ``act'' or ``noact'' (if activity logging is
-enabled or not - the `a' timestamp option), the timestamp interval, and
-the file descriptor of the logfile.
+enabled or not - the `a' timestamp option), ``brk'' or ``nobrk'' (the
+`b' timestamp option), ``task'' or ``notask'' (the `t' timestamp option),
+the timestamp interval in seconds (or, for the `l' option, the number of
+lines as a negative number; 0 if none), and the file descriptor of the
+logfile (-1 if it isn't open).
 .TP
 .I break
 The default break sequence used for the console.
@@ -866,18 +899,29 @@ send the specific break sequence
 .B m
 display the "message of the day"
 .TP
+.B n
+write a note to the logfile
+.TP
 .B o
 close (if open) and reopen the line (to clear errors (silo overflows))
 and the log file
 .TP
 .B p
-playback the last 60 lines of output
+playback the last lines of output (60 unless changed with
+.B P
+or the
+.B playback
+configuration option)
 .TP
 .B P
 set number of playback lines
 .TP
 .B r
-replay the last 20 lines of output
+replay the last lines of output (20 unless changed with
+.B R
+or the
+.B replay
+configuration option)
 .TP
 .B R
 set number of replay lines
@@ -923,8 +967,26 @@ specify three octal digits)
 .PP
 If any other character is hit after the escape sequence, all three characters
 will be discarded.
-Note that a line break or a down command
-can only be sent from a read-write connection.
+The
+.BR c ,
+.BR d ,
+.BR L ,
+.B l
+(including
+.BR l? ),
+.BR o ,
+.BR ! ,
+.BR | ,
+and
+.BI \e ooo
+commands need a read-write connection.
+Users in the
+.B limited
+list of the server's access blocks can't use
+.BR ; ,
+.BR z ,
+or
+.BR | .
 To send the escape sequence through the connection one must redefine
 the outer escape sequence, or use
 .BI ^Ec\e ooo
@@ -1001,6 +1063,12 @@ set to ``escape one''.
 .PP
 The following default file locations may be overridden
 at compile time or by the command-line options described above.
+The system-wide configuration file is in the directory chosen when
+conserver was built (its
+.IR sysconfdir ,
+.B /usr/local/etc
+by default), shown here as
+.BR /etc .
 Run
 .B console \-V
 to see the defaults set at compile time.
@@ -1023,8 +1091,16 @@ escape sequence differently).
 The \-i output can produce more than the stated number of fields of
 information if the user-provided information has embedded colons.
 .PP
+.B Console
+exits with status 0 after most errors, including failing to connect to a
+server and errors a server reports (an unknown console, permission
+denied, an unauthorized command), so check its output instead.
+Only usage errors and some local failures give a non-zero status.
+.PP
 I'm sure there are more, I just don't know where they are.
-Please let me know if you find any.
+Please report any you find as GitHub issues:
+.br
+.B \%https://github.com/bstansell/conserver/issues
 .SH AUTHORS
 Thomas A. Fine, Ohio State Computer Science
 .br
