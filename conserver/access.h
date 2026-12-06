@@ -43,11 +43,4 @@ typedef struct access {
 } ACCESS;
 
 extern char AccType(INADDR_STYPE *, char **);
-extern void SetDefAccess(
-#if USE_IPV6
-    void
-#else
-    struct in_addr *, char *
-#endif
-);
 extern void DestroyAccessList(ACCESS *);
