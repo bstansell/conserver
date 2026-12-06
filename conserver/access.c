@@ -43,8 +43,6 @@
 #include <main.h>
 
 #if USE_IPV6
-#include <net/if.h>
-#include <ifaddrs.h>
 #include <sys/socket.h>
 #include <netdb.h>
 #endif
@@ -420,85 +418,6 @@ common_ret2:
 #endif
 #endif /* USE_IPV6 */
     return ret;
-}
-
-void SetDefAccess(
-#if USE_IPV6
-    void
-#else
-    struct in_addr *pAddr, char *pHost
-#endif
-) {
-    ACCESS *a;
-#if USE_IPV6
-    int error;
-    char addr[NI_MAXHOST];
-    struct ifaddrs *myAddrs, *ifa;
-#endif /* USE_IPV6 */
-
-    while (pACList != (ACCESS *)0) {
-        a = pACList->pACnext;
-        DestroyAccessList(pACList);
-        pACList = a;
-    }
-
-#if USE_IPV6
-    /* get list of all addresses on system */
-    error = getifaddrs(&myAddrs);
-    if (error) {
-        Error("SetDefAccess(): getifaddrs: %s", strerror(errno));
-        return;
-    }
-
-    for (ifa = myAddrs; ifa != NULL; ifa = ifa->ifa_next) {
-        /* skip interfaces without address or in down state */
-        if (ifa->ifa_addr == NULL || !(ifa->ifa_flags & IFF_UP))
-            continue;
-
-        error = getnameinfo(ifa->ifa_addr, sizeof(struct sockaddr_storage),
-                            addr, sizeof(addr), NULL, 0, NI_NUMERICHOST);
-        if (error)
-            continue;
-
-        if ((a = (ACCESS *)calloc(1, sizeof(ACCESS))) == (ACCESS *)0)
-            OutOfMem();
-        if ((a->pcwho = StrDup(addr)) == (char *)0)
-            OutOfMem();
-
-        a->ctrust = config->defaultaccess;
-        a->pACnext = pACList;
-        pACList = a;
-
-        CONDDEBUG((1, "SetDefAccess(): trust=%c, who=%s", pACList->ctrust,
-                   pACList->pcwho));
-    }
-    freeifaddrs(myAddrs);
-#elif USE_UNIX_DOMAIN_SOCKETS
-    if ((pACList = (ACCESS *)calloc(1, sizeof(ACCESS))) == (ACCESS *)0)
-        OutOfMem();
-    if ((pACList->pcwho = StrDup("127.0.0.1")) == (char *)0)
-        OutOfMem();
-    pACList->ctrust = config->defaultaccess;
-    CONDDEBUG((1, "SetDefAccess(): trust=%c, who=%s", pACList->ctrust,
-               pACList->pcwho));
-#else
-    while (pAddr->s_addr != (in_addr_t)0) {
-        char *addr;
-
-        addr = inet_ntoa(*pAddr);
-        if ((a = (ACCESS *)calloc(1, sizeof(ACCESS))) == (ACCESS *)0)
-            OutOfMem();
-        if ((a->pcwho = StrDup(addr)) == (char *)0)
-            OutOfMem();
-        a->ctrust = config->defaultaccess;
-        a->pACnext = pACList;
-        pACList = a;
-
-        CONDDEBUG((1, "SetDefAccess(): trust=%c, who=%s", pACList->ctrust,
-                   pACList->pcwho));
-        pAddr++;
-    }
-#endif
 }
 
 void DestroyAccessList(ACCESS *pACList) {

@@ -4831,7 +4831,6 @@ void ReReadCfg(int fd, int msfd) {
             config->defaultaccess = defConfig.defaultaccess;
         else if (pConfig->defaultaccess != config->defaultaccess)
             config->defaultaccess = pConfig->defaultaccess;
-        /* gets used below by SetDefAccess() */
     }
 
     if (optConf->passwdfile == (char *)0) {
@@ -4897,15 +4896,6 @@ void ReReadCfg(int fd, int msfd) {
             config->sslrequired = pConfig->sslrequired;
         /* gets used on-the-fly */
     }
-#endif
-
-    /* if no one can use us we need to come up with a default
-     */
-    if (pACList == (ACCESS *)0)
-#if USE_IPV6
-        SetDefAccess();
-#else
-        SetDefAccess(myAddrs, myHostname);
 #endif
 
     if (isMaster) {

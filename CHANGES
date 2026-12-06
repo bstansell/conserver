@@ -53,6 +53,9 @@ version 8.4.0 (unreleased):
           mention wins, "*" only applies to users matching nothing else, rw before ro),
           that a missing conserver.passwd falls back to system passwords, and what
           --with-trust-uds-cred allows
+        - Remove the fallback access list built when no access block applies: since
+          8.2.3 it gave the server's own addresses the defaultaccess permission, which
+          every unmatched host gets anyway, so it had no effect (no behavior change)
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

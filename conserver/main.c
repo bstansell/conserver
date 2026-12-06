@@ -1668,15 +1668,6 @@ int main(int argc, char **argv) {
 
         ReopenUnifiedlog();
 
-        /* if no one can use us we need to come up with a default
-         */
-        if (pACList == (ACCESS *)0)
-#if USE_IPV6
-            SetDefAccess();
-#else
-            SetDefAccess(myAddrs, myHostname);
-#endif
-
         /* spawn all the children, so fix kids has an initial pid
          */
         for (pGE = pGroups; pGE != (GRPENT *)0; pGE = pGE->pGEnext) {
