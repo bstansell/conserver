@@ -474,9 +474,14 @@ all consoles have an implicit ``include "*";'' at the beginning
 of their definition).
 .RS
 .TP
-\f3baud\fP \f3300\fP|\f3600\fP|\f31800\fP|\f32400\fP|\f34800\fP|\f39600\fP|\f319200\fP|\f338400\fP|\f357600\fP|\f3115200\fP|..|\f34000000\fP
+\f3baud\fP \f2rate\fP
 .br
 Assign the baud rate to the console.
+.I rate
+is one of the standard rates the system supports:
+300, 600, 1200, 1800, 2400, 4800, 9600, 19200, 38400, 57600, 115200,
+230400, 460800, 500000, 576000, 921600, 1000000, 1152000, 1500000,
+2000000, 2500000, 3000000, 3500000 or 4000000.
 Only consoles of type ``device'' will use this value.
 .TP
 \f3break\fP \f2n\fP
