@@ -68,6 +68,12 @@ version 8.4.0 (unreleased):
           #include need not start the line; document loghostnames, the timestamp `t'
           flag, the default break sequences, what admin users can do, parity's character
           size, turning off spin detection, and which options need a restart on reread
+        - console(1): every command logs in; -q, -d and the admin -z commands need the
+          admin list (not root's password); correct the -l default order, the -i
+          logfile, type and perm fields, and -z version (same as -r); say which escapes
+          need read-write and which limited users can't use; document ^Ecn, that a
+          console name given to -i/-u/-w/-x attaches to it, the replay/playback lengths,
+          and that the exit status is 0 after most errors
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
