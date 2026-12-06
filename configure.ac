@@ -846,6 +846,11 @@ AC_ARG_WITH(ipv6,
 		;;
 	esac],[AC_MSG_RESULT(no)])
 
+dnl Unix domain sockets replace the TCP connection IPv6 would be used for
+if test $cons_with_uds = YES && test $cons_with_ipv6 = YES; then
+    AC_MSG_ERROR([--with-uds and --with-ipv6 can't be used together])
+fi
+
 
 dnl Checks for pty allocation...
 dnl According to the xemacs distribution:
