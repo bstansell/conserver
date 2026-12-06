@@ -2,6 +2,9 @@
                                 =======
 
 version 8.4.0 (unreleased):
+        - GSSAPI: fix logins dropping the connection right after connecting: the
+          master process's buffer was too small for the exchange
+          (Jeff Moyer <jmoyer@redhat.com>)
         - Speed up config (re)reads with many consoles: hash console names for duplicate
           detection, and resolve each master hostname once when building the peer list
           (Jason Ni <jni@hudson-trading.com>)
