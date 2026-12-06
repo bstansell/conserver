@@ -136,6 +136,9 @@ If the value of ``*'' is used, the access block will be applied to
 all conserver hosts.
 Access lists are used in a first match
 fashion (top down), so order is important.
+See
+.B "ACCESS CHECKS"
+below for how hosts and users are matched.
 .RS
 .TP
 \f3admin\fP [\f3!\fP]\f2username\fP[\f3,\fP...]|\f3""\fP
@@ -1191,6 +1194,9 @@ doesn't match a previous group and doesn't begin with `@', the users
 will be granted (or denied, if prefixed with `!') read-only access.
 If the null string (``\f3""\fP'') is used, any
 users previously defined for the console's read-only list are removed.
+See
+.B "ACCESS CHECKS"
+below for how the list is matched.
 .TP
 \f3rw\fP [\f3!\fP]\f2username\fP[\f3,\fP...]|\f3""\fP
 .br
@@ -1215,6 +1221,9 @@ doesn't match a previous group and doesn't begin with `@', the users
 will be granted (or denied, if prefixed with `!') read-write access.
 If the null string (``\f3""\fP'') is used, any
 users previously defined for the console's read-write list are removed.
+See
+.B "ACCESS CHECKS"
+below for how the list is matched.
 .TP
 \f3tasklist\fP \f2c\fP[\f3,\fP...]|\f3""\fP
 Associate a list of tasks referenced by
@@ -1391,6 +1400,9 @@ doesn't match a previous group and doesn't begin with `@', the users
 will be recorded with (or without, if prefixed with `!') access.
 If the null string (``\f3""\fP'') is used, any
 users previously defined for this group are removed.
+See
+.B "ACCESS CHECKS"
+below for how the list is matched.
 .RE
 .TP
 \f3task\fP \f2c\fP
@@ -1468,6 +1480,103 @@ See the
 option for an explanation of the format string.
 If the null string (``\f3""\fP'') is used, no replacements will be done.
 .RE
+.SH "ACCESS CHECKS"
+.SS Hosts
+Every
+.B access
+block that applies to the conserver host (``*'' or one naming it) adds its
+.BR trusted ,
+.BR allowed ,
+and
+.B rejected
+entries, in the order they appear, to a single list.
+A connecting client is checked against that list from the top, and the
+first entry that matches decides.
+A client that matches no entry gets the
+.B defaultaccess
+permission, which defaults to refused: with no
+.B access
+blocks at all, no client can connect, not even one on the conserver host.
+.PP
+An entry matches a client when it is:
+.IP \(bu 3
+an IPv4 address equal to the client's address.
+If the host part of the address's class (A, B or C) is zero, it matches
+that whole network instead: ``10.0.0.0'' means 10.0.0.0/8 and
+``192.168.1.0'' means 192.168.1.0/24, but ``10.1.0.0'' matches only that
+one address.
+CIDR notation avoids the surprise.
+.IP \(bu
+an IPv4 network in CIDR notation, such as ``192.168.1.0/24''.
+IPv6 networks can't be given.
+.IP \(bu
+a hostname that resolves to the client's address, or, when built with
+.BR --with-ipv6 ,
+an IPv6 address equal to it.
+Names are looked up again for every connection.
+.IP \(bu
+when built with
+.BR --with-trustrevdns ,
+a domain: it matches a client whose reverse DNS name is that name or ends
+in ``.'' followed by it, so ``example.com'' matches ``host.example.com''.
+Without that option the client's reverse DNS isn't used.
+.PP
+When built with
+.BR --with-ipv6 ,
+IPv4 clients connecting to an IPv6 socket (as ``::ffff:\f2a.b.c.d\fP'')
+match IPv4 entries.
+.SS Users
+The
+.B admin
+and
+.B limited
+lists of
+.B access
+blocks, the
+.B ro
+and
+.B rw
+lists of consoles, and the
+.B users
+lists of
+.B group
+blocks are all matched the same way.
+A user matches an entry naming them, or an ``@\f2group\fP'' entry for a
+system group they belong to (as their primary or a supplementary group).
+A conserver
+.B group
+name stands for its members (negated, if the name is) where it appears.
+.PP
+If several entries match a user, the one mentioned last wins: each mention,
+including a repeated one, takes precedence over earlier ones, and an
+.B include
+counts as mentioning the included entries at that point.
+So ``rw !bob, @wheel'' gives bob, a member of wheel, read-write access,
+while ``rw @wheel, !bob'' doesn't.
+A ``*'' entry only applies to users that match no other entry, wherever it
+appears: ``rw *, !bob'' and ``rw !bob, *'' both refuse bob.
+.PP
+A console's
+.B rw
+list is checked before its
+.B ro
+list.
+A user allowed by
+.B rw
+gets read-write access whatever
+.B ro
+says (``rw *; ro !bob'' gives bob read-write access), and a ``!'' entry in
+.B rw
+only takes away read-write access, so
+.B ro
+can still grant read-only access.
+.SS Passwords
+Clients from
+.B trusted
+hosts are logged in without a password.
+Others must authenticate as described in
+.BR conserver.passwd (5),
+which also says what happens when that file is missing.
 .SH AUTHORS
 Bryan Stansell, conserver.com
 .SH "SEE ALSO"

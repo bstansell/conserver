@@ -17,6 +17,32 @@ file, so edits to the file take effect immediately.
 It reads only until the first
 .I username
 match.
+A user with no matching line is refused.
+.PP
+If the file can't be opened (it doesn't exist, or
+.B conserver
+can't read it), every user is checked against the system
+.BR passwd " (or " shadow ") database, or PAM,"
+as if the file held the single line
+.RB `` *any*:*passwd* ''.
+So any user with a login on the conserver host can connect with their
+login password.
+Create the file, even an empty one, to prevent that.
+.PP
+Clients connecting from
+.B trusted
+hosts (see
+.BR conserver.cf (5))
+are not asked for a password, and this file isn't consulted.
+.PP
+When built with
+.B --with-uds
+and
+.BR --with-trust-uds-cred ,
+the client's credentials on the Unix domain socket are checked first:
+a client running as root may log in as any user, and a client whose uid
+is that of the requested user logs in, in both cases without a password and
+without this file being consulted.
 .PP
 Blank lines and comment lines (those beginning with a ``#'' and
 optional leading whitespace) are ignored.

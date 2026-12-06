@@ -90,6 +90,11 @@ When Unix domain sockets are used between the client and
 server (enabled using
 .BR --with-uds ),
 authentication checks are done on the hardcoded address ``127.0.0.1''.
+When also built with
+.BR --with-trust-uds-cred ,
+a client running as root, or as the user it logs in as, is accepted
+without a password (see
+.BR conserver.passwd (5)).
 Automatic client redirection is also disabled (as if the
 .B \-R
 option was used) since the client cannot communicate with remote servers.
@@ -348,6 +353,9 @@ option was used, this option is ignored.
 .BI \-P passwd
 Read the table of authorized user data from the file
 .IR passwd .
+If it can't be read, users are authenticated against the system
+password database instead (see
+.BR conserver.passwd (5)).
 The default
 .I passwd
 may be changed at compile time using the
