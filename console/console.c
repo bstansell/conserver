@@ -415,7 +415,7 @@ static int ParseChar(char **ppcSrc, char *pcOut) {
         }
         if ('@' <= n && n <= '_') {
             cvt |= n - '@';
-        } else if ('?' == *pcScan) {
+        } else if ('?' == n) {
             cvt |= '\177';
         } else {
             return 1;
