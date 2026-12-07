@@ -8,8 +8,10 @@ Instructions for AI coding agents.  The full guide, for humans too, is
   skipped without an error.
 - Test in Docker with `dev/docker/run.sh <ubuntu24|rocky9> <variant>...`,
   using variants that match the change (an IPv6 build for addresses and
-  access lists, an ASan build for memory and string handling).  CI also
-  builds on FreeBSD, so keep code and scripts portable to BSD tools.
+  access lists, an ASan build for memory and string handling; `-r` also
+  runs the tests that need root, for runas, passwords and access lists).
+  CI also builds on FreeBSD, so keep code and scripts portable to BSD
+  tools.
 - Format C code with clang-format 21 or later (`git clang-format`) before
   committing.  Don't format `contrib/`.
 - IPv6 and non-IPv6 builds often have separate code paths
@@ -22,7 +24,8 @@ Instructions for AI coding agents.  The full guide, for humans too, is
   Point out any change to them in the pull request.
 - If a change alters output `make test` checks, run it first to see the
   expected failures, then record new results as `dev/README.md` says.
-  Most messages aren't covered by any test: check those by hand.
+  Most messages aren't covered by any test: add one in `test/t` (see
+  `dev/README.md`), or check them by hand.
 - One commit per logical change; summary line, blank line, details.
   Pull requests are merged with merge commits.
 - Releases follow `package/README.md`.  Stop for a human to check the

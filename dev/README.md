@@ -33,6 +33,7 @@ files included) in a container and runs `make test`, once per variant:
     dev/docker/run.sh ubuntu24 default ipv6 ipv6-asan
     dev/docker/run.sh rocky9 default distro
     dev/docker/run.sh -n ubuntu24 gssapi        # build only
+    dev/docker/run.sh -r rocky9 default ipv6    # and the root tests
 
 - Images: `ubuntu24` (Ubuntu 24.04) and `rocky9` (Rocky Linux 9), built
   from `dev/docker/Dockerfile.*` on first use as `conserver-dev:<name>`.
@@ -56,46 +57,68 @@ files included) in a container and runs `make test`, once per variant:
   touching addresses or access lists, `pam-openssl` or `gssapi` for
   authentication, and an ASan build for anything with memory or string
   handling.
+- `-r` also runs the tests that need root (`test/t/root-*.sh`: runas,
+  crypt() on locked accounts, access lists with names and IPv6 client
+  addresses) in a second container, as root with `NET_ADMIN`; their
+  output is in `test/roottest.log`.  They add users, addresses and
+  `/etc/hosts` entries, so they only run with `ROOT_TESTS` set, and
+  elsewhere show as skipped.  Run them for changes to those areas, on
+  Rocky too: its libxcrypt is the one whose `crypt()` returns NULL.
 - To check for a flaky test, run `make test` many times, with several
   containers in parallel.
 
-`dev/tools/wire.pl` is a raw protocol client that shows every byte (0xFF
-as `<IAC>`), useful for checking server replies against `PROTOCOL`.
+`test/wire.c` is a raw protocol client that shows every byte (0xFF as
+`<IAC>`), useful for checking server replies against `PROTOCOL`: build it
+with `cc -o wire test/wire.c`; its header describes the script it reads.
 
 
 About `make test`
 -----------------
 
-`test/dotest` starts a server with `test/test1.cf` (then `test2.cf`),
-runs each test through the `console` client, and compares the output
-with `test/results/test<N>`.
+`make test` runs `test/runtests`: each `test/t/NAME.sh` runs in its own
+scratch directory with its own server and port, and its output is
+compared with `test/t/NAME.out`.  A test also fails if the server dies,
+a group process crashes (the master restarts it and logs `child pid N:
+signal(S), restarting`, which output alone may not show), a sanitizer
+complains, or a command hangs.  Run some with `./runtests NAME...` in
+`test/`; `KEEP=1` keeps the scratch directories.  It needs a C compiler
+(`$CC`, default `cc`) for `test/wire.c`.
+
+Writing a test: `test/lib.sh` has the helpers (`start_server`, `con`,
+`con_in` and `con_from` to run `console`, `wire` to talk the protocol
+directly, `syntax_check` for `conserver -S -S`, `need_root` for a
+`root-*` test).  Copy an existing `t/*.sh`, start a server with its own
+config, print what you check, and record the output.  Keep the output
+stable: no times, pids or ports, and nothing that can arrive in a
+different order from run to run.
+
+In a `--with-uds` build, `-M` names a directory of sockets and there are
+no ports.  `wire` connects to the sockets, a test that needs TCP calls
+`no_uds`, and `t/NAME.uds.out`, if there is one, holds the output
+expected there (`t/protocol.uds.out` has the replies that differ).
 
 When a change alters output the tests check:
 
-1. Run `make test` before touching `test/results`, and confirm the tests
+1. Run `make test` before recording anything, and confirm the tests
    that should fail do.  That shows the suite notices the change.
-2. Record the new output with `record=1 ./dotest` in `test/` of a build
-   (in Docker, the build is in run.sh's output directory; copy the
-   changed files back to `test/results`).  Recording rewrites every
-   result file, so check that `git diff test/results` shows only the
-   lines you meant to change.
-3. The result files have CR-LF line endings; keep them if you edit one
-   by hand.
+2. Record the new output: `RECORD=1 ./runtests NAME` writes
+   `t/NAME.out`.  In Docker, run them with the source's `test/` mounted
+   over the build's, so the recording lands in your tree:
 
-The suite covers little: most messages and protocol replies appear in no
-test, so a passing `make test` doesn't show they're right.  Check them by
-hand (for example with `dev/tools/wire.pl`), and say how in the pull
-request.
+        docker run --rm --user "$(id -u):$(id -g)" -e USER=dev \
+            -v <output>/<variant>:/b -v "$PWD/test:/b/test" -w /b/test \
+            conserver-dev:ubuntu24 sh -c 'RECORD=1 ./runtests NAME'
 
-The tests share one server, so a test that changes a console (restarts
-it, takes it down) can affect the next one; give new tests their own
-console where possible.
+   For a `root-*` test, replace the `--user ... USER=dev` options with
+   `--cap-add NET_ADMIN -e ROOT_TESTS=1`.
 
-A crash in a group process doesn't always change the output: the master
-restarts the child and logs `child pid N: signal(S), restarting`.  When
-testing by hand, check the server's log for `signal(` and for
-`AddressSanitizer` reports.
+3. Check that `git diff test/` shows only the lines you meant to change.
 
+The suite covers only part of the server: many messages and protocol
+replies appear in no test, so a passing `make test` doesn't show they're
+right.  Add a
+test, or check them by hand (for example with `test/wire.c`) and
+say how in the pull request.
 
 Code
 ----

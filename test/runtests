@@ -1,0 +1,79 @@
+#!/bin/sh
+# Run the tests in t/: each t/NAME.sh runs in its own scratch directory
+# with its own server port, and its output is compared with t/NAME.out.
+# See dev/README.md.
+#
+# usage: ./runtests [NAME...]     (default: every t/*.sh)
+#   RECORD=1   write the output to t/NAME.out instead of comparing
+#   KEEP=1     keep the scratch directories (the path is printed)
+#
+# A test that can't run here (e.g. it needs Linux) calls skip.  In a
+# --with-uds build, t/NAME.uds.out, if there is one, takes the place of
+# t/NAME.out (touch it, then record, to start one).
+
+cd "`dirname "$0"`" || exit 1
+TESTDIR=`pwd`
+CONSERVER=$TESTDIR/../conserver/conserver
+CONSOLE=$TESTDIR/../console/console
+[ -x "$CONSERVER" ] && [ -x "$CONSOLE" ] ||
+    { echo "binaries do not exist - did you run make yet?"; exit 1; }
+
+# the raw protocol client, built once per run
+tools=`mktemp -d "${TMPDIR:-/tmp}/conserver-tools.XXXXXX"` || exit 1
+trap 'rm -rf "$tools"' 0
+WIRE=$tools/wire
+${CC:-cc} -o "$WIRE" wire.c || { echo "can't build wire.c"; exit 1; }
+UDS=
+"$CONSERVER" -V 2>&1 | grep -Eq 'options:.*[ ,]uds(,|$)' && UDS=1
+export TESTDIR CONSERVER CONSOLE WIRE UDS
+
+if [ $# -eq 0 ]; then
+    set -- `ls t/*.sh | sed 's,^t/,,; s,\.sh$,,'`
+fi
+
+base=7800
+failed=
+n=0
+for T in "$@"; do
+    n=`expr $n + 1`
+    PORT=`expr $base + $n \* 10`
+    export T PORT
+    printf '%s...' "$T"
+    dir=`mktemp -d "${TMPDIR:-/tmp}/conserver-test.XXXXXX"` || exit 1
+    (
+	cd "$dir" || exit 1
+	. "$TESTDIR/lib.sh"
+	. "$TESTDIR/t/$T.sh"
+	stop_server
+    ) </dev/null >"$dir/actual" 2>&1
+
+    expected=t/$T.out
+    [ -n "$UDS" ] && [ -f "t/$T.uds.out" ] && expected=t/$T.uds.out
+    result=ok details=
+    if [ -s "$dir/skipped" ]; then
+	result="skipped (`cat $dir/skipped`)"
+    elif [ -s "$dir/crashes" ]; then
+	result="failed (crash)" details=$dir/crashes
+    elif [ -n "$RECORD" ]; then
+	cp "$dir/actual" "$expected"
+	result=recorded
+    elif ! diff -u "$expected" "$dir/actual" >"$dir/diff" 2>&1; then
+	result=failed details=$dir/diff
+    fi
+    echo "$result"
+    [ -n "$details" ] && sed 's/^/    /' "$details"
+
+    if [ "$result" = ok ] || [ "$result" = recorded ] ||
+	[ -s "$dir/skipped" ]; then
+	[ -n "$KEEP" ] && echo "    kept $dir" || rm -rf "$dir"
+    else
+	failed="$failed $T"
+	echo "    scratch directory: $dir"
+    fi
+done
+
+if [ -n "$failed" ]; then
+    echo "FAILED:$failed"
+    exit 1
+fi
+exit 0

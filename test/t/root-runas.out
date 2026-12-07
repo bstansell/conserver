@@ -1,0 +1,16 @@
+e_none.log     uid=(root) gid=(root) groups=(root),(adm)
+e_user.log     uid=(bob) gid=(root) groups=(root)
+e_usergrp.log  uid=(bob) gid=(users) groups=(users)
+e_grp.log      uid=(root) gid=(users) groups=(users)
+e_baduser.log  (didn't run)
+e_badgrp.log   (didn't run)
+i_user         uid=(bob) gid=(root) groups=(root)
+i_baduser      (didn't run)
+task_u         uid=(bob) gid=(users) groups=(users)
+task_b         (didn't run)
+-- log:
+ERROR: [e_badgrp] unknown user or group in config: not running command
+ERROR: [e_baduser] unknown user or group in config: not running command
+ERROR: [i_baduser] unknown user or group in config: not running command
+ERROR: invalid group name `nosuchgrp' (command will not run) [c.cf:N]
+ERROR: invalid user name `nosuchuser' (command will not run) [c.cf:N]

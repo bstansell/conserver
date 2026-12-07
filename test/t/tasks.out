@@ -1,0 +1,42 @@
+== empty ^Ec!x
+[Enter `^Ec?' for help]
+[task undefined]
+[disconnect]
+== empty ^Ec!?
+[Enter `^Ec?' for help]
+[task list]
+ <undefined>
+[disconnect]
+== onlyx ^Ec!x
+[Enter `^Ec?' for help]
+[task `x' started]
+[disconnect]
+== onlyx ^Ec!?
+[Enter `^Ec?' for help]
+[task list]
+ x - `say hi'
+[disconnect]
+== onlyy ^Ec!x
+[Enter `^Ec?' for help]
+[task undefined]
+[disconnect]
+== onlyy ^Ec!?
+[Enter `^Ec?' for help]
+[task list]
+ y - `true'
+[disconnect]
+== dflt ^Ec!x
+[Enter `^Ec?' for help]
+[task `x' started]
+[disconnect]
+== dflt ^Ec!?
+[Enter `^Ec?' for help]
+[task list]
+ x - `say hi'
+ y - `true'
+[disconnect]
+== consoles still up
+dflt up
+empty up
+onlyx up
+onlyy up

@@ -1,0 +1,17 @@
+-- from 127.0.0.1
+  < ok
+> login dev
+  < ok
+-- from 127.0.0.11
+  < access from your host refused
+  <EOF>
+-- from 127.0.0.12
+  < access from your host refused
+  <EOF>
+-- from 127.0.0.100
+  < ok
+> login dev
+  < passwd? HOST
+-- from 127.0.0.200
+  < access from your host refused
+  <EOF>

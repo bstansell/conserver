@@ -119,6 +119,11 @@ version 8.4.0 (unreleased):
         - Add a developer guide (dev/README.md), scripts to build and test in Ubuntu
           and Rocky Linux containers (dev/docker), and AGENTS.md/CLAUDE.md for AI
           coding tools
+        - Replace the test suite (make test): each test in test/t gets its own server and
+          port, and fails if the server or a group process crashes or a command hangs;
+          new tests cover tasks, breaks, config file parsing, the client protocol,
+          console escapes, exec mode and access lists, and dev/docker/run.sh -r runs
+          tests that need root (runas, crypt(), access lists by name and IPv6 address)
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)
