@@ -3,29 +3,57 @@
 set -e
 
 case $(sed --help 2>&1) in
-  *GNU*) sed_i () { sed -i "$@"; };;
-  *) sed_i () { sed -i '' "$@"; };;
+    *GNU*) sed_i () { sed -i "$@"; };;
+    *) sed_i () { sed -i '' "$@"; };;
 esac
+
+# leave out owners and, on macOS, ._ files and extended attributes, which
+# GNU tar warns about on every file
+case $(tar --version 2>&1) in
+    *GNU*) tar_c () { tar --owner=root --group=root "$@"; };;
+    *) tar_c () { COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata \
+	    --uid 0 --gid 0 --uname root --gname root "$@"; };;
+esac
+
+die () { echo "$@" >&2; exit 1; }
 
 local=false && [ "$1" = "local" ] && local=true
 
-[ -f conserver/version.h ] || { echo "you are in the wrong place" ; exit 1; }
+[ -f conserver/version.h ] || die "you are in the wrong place"
 
 ver=`./gen-version number`
 
 if ! $local; then
-    echo "Ready to tag release v$ver (y/N)?"
-    read i
-    if [ "$i" = "y" ]; then
-	echo "Adding git tag v$ver"
-	git tag -a -m "Release $ver" v$ver
+    git fetch -q origin
+    git diff --quiet HEAD || die "there are uncommitted changes"
+    [ "`git rev-parse HEAD`" = "`git rev-parse origin/master`" ] ||
+	die "HEAD isn't origin/master"
+
+    # CHANGES must start with this release, dated as version.h is
+    changedate=`./gen-version date | awk -F/ '{
+	split("January February March April May June July August September October November December", m, " ")
+	printf "%s %d, %s\n", m[$2 + 0], $3, $1 }'`
+    want="version $ver ($changedate):"
+    top=`sed -n '/^version /{p;q;}' CHANGES`
+    [ "$top" = "$want" ] ||
+	die "CHANGES starts with \"$top\", not \"$want\""
+
+    if git rev-parse -q --verify refs/tags/v$ver >/dev/null; then
+	echo "Tag v$ver already exists"
+    else
+	echo "Ready to tag release v$ver (y/N)?"
+	read i
+	if [ "$i" = "y" ]; then
+	    echo "Adding signed git tag v$ver"
+	    git tag -s -u bryan@conserver.com -m "Release $ver" v$ver
+	fi
     fi
 fi
 
 if [ ! -f ../conserver-$ver.tar.gz ] || $local; then
     (
 	[ -d build ] && rm -rf build
-        mkdir build
+	mkdir build
 	archtag=v$ver
 	$local && archtag=HEAD
 	git archive --format=tar.gz --prefix=conserver-$ver/ $archtag | (cd build; tar zxf -)
@@ -37,7 +65,7 @@ if [ ! -f ../conserver-$ver.tar.gz ] || $local; then
     )
     $local && exit
     echo "Creating ../conserver-$ver.tar.gz"
-    tar zcf ../conserver-$ver.tar.gz -C build conserver-$ver
+    tar_c -zcf ../conserver-$ver.tar.gz -C build conserver-$ver
     rm -rf build
 
     [ -f ../conserver-$ver.tar.gz.asc ] && rm ../conserver-$ver.tar.gz.asc
@@ -46,20 +74,22 @@ if [ ! -f ../conserver-$ver.tar.gz.asc ]; then
     echo "Signing ../conserver-$ver.tar.gz"
     gpg -ab --local-user bryan@conserver.com ../conserver-$ver.tar.gz
 fi
+# the release notes are CHANGES' top block: its "version" line up to the
+# next one (the $(...) drops the blank lines between them)
 body="\`\`\`
-`sed -ne '/^ver/,/^$/p' CHANGES | sed -e '/^$/,$d'`
+$(awk '/^version /{ if (n++) exit } n' CHANGES)
 \`\`\`"
 
 ls -l ../conserver-$ver.tar.gz*
 echo "Ready to push (y/N)?"
 read i
 if [ "$i" = "y" ]; then
-    git push --tags
-    gh release create -d --title conserver-$ver --notes "$body" v$ver ../conserver-$ver.tar.gz* 
+    git push origin v$ver
+    gh release create -d --title conserver-$ver --notes "$body" v$ver ../conserver-$ver.tar.gz*
     echo You can publish this release on the website or with:
     echo "    "gh release edit v$ver --draft=false
 else
     echo Ok, here is the command I would have used:
-    echo "    "git push --tags
-    echo "    "gh release create -d --title conserver-$ver --notes \""$body"\" v$ver ../conserver-$ver.tar.gz* 
+    echo "    "git push origin v$ver
+    echo "    "gh release create -d --title conserver-$ver --notes \""$body"\" v$ver ../conserver-$ver.tar.gz*
 fi

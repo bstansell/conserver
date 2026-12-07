@@ -6,7 +6,7 @@ cp package/config.guess .
 cp package/config.sub .
 
 # We set LANG to avoid this in minimal containers (e.g. the gcc docker image):
-# 
+#
 #   ./package/setup-configure
 #   perl: warning: Setting locale failed.
 #   perl: warning: Please check that your locale settings:
