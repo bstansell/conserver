@@ -59,8 +59,9 @@ files included) in a container and runs `make test`, once per variant:
   handling.
 - `-r` also runs the tests that need root (`test/t/root-*.sh`: runas,
   crypt() on locked accounts, access lists with names and IPv6 client
-  addresses) in a second container, as root with `NET_ADMIN`; their
-  output is in `test/roottest.log`.  They add users, addresses and
+  addresses, user lists with system groups, remote masters' peer list)
+  in a second container, as root with `NET_ADMIN`; their output is in
+  `test/roottest.log`.  They add users, groups, addresses and
   `/etc/hosts` entries, so they only run with `ROOT_TESTS` set, and
   elsewhere show as skipped.  Run them for changes to those areas, on
   Rocky too: its libxcrypt is the one whose `crypt()` returns NULL.

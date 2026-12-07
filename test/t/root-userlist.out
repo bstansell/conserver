@@ -1,0 +1,10 @@
+console  list                              bob   carol
+a        rw !bob, @wheel                   rw    none
+b        rw @wheel, !bob                   none  none
+c        rw *; ro !bob                     rw    rw
+d        rw !bob, *                        none  rw
+e        rw *, !bob                        none  rw
+f        ro *; rw !bob                     ro    ro
+g        rw @wheel; rw !bob; rw bob        rw    none
+h        rw !admins, @wheel                rw    none
+i        rw @wheel, !admins                none  none

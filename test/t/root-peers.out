@@ -1,0 +1,12 @@
+-- startup
+console definition for `local2' overridden
+lookup of nosuch.invalid failed
+peer server on `10.9.9.10'
+peer server on `RPEER-A'
+peer server on `nosuch.invalid'
+-- after a reread
+console definition for `local2' overridden
+lookup of nosuch.invalid failed
+peer server on `10.9.9.10'
+peer server on `RPEER-A'
+peer server on `nosuch.invalid'
