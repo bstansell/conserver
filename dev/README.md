@@ -20,7 +20,9 @@ Building
 - `--with-uds` and `--with-ipv6` can't be combined.
 - CI (`.github/workflows/ci.yml`) builds and runs `make test` on Ubuntu
   24.04 (default, ipv6, uds, pam-openssl, gssapi, and ipv6 with ASan) and
-  on FreeBSD 14 and 15, and checks formatting.  Code and scripts must work
+  checks formatting.  The FreeBSD 14 and 15 builds are slow, so they run
+  only on master after a merge, or when the workflow is started by hand
+  (`gh workflow run ci.yml --ref <branch>`).  Code and scripts must work
   with BSD tools as well as GNU ones (`sed -i`, `date`, `tar`, and so on).
 
 
