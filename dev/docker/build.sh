@@ -62,5 +62,5 @@ echo "$variant: built, $(grep -c 'warning:' make.log) compiler warnings (make.lo
 
 if [ "$2" = test ]; then
     make test >test.log 2>&1 || fail "make test" test.log
-    echo "$variant: make test passed ($(grep -cE 'succeeded$|\.\.\.ok$' test.log) tests)"
+    echo "$variant: make test passed ($(grep -c '\.\.\.ok$' test.log) tests)"
 fi

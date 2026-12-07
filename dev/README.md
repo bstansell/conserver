@@ -75,19 +75,14 @@ with `cc -o wire test/wire.c`; its header describes the script it reads.
 About `make test`
 -----------------
 
-`make test` runs two suites in `test/`:
-
-- `runtests`, for new tests: each `test/t/NAME.sh` runs in its own
-  scratch directory with its own server and port, and its output is
-  compared with `test/t/NAME.out`.  A test also fails if the server
-  dies, a group process crashes (the master restarts it and logs
-  `child pid N: signal(S), restarting`, which output alone may not
-  show), a sanitizer complains, or a command hangs.  Run some with
-  `./runtests NAME...`; `KEEP=1` keeps the scratch directories.  It
-  needs a C compiler (`$CC`, default `cc`) for `test/wire.c`.
-- `dotest`, the original 15 tests, which share one server started from
-  `test1.cf` (then `test2.cf`) and compare with `test/results/test<N>`.
-  They're being moved into `test/t`.
+`make test` runs `test/runtests`: each `test/t/NAME.sh` runs in its own
+scratch directory with its own server and port, and its output is
+compared with `test/t/NAME.out`.  A test also fails if the server dies,
+a group process crashes (the master restarts it and logs `child pid N:
+signal(S), restarting`, which output alone may not show), a sanitizer
+complains, or a command hangs.  Run some with `./runtests NAME...` in
+`test/`; `KEEP=1` keeps the scratch directories.  It needs a C compiler
+(`$CC`, default `cc`) for `test/wire.c`.
 
 Writing a test: `test/lib.sh` has the helpers (`start_server`, `con`,
 `con_in` and `con_from` to run `console`, `wire` to talk the protocol
@@ -107,8 +102,7 @@ When a change alters output the tests check:
 1. Run `make test` before recording anything, and confirm the tests
    that should fail do.  That shows the suite notices the change.
 2. Record the new output: `RECORD=1 ./runtests NAME` writes
-   `t/NAME.out`, and `record=1 ./dotest` rewrites every file in
-   `results/`.  In Docker, run them with the source's `test/` mounted
+   `t/NAME.out`.  In Docker, run them with the source's `test/` mounted
    over the build's, so the recording lands in your tree:
 
         docker run --rm --user "$(id -u):$(id -g)" -e USER=dev \
@@ -119,8 +113,6 @@ When a change alters output the tests check:
    `--cap-add NET_ADMIN -e ROOT_TESTS=1`.
 
 3. Check that `git diff test/` shows only the lines you meant to change.
-   `dotest`'s result files have CR-LF line endings; keep them if you edit
-   one by hand.
 
 The suite covers only part of the server: many messages and protocol
 replies appear in no test, so a passing `make test` doesn't show they're
