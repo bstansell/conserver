@@ -44,6 +44,12 @@ status() {
     con -u | tr -d '\r' | sed -e 's/[0-9][0-9]*//g' -e 's/[ 	][ 	]*/ /g'
 }
 
+# The console runs root's login shell, which can take a while to print
+# its prompt; attaching before then puts the prompt in the output.  The
+# prompt is the only line in shell.log without a newline.
+prompted() { [ -n "`tail -c 1 shell.log 2>/dev/null`" ]; }
+
+wait_for 10 prompted || echo "no prompt"
 echo "-- -u"
 status
 echo "-- help"
@@ -99,6 +105,7 @@ kill -HUP $server_pid
 reread() { status | grep -q shellb; }
 wait_for 10 reread
 
+wait_for 10 prompted || echo "no prompt"
 echo "-- -u"
 status
 echo "-- help"
