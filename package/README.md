@@ -28,4 +28,19 @@ Requirements:
 Publishing a release
 --------------------
 
+- Stop and have a human check the draft release (notes, tarball, signature) before
+  promoting it, even when everything else is automated
 - Use github to promote from draft or use the command output from `make-and-stage-release`
+- Regenerate the HTML man pages in the
+  [conserver-website](https://github.com/bstansell/conserver-website) repo, checked
+  out next to this one, from the release tarball (needs groff):
+
+  ```
+  cd .. && tar zxf conserver-x.y.z.tar.gz && cd conserver-x.y.z && ./configure
+  for m in conserver/conserver console/console conserver.cf/conserver.cf \
+          conserver.cf/conserver.passwd; do
+      groff -Thtml -man $m.man > ../conserver-website/docs/${m#*/}.man.html
+  done
+  ```
+
+  then commit and push them there.  conserver.com serves that repo's `master`.
