@@ -33,6 +33,7 @@ files included) in a container and runs `make test`, once per variant:
     dev/docker/run.sh ubuntu24 default ipv6 ipv6-asan
     dev/docker/run.sh rocky9 default distro
     dev/docker/run.sh -n ubuntu24 gssapi        # build only
+    dev/docker/run.sh -r rocky9 default ipv6    # and the root tests
 
 - Images: `ubuntu24` (Ubuntu 24.04) and `rocky9` (Rocky Linux 9), built
   from `dev/docker/Dockerfile.*` on first use as `conserver-dev:<name>`.
@@ -56,11 +57,19 @@ files included) in a container and runs `make test`, once per variant:
   touching addresses or access lists, `pam-openssl` or `gssapi` for
   authentication, and an ASan build for anything with memory or string
   handling.
+- `-r` also runs the tests that need root (`test/t/root-*.sh`: runas,
+  crypt() on locked accounts, access lists with names and IPv6 client
+  addresses) in a second container, as root with `NET_ADMIN`; their
+  output is in `test/roottest.log`.  They add users, addresses and
+  `/etc/hosts` entries, so they only run with `ROOT_TESTS` set, and
+  elsewhere show as skipped.  Run them for changes to those areas, on
+  Rocky too: its libxcrypt is the one whose `crypt()` returns NULL.
 - To check for a flaky test, run `make test` many times, with several
   containers in parallel.
 
-`dev/tools/wire.pl` is a raw protocol client that shows every byte (0xFF
-as `<IAC>`), useful for checking server replies against `PROTOCOL`.
+`test/wire.c` is a raw protocol client that shows every byte (0xFF as
+`<IAC>`), useful for checking server replies against `PROTOCOL`: build it
+with `cc -o wire test/wire.c`; its header describes the script it reads.
 
 
 About `make test`
@@ -74,16 +83,24 @@ About `make test`
   dies, a group process crashes (the master restarts it and logs
   `child pid N: signal(S), restarting`, which output alone may not
   show), a sanitizer complains, or a command hangs.  Run some with
-  `./runtests NAME...`; `KEEP=1` keeps the scratch directories.
+  `./runtests NAME...`; `KEEP=1` keeps the scratch directories.  It
+  needs a C compiler (`$CC`, default `cc`) for `test/wire.c`.
 - `dotest`, the original 15 tests, which share one server started from
   `test1.cf` (then `test2.cf`) and compare with `test/results/test<N>`.
   They're being moved into `test/t`.
 
-Writing a test: `test/lib.sh` has the helpers (`start_server`, `con` and
-`con_in` to run `console`, `syntax_check` for `conserver -S -S`).  Copy
-an existing `t/*.sh`, start a server with its own config, print what you
-check, and record the output.  Keep the output stable: no times, pids or
-ports, and nothing that can arrive in a different order from run to run.
+Writing a test: `test/lib.sh` has the helpers (`start_server`, `con`,
+`con_in` and `con_from` to run `console`, `wire` to talk the protocol
+directly, `syntax_check` for `conserver -S -S`, `need_root` for a
+`root-*` test).  Copy an existing `t/*.sh`, start a server with its own
+config, print what you check, and record the output.  Keep the output
+stable: no times, pids or ports, and nothing that can arrive in a
+different order from run to run.
+
+In a `--with-uds` build, `-M` names a directory of sockets and there are
+no ports.  `wire` connects to the sockets, a test that needs TCP calls
+`no_uds`, and `t/NAME.uds.out`, if there is one, holds the output
+expected there (`t/protocol.uds.out` has the replies that differ).
 
 When a change alters output the tests check:
 
@@ -98,13 +115,17 @@ When a change alters output the tests check:
             -v <output>/<variant>:/b -v "$PWD/test:/b/test" -w /b/test \
             conserver-dev:ubuntu24 sh -c 'RECORD=1 ./runtests NAME'
 
+   For a `root-*` test, replace the `--user ... USER=dev` options with
+   `--cap-add NET_ADMIN -e ROOT_TESTS=1`.
+
 3. Check that `git diff test/` shows only the lines you meant to change.
    `dotest`'s result files have CR-LF line endings; keep them if you edit
    one by hand.
 
-The suite still covers little: most messages and protocol replies appear
-in no test, so a passing `make test` doesn't show they're right.  Add a
-test, or check them by hand (for example with `dev/tools/wire.pl`) and
+The suite covers only part of the server: many messages and protocol
+replies appear in no test, so a passing `make test` doesn't show they're
+right.  Add a
+test, or check them by hand (for example with `test/wire.c`) and
 say how in the pull request.
 
 Code

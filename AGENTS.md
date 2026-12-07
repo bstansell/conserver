@@ -8,8 +8,10 @@ Instructions for AI coding agents.  The full guide, for humans too, is
   skipped without an error.
 - Test in Docker with `dev/docker/run.sh <ubuntu24|rocky9> <variant>...`,
   using variants that match the change (an IPv6 build for addresses and
-  access lists, an ASan build for memory and string handling).  CI also
-  builds on FreeBSD, so keep code and scripts portable to BSD tools.
+  access lists, an ASan build for memory and string handling; `-r` also
+  runs the tests that need root, for runas, passwords and access lists).
+  CI also builds on FreeBSD, so keep code and scripts portable to BSD
+  tools.
 - Format C code with clang-format 21 or later (`git clang-format`) before
   committing.  Don't format `contrib/`.
 - IPv6 and non-IPv6 builds often have separate code paths

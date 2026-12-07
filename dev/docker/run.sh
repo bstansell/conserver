@@ -2,8 +2,11 @@
 # Build the working tree in Docker and run "make test", once per variant.
 # See dev/README.md.
 #
-# usage: dev/docker/run.sh [-n] <ubuntu24|rocky9> <variant>...
+# usage: dev/docker/run.sh [-n] [-r] <ubuntu24|rocky9> <variant>...
 #   -n  build only, skip make test
+#   -r  also run the root-* tests (test/t/root-*.sh) as root, with
+#       NET_ADMIN; they add users, addresses and /etc/hosts entries to
+#       the container
 #
 # Takes the working tree as it is (tracked files with their uncommitted
 # changes, plus untracked files that aren't ignored), generates configure
@@ -12,12 +15,19 @@
 # a new directory in $CONSERVER_DOCKER_WORK (default: $TMPDIR or /tmp).
 
 set -e
-test=test
-[ "$1" = -n ] && { test=; shift; }
+test=test root=
+while getopts nr opt; do
+    case $opt in
+	n) test= ;;
+	r) root=1 ;;
+	*) exit 1 ;;
+    esac
+done
+shift $((OPTIND - 1))
 image=$1; shift || true
 case $image in
     ubuntu24|rocky9) ;;
-    *) echo "usage: $0 [-n] <ubuntu24|rocky9> <variant>..." >&2; exit 1;;
+    *) echo "usage: $0 [-n] [-r] <ubuntu24|rocky9> <variant>..." >&2; exit 1;;
 esac
 [ $# -gt 0 ] || { echo "no variants given (default, ipv6, ipv6-asan, ...)" >&2; exit 1; }
 
@@ -47,7 +57,11 @@ status=0
 for v in "$@"; do
     docker run --rm $user -v "$work/src:/src:ro" -v "$work/out:/out" \
 	-v "$docker_dir:/tools:ro" conserver-dev:$image \
-	sh /tools/build.sh "$v" $test || status=1
+	sh /tools/build.sh "$v" $test || { status=1; continue; }
+    [ -n "$root" ] || continue
+    docker run --rm --cap-add NET_ADMIN -v "$work/out:/out" \
+	-v "$docker_dir:/tools:ro" conserver-dev:$image \
+	sh /tools/build.sh "$v" roottest || status=1
 done
 echo "output: $work/out"
 exit $status

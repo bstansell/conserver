@@ -121,7 +121,9 @@ version 8.4.0 (unreleased):
           coding tools
         - make test also runs test/runtests: each test in test/t gets its own server and
           port, and fails if the server or a group process crashes or a command hangs;
-          the first tests cover tasks, breaks and config file parsing
+          tests cover tasks, breaks, config file parsing, the client protocol,
+          console escapes, exec mode and access lists, and dev/docker/run.sh -r runs
+          tests that need root (runas, crypt(), access lists by name and IPv6 address)
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

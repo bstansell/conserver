@@ -1,0 +1,18 @@
+=== console -e: which escape characters are accepted
+^?c     accepted (then no server)
+^Ac     accepted (then no server)
+M-^?c   accepted (then no server)
+^[c     accepted (then no server)
+^?      console: poorly formed escape sequence `^?'
+^%c     console: poorly formed escape sequence `^%c'
+=== escapes that need read-write, as a spy
+d    [attach to down console] 
+L    [attach to toggle logging] 
+l1   [attach to send break] 
+o    [attach to reopen] 
+!x   [attach to invoke task] 
+|    [unknown -- use `?'] 
+=== ^Ec? help as a spy doesn't offer o
+no o
+=== exec "": -i shows root's login shell, which is what runs
+matches root's shell

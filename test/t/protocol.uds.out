@@ -1,0 +1,137 @@
+=== master: before login
+  < ok
+> help
+  < exit   disconnect
+  < help   this help message
+  < login  log in
+> call cad
+  < unknown command
+> login
+  < login requires argument
+> login carol
+  < ok
+> pid
+  < PID
+=== master: after login (carol, not admin)
+  < ok
+> login carol
+  < ok
+> version
+  < version `V'
+> master
+  < @0
+> call cad
+  < PORT
+> call:cad
+  < PORT
+> call ca
+  < ambiguous console abbreviation, `ca'
+  < \x09choices are cad, cab
+> call c
+  < ambiguous console abbreviation, `c'
+  < \x09choices are closedmotd, closed, cad, cab
+> call nosuch
+  < console `nosuch' not found
+> call far
+  < automatic redirection disabled - console on master `10.9.9.9'
+> frob
+  < unknown command
+> quit
+  < unauthorized command
+> exit
+  < goodbye
+  <EOF>
+=== master: admin commands (alice)
+  < ok
+> login alice
+  < ok
+> up
+  < ok -- bringing up consoles
+> pid
+  < PID
+> exit
+  < goodbye
+  <EOF>
+=== group: before and after login
+  < ok
+> help
+  < exit   disconnect
+  < help   this help message
+  < login  log in
+> login carol
+  < ok
+> hosts
+  <  closedmotd                 up   <none>
+  <  closed                     up   <none>
+  <  cad                        up   <none>
+  <  cab                        up   <none>
+> broadcast
+  < broadcast requires argument
+> textmsg bob
+  < textmsg requires two arguments
+> disconnect bob
+  < unauthorized command
+> frob
+  < unknown command
+> exit
+  < goodbye
+  <EOF>
+=== group: failed calls
+-- call nosuch
+  < ok
+> login carol
+  < ok
+> call nosuch
+  < nosuch: no such console
+  <EOF>
+-- call closed
+  < ok
+> login carol
+  < ok
+> call closed
+  < closed: no logins allowed at this time
+  <EOF>
+-- call closedmotd
+  < ok
+> login carol
+  < ok
+> call closedmotd
+  < closedmotd: gone fishing
+  <EOF>
+-- call cab as lim (no access to it)
+  < ok
+> login lim
+  < ok
+> call cab
+  < cab: permission denied
+  <EOF>
+=== group: attach as alice, and the handshake escapes
+  < ok
+> login alice
+  < ok
+> call cab
+  < [attached]
+> (bytes) \x05c=
+  < [up]
+> (bytes) \x05cm
+  < [-- MOTD -- hello there]
+> (bytes) \x05c;
+  < [connected]
+> (bytes) \x05c=
+  < [unknown -- use `?']
+> (bytes) \x05c.
+  < [disconnect]
+  <EOF>
+=== group: a spy can't take ^Ec| exec mode
+  < ok
+> login carol
+  < ok
+> call cad
+  < [spy]
+> (bytes) \x05c;
+  < [connected]
+> (bytes) \x05c|
+  < [unknown -- use `?']
+> (bytes) \x05c.
+  < [disconnect]
+  <EOF>

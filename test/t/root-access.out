@@ -1,0 +1,7 @@
+10.1.1.1       ok
+110.1.1.15     access from your host refused
+10.2.2.2       ok
+10.2.2.3       access from your host refused
+110.1.1.20     access from your host refused
+192.168.50.7   ok
+192.168.51.7   access from your host refused
