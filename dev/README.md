@@ -68,8 +68,24 @@ About `make test`
 
 `test/dotest` starts a server with `test/test1.cf` (then `test2.cf`),
 runs each test through the `console` client, and compares the output
-with `test/results/test<N>`.  To record new expected output, run
-`record=1 ./dotest` in `test/`, then check the new files by hand.
+with `test/results/test<N>`.
+
+When a change alters output the tests check:
+
+1. Run `make test` before touching `test/results`, and confirm the tests
+   that should fail do.  That shows the suite notices the change.
+2. Record the new output with `record=1 ./dotest` in `test/` of a build
+   (in Docker, the build is in run.sh's output directory; copy the
+   changed files back to `test/results`).  Recording rewrites every
+   result file, so check that `git diff test/results` shows only the
+   lines you meant to change.
+3. The result files have CR-LF line endings; keep them if you edit one
+   by hand.
+
+The suite covers little: most messages and protocol replies appear in no
+test, so a passing `make test` doesn't show they're right.  Check them by
+hand (for example with `dev/tools/wire.pl`), and say how in the pull
+request.
 
 The tests share one server, so a test that changes a console (restarts
 it, takes it down) can affect the next one; give new tests their own
