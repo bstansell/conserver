@@ -8,6 +8,8 @@ Creating a new release
 ----------------------
 
 - On a release branch (`git checkout -b release-vx.y.z`):
+  - Refresh `package/config.guess` and `package/config.sub` from
+    https://git.savannah.gnu.org/cgit/config.git/plain/
   - Set the version and `VERSION_DATE` in `conserver/version.h`
   - Change the `version x.y.z (unreleased):` line at the top of `CHANGES` to the
     release date, e.g. `version 8.3.0 (February 2, 2026):`
