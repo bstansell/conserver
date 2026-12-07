@@ -1,0 +1,54 @@
+#!/bin/sh
+# Build one conserver tree in one configuration inside a container, and
+# optionally run "make test".  run.sh calls this; see dev/README.md.
+#
+# usage: build.sh <variant> [test]
+#   /src  the source tree, read-only, with ./configure already generated
+#   /out  build output; the build goes in /out/<variant>, which must not
+#         exist yet
+#
+# Variants: default, ipv6, uds, pam-openssl, gssapi, asan, ipv6-asan,
+# revdns (--with-trustrevdns), ipv6-revdns-asan, and distro (Rocky only:
+# the distro's RPM build flags, with hardening).
+
+variant=$1
+out=/out/$variant
+fail() { echo "$variant: $1 FAILED"; tail -20 "$2"; exit 1; }
+
+[ -n "$variant" ] || { echo "usage: build.sh <variant> [test]"; exit 1; }
+[ -e "$out" ] && { echo "$out already exists"; exit 1; }
+mkdir -p "$out" && cp -a /src/. "$out/" && cd "$out" || exit 1
+
+# ASan's crypt() interceptor fools configure into skipping libcrypt, and
+# crypt() calls then jump to NULL, so link it explicitly
+asan="-g -O1 -fsanitize=address -fno-omit-frame-pointer -Wall"
+plain="-g -O2 -Wall"
+case $variant in
+    default)     CFLAGS=$plain ./configure ;;
+    ipv6)        CFLAGS=$plain ./configure --with-ipv6 ;;
+    uds)         CFLAGS=$plain ./configure --with-uds --with-trust-uds-cred ;;
+    pam-openssl) CFLAGS=$plain ./configure --with-pam --with-openssl ;;
+    gssapi)      CFLAGS=$plain ./configure --with-gssapi ;;
+    revdns)      CFLAGS=$plain ./configure --with-trustrevdns ;;
+    asan)        CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
+		     ./configure ;;
+    ipv6-asan)   CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
+		     ./configure --with-ipv6 ;;
+    ipv6-revdns-asan)
+		 CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
+		     ./configure --with-ipv6 --with-trustrevdns ;;
+    distro)      command -v rpm >/dev/null || { echo "distro needs rpm"; exit 1; }
+		 CFLAGS="$(rpm --eval '%{optflags}')" \
+		     LDFLAGS="$(rpm --eval '%{build_ldflags}')" \
+		     ./configure --with-ipv6 ;;
+    *)           echo "unknown variant $variant"; exit 1 ;;
+esac >configure.log 2>&1 || fail configure configure.log
+sed -n '/Feature Summary/,$p' configure.log
+
+make -j"$(nproc)" >make.log 2>&1 || fail make make.log
+echo "$variant: built, $(grep -c 'warning:' make.log) compiler warnings (make.log)"
+
+if [ "$2" = test ]; then
+    make test >test.log 2>&1 || fail "make test" test.log
+    echo "$variant: make test passed ($(grep -c succeeded test.log) tests)"
+fi

@@ -1,0 +1,6 @@
+FROM ubuntu:24.04
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      build-essential autoconf automake libtool ca-certificates iproute2 \
+      libssl-dev libpam0g-dev libkrb5-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src

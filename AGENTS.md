@@ -1,0 +1,23 @@
+# conserver
+
+Instructions for AI coding agents.  The full guide, for humans too, is
+`dev/README.md`: read it before making changes.
+
+- Build: `./package/setup-configure && ./configure && make && make test`.
+  Check configure's Feature Summary: unsupported `--with-*` options are
+  skipped without an error.
+- Test in Docker with `dev/docker/run.sh <ubuntu24|rocky9> <variant>...`,
+  using variants that match the change (an IPv6 build for addresses and
+  access lists, an ASan build for memory and string handling).  CI also
+  builds on FreeBSD, so keep code and scripts portable to BSD tools.
+- Format C code with clang-format 21 or later (`git clang-format`) before
+  committing.  Don't format `contrib/`.
+- IPv6 and non-IPv6 builds often have separate code paths
+  (`#if USE_IPV6`); check both.
+- In the same change, update the man pages (`*.man.in`), `PROTOCOL` or
+  `INSTALL` when behavior changes, and add a line to the top
+  `(unreleased)` section of `CHANGES` for anything users would notice.
+- One commit per logical change; summary line, blank line, details.
+  Pull requests are merged with merge commits.
+- Releases follow `package/README.md`.  Stop for a human to check the
+  draft release before publishing it.
