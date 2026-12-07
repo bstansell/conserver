@@ -1,0 +1,7 @@
+FROM rockylinux:9
+RUN dnf install -y --setopt=install_weak_deps=False \
+      gcc make autoconf automake libtool libasan redhat-rpm-config \
+      openssl-devel pam-devel krb5-devel \
+      procps-ng diffutils findutils which iproute \
+    && dnf clean all
+WORKDIR /src
