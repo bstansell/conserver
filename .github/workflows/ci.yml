@@ -57,8 +57,10 @@ jobs:
       - name: Test
         run: make test
 
+  # slow (a VM per release), so only after a merge or when started by hand
   freebsd:
     name: freebsd ${{ matrix.release }}
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
