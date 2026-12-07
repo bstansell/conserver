@@ -1,0 +1,43 @@
+== none
+[halt undefined]
+[halt undefined]
+[halt undefined]
+[halt undefined]
+[halt list]
+ 0 -   0ms, <undefined>
+== only1
+[halt sent]
+[halt undefined]
+[halt undefined]
+[halt sent]
+[halt list]
+ 0 - 250ms, `\z'
+ 1 - 250ms, `\z'
+== only13
+[halt sent]
+[halt undefined]
+[halt sent]
+[halt sent]
+[halt list]
+ 0 - 250ms, `\z'
+ 1 - 250ms, `\z'
+ 3 - 100ms, `\z'
+== all
+[halt sent]
+[halt sent]
+[halt sent]
+[halt sent]
+[halt list]
+ 0 - 250ms, `\z'
+ 1 - 250ms, `\z'
+ 2 - 250ms, `\z'
+ 3 - 100ms, `\z'
+ 4 - 400ms, `\z'
+== only1def2
+[halt sent]
+[halt undefined]
+[halt undefined]
+[halt undefined]
+[halt list]
+ 0 -   0ms, <undefined>
+ 1 - 250ms, `\z'

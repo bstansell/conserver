@@ -119,6 +119,9 @@ version 8.4.0 (unreleased):
         - Add a developer guide (dev/README.md), scripts to build and test in Ubuntu
           and Rocky Linux containers (dev/docker), and AGENTS.md/CLAUDE.md for AI
           coding tools
+        - make test also runs test/runtests: each test in test/t gets its own server and
+          port, and fails if the server or a group process crashes or a command hangs;
+          the first tests cover tasks, breaks and config file parsing
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

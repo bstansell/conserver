@@ -1,0 +1,37 @@
+== aliases: commas between them, none before the first
+{c1:localhost:a3,a2,a1:|:/bin/cat}
+{c2:localhost:solo:|:/bin/cat}
+{c3:localhost::|:/bin/cat}
+terminated
+== comments that look like #include
+-- includes
+{inc1:localhost::|:/bin/cat}
+terminated
+-- partial
+{inc1:localhost::|:/bin/cat}
+terminated
+-- empty
+{inc1:localhost::|:/bin/cat}
+terminated
+-- real
+{inc1:localhost::|:/bin/cat}
+{inc2:localhost::|:/bin/cat}
+terminated
+== #include in the middle of an unfinished value
+ERROR: premature token '}' [v.cf:3]
+ERROR: no consoles found in configuration file
+terminated
+== timestamp: a number with no unit is minutes, even before a, b or t
+ERROR: invalid timestamp specification `5x': unknown character `x' [t.cf:4]
+{five_a:localhost::|:/bin/cat}
+{five_m_a:localhost::|:/bin/cat}
+{bad:localhost::|:/bin/cat}
+terminated
+== errors name the file and line
+ERROR: invalid keyword 'frobnicate' [e.cf:3]
+ERROR: invalid keyword 'yes' [e.cf:3]
+ERROR: premature token ';' [e.cf:3]
+ERROR: premature EOF seen [e.cf:5]
+{ok:localhost::|:/bin/cat}
+{nokey:localhost::|:/bin/cat}
+terminated

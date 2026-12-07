@@ -22,7 +22,8 @@ Instructions for AI coding agents.  The full guide, for humans too, is
   Point out any change to them in the pull request.
 - If a change alters output `make test` checks, run it first to see the
   expected failures, then record new results as `dev/README.md` says.
-  Most messages aren't covered by any test: check those by hand.
+  Most messages aren't covered by any test: add one in `test/t` (see
+  `dev/README.md`), or check them by hand.
 - One commit per logical change; summary line, blank line, details.
   Pull requests are merged with merge commits.
 - Releases follow `package/README.md`.  Stop for a human to check the

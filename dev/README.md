@@ -66,36 +66,46 @@ as `<IAC>`), useful for checking server replies against `PROTOCOL`.
 About `make test`
 -----------------
 
-`test/dotest` starts a server with `test/test1.cf` (then `test2.cf`),
-runs each test through the `console` client, and compares the output
-with `test/results/test<N>`.
+`make test` runs two suites in `test/`:
+
+- `runtests`, for new tests: each `test/t/NAME.sh` runs in its own
+  scratch directory with its own server and port, and its output is
+  compared with `test/t/NAME.out`.  A test also fails if the server
+  dies, a group process crashes (the master restarts it and logs
+  `child pid N: signal(S), restarting`, which output alone may not
+  show), a sanitizer complains, or a command hangs.  Run some with
+  `./runtests NAME...`; `KEEP=1` keeps the scratch directories.
+- `dotest`, the original 15 tests, which share one server started from
+  `test1.cf` (then `test2.cf`) and compare with `test/results/test<N>`.
+  They're being moved into `test/t`.
+
+Writing a test: `test/lib.sh` has the helpers (`start_server`, `con` and
+`con_in` to run `console`, `syntax_check` for `conserver -S -S`).  Copy
+an existing `t/*.sh`, start a server with its own config, print what you
+check, and record the output.  Keep the output stable: no times, pids or
+ports, and nothing that can arrive in a different order from run to run.
 
 When a change alters output the tests check:
 
-1. Run `make test` before touching `test/results`, and confirm the tests
+1. Run `make test` before recording anything, and confirm the tests
    that should fail do.  That shows the suite notices the change.
-2. Record the new output with `record=1 ./dotest` in `test/` of a build
-   (in Docker, the build is in run.sh's output directory; copy the
-   changed files back to `test/results`).  Recording rewrites every
-   result file, so check that `git diff test/results` shows only the
-   lines you meant to change.
-3. The result files have CR-LF line endings; keep them if you edit one
-   by hand.
+2. Record the new output: `RECORD=1 ./runtests NAME` writes
+   `t/NAME.out`, and `record=1 ./dotest` rewrites every file in
+   `results/`.  In Docker, run them with the source's `test/` mounted
+   over the build's, so the recording lands in your tree:
 
-The suite covers little: most messages and protocol replies appear in no
-test, so a passing `make test` doesn't show they're right.  Check them by
-hand (for example with `dev/tools/wire.pl`), and say how in the pull
-request.
+        docker run --rm --user "$(id -u):$(id -g)" -e USER=dev \
+            -v <output>/<variant>:/b -v "$PWD/test:/b/test" -w /b/test \
+            conserver-dev:ubuntu24 sh -c 'RECORD=1 ./runtests NAME'
 
-The tests share one server, so a test that changes a console (restarts
-it, takes it down) can affect the next one; give new tests their own
-console where possible.
+3. Check that `git diff test/` shows only the lines you meant to change.
+   `dotest`'s result files have CR-LF line endings; keep them if you edit
+   one by hand.
 
-A crash in a group process doesn't always change the output: the master
-restarts the child and logs `child pid N: signal(S), restarting`.  When
-testing by hand, check the server's log for `signal(` and for
-`AddressSanitizer` reports.
-
+The suite still covers little: most messages and protocol replies appear
+in no test, so a passing `make test` doesn't show they're right.  Add a
+test, or check them by hand (for example with `dev/tools/wire.pl`) and
+say how in the pull request.
 
 Code
 ----
