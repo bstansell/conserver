@@ -2,7 +2,8 @@ Developing conserver
 ====================
 
 Notes for anyone making a pull request, human or AI.  `AGENTS.md` (and
-`CLAUDE.md`, which includes it) point here.
+`CLAUDE.md`, which includes it) point here, and repeat the rules that are
+easiest to get wrong without anything failing: change both together.
 
 
 Building

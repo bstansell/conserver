@@ -1,7 +1,9 @@
 # conserver
 
 Instructions for AI coding agents.  The full guide, for humans too, is
-`dev/README.md`: read it before making changes.
+`dev/README.md`: read it before making changes.  The rules below are the
+ones from it that are easiest to get wrong without anything failing, so
+keep them in step with it.
 
 - Build: `./package/setup-configure && ./configure && make && make test`.
   Check configure's Feature Summary: unsupported `--with-*` options are
@@ -10,8 +12,9 @@ Instructions for AI coding agents.  The full guide, for humans too, is
   using variants that match the change (an IPv6 build for addresses and
   access lists, an ASan build for memory and string handling; `-r` also
   runs the tests that need root, for runas, passwords, access and user
-  lists, and remote masters).  CI also builds on FreeBSD after merges,
-  so keep code and scripts portable to BSD tools.
+  lists, and remote masters; run those on Rocky too, whose `crypt()`
+  can return NULL).  CI also builds on FreeBSD after merges, so keep
+  code and scripts portable to BSD tools.
 - Fix what a sanitizer (ASan, UBSan) or a test reports in the code,
   even outside your change; never work around it by changing the test,
   config or build so the report goes away.
@@ -21,15 +24,21 @@ Instructions for AI coding agents.  The full guide, for humans too, is
   (`#if USE_IPV6`); check both.
 - In the same change, update the man pages (`*.man.in`), `PROTOCOL` or
   `INSTALL` when behavior changes, and add a line to the top
-  `(unreleased)` section of `CHANGES` for anything users would notice.
+  `(unreleased)` section of `CHANGES` for anything users would notice
+  (credit contributors as `(Name <email>)`; start security fixes with
+  `SECURITY:`).
 - Messages and replies the server sends are an interface: `console` and
   other people's scripts parse them, and `PROTOCOL` documents them.
   Point out any change to them in the pull request.
 - If a change alters output `make test` checks, run it first to see the
   expected failures, then record new results as `dev/README.md` says.
   Most messages aren't covered by any test: add one in `test/t` (see
-  `dev/README.md`), or check them by hand.
-- One commit per logical change; summary line, blank line, details.
-  Pull requests are merged with merge commits.
+  `dev/README.md`), or check them by hand.  Test output must be stable:
+  no times, pids or ports, and nothing whose order can vary; uds builds
+  compare with `t/NAME.uds.out` where one exists.
+- One commit per logical change, with formatting-only changes in their
+  own commit; summary line (starting with the file name only when one
+  file changed), blank line, details.  `master` only changes through
+  pull requests, which are merged with merge commits.
 - Releases follow `package/README.md`.  Stop for a human to check the
   draft release before publishing it.
