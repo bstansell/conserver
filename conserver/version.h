@@ -13,9 +13,9 @@
 @(#) Copyright 2000 conserver.com.\n\
 All rights reserved.\n"
 
-#define VERSION_DATE "2026/02/02"
+#define VERSION_DATE "2026/12/07"
 #define VERSION_MAJOR 8
-#define VERSION_MINOR 3
+#define VERSION_MINOR 4
 #define VERSION_REV 0
 #define VERSION_TEXT "conserver.com version"
 #define VERSION_UINT                                                           \
