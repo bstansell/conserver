@@ -1241,11 +1241,15 @@ int main(int argc, char **argv) {
             }
             break;
         case 'b':
+            if (optConf->secondaryport != (char *)0)
+                free(optConf->secondaryport);
             if ((optConf->secondaryport = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;
         case 'c':
 #if HAVE_OPENSSL
+            if (optConf->sslcredentials != (char *)0)
+                free(optConf->sslcredentials);
             if ((optConf->sslcredentials = StrDup(optarg)) == (char *)0)
                 OutOfMem();
 #endif
@@ -1274,6 +1278,8 @@ int main(int argc, char **argv) {
             fNoinit = 1;
             break;
         case 'L':
+            if (optConf->logfile != (char *)0)
+                free(optConf->logfile);
             if ((optConf->logfile = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;
@@ -1285,6 +1291,8 @@ int main(int argc, char **argv) {
             }
             break;
         case 'M':
+            if (interface != (char *)0)
+                free(interface);
             interface = StrDup(optarg);
             break;
         case 'n':
@@ -1299,10 +1307,14 @@ int main(int argc, char **argv) {
             optConf->reinitcheck = atoi(optarg) * 60;
             break;
         case 'p':
+            if (optConf->primaryport != (char *)0)
+                free(optConf->primaryport);
             if ((optConf->primaryport = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;
         case 'P':
+            if (optConf->passwdfile != (char *)0)
+                free(optConf->passwdfile);
             if ((optConf->passwdfile = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;
@@ -1316,6 +1328,8 @@ int main(int argc, char **argv) {
             fAll = 1;
             break;
         case 'U':
+            if (optConf->unifiedlog != (char *)0)
+                free(optConf->unifiedlog);
             if ((optConf->unifiedlog = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;

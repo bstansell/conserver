@@ -1931,6 +1931,8 @@ int main(int argc, char **argv) {
 
         case 'c':
 #if HAVE_OPENSSL
+            if (optConf->sslcredentials != (char *)0)
+                free(optConf->sslcredentials);
             if ((optConf->sslcredentials = StrDup(optarg)) == (char *)0)
                 OutOfMem();
 #endif
@@ -1955,6 +1957,8 @@ int main(int argc, char **argv) {
             break;
 
         case 'e': /* set escape chars */
+            if (optConf->escape != (char *)0)
+                free(optConf->escape);
             if ((optConf->escape = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;
@@ -1978,11 +1982,15 @@ int main(int argc, char **argv) {
             break;
 
         case 'l':
+            if (optConf->username != (char *)0)
+                free(optConf->username);
             if ((optConf->username = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;
 
         case 'M':
+            if (optConf->master != (char *)0)
+                free(optConf->master);
             if ((optConf->master = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;
@@ -1992,6 +2000,8 @@ int main(int argc, char **argv) {
             break;
 
         case 'p':
+            if (optConf->port != (char *)0)
+                free(optConf->port);
             if ((optConf->port = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;
