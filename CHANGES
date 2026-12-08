@@ -1,7 +1,7 @@
                                 CHANGES
                                 =======
 
-version 8.4.0 (unreleased):
+version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,
         checking the documentation against the code, writing tests, and setting up
         CI.  Changes were reviewed before being merged.  AI tools are expected to
