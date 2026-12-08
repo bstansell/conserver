@@ -121,7 +121,7 @@ int AddrCmp(struct in_addr *addr, char *pattern) {
  * dual-stack listener reports for IPv4 clients), rewrite it in place as a
  * plain IPv4 address, so it compares equal to IPv4 access list entries.
  */
-static void UnmapAddr(struct sockaddr_storage *ss) {
+void UnmapAddr(struct sockaddr_storage *ss) {
     struct sockaddr_in6 *sin6 = (struct sockaddr_in6 *)ss;
     struct sockaddr_in sin;
 

@@ -200,10 +200,12 @@ local host.
 
 The "master" command responds with a colon-separated list of
 "@address" entries.  The first is the address the client connected to
-("@0" in builds that use Unix domain sockets), and it's only there if
-this host manages any consoles.  The other conserver hosts that manage
-consoles in the configuration follow, but only if the "redirect" option
-is on.
+("@0" in builds that use Unix domain sockets, and a plain IPv4 address
+for an IPv4 client of an IPv6 build), and it's only there if this host
+manages any consoles.  The other conserver hosts that manage consoles
+in the configuration follow, but only if the "redirect" option is on.
+In IPv6 builds an address can be an IPv6 address, with colons of its
+own, so each entry runs to the next ":@".
 
 The "newlogs" command reopens all logfiles used by conserver.  It
 responds with "ok -- opening new logfiles".

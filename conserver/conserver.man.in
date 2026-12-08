@@ -321,6 +321,11 @@ option.
 Normally, this allows conserver to bind to a
 particular IP address (like `127.0.0.1') instead of all interfaces.
 The default is to bind to all addresses.
+In IPv6 builds, the default (or
+.BR :: )
+means all IPv6 and IPv4 addresses, and
+.B 0.0.0.0
+means IPv4 only.
 However, if
 .B --with-uds
 was used to enable Unix domain sockets for client/server communication,

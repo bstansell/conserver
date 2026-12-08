@@ -4841,6 +4841,7 @@ void Spawn(GRPENT *pGE, int msfd) {
 #endif
         if (!SetFlags(sfd, O_NONBLOCK, 0))
             return;
+        DualStack(sfd, rp);
 
         error =
             getnameinfo(rp->ai_addr, rp->ai_addrlen, host, sizeof(host), serv,

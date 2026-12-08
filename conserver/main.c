@@ -1474,6 +1474,18 @@ int main(int argc, char **argv) {
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_flags |= AI_PASSIVE;
+    /* With no -M, listen on the IPv6 wildcard address, which takes IPv4
+     * clients too (see DualStack()), if the system has IPv6: getaddrinfo()
+     * may list 0.0.0.0 first (glibc does), and only the first address
+     * that works is used.
+     */
+    if (interface == (char *)0) {
+        int fd;
+        if ((fd = socket(AF_INET6, SOCK_STREAM, 0)) >= 0) {
+            close(fd);
+            hints.ai_family = AF_INET6;
+        }
+    }
 
     /* create list or IPs suitable for primaryport */
     s = getaddrinfo(interface, config->primaryport, &hints, &bindAddr);

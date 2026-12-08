@@ -1525,7 +1525,15 @@ int DoCmds(char *master, char *pports, int cmdi) {
     ports[len] = '\000';
 
     for (/* param */; *ports != '\000'; ports = next) {
-        if ((next = strchr(ports, ':')) == (char *)0)
+        /* Entries are "port", "@host" or "port@host".  A host can be an
+         * IPv6 address, with colons of its own, so it runs to the next
+         * ":@" (only "master" replies list more than one host).
+         */
+        next = strchr(ports, ':');
+        if ((server = strchr(ports, '@')) != (char *)0 &&
+            (next == (char *)0 || server < next))
+            next = strstr(server, ":@");
+        if (next == (char *)0)
             next = "";
         else
             *next++ = '\000';
