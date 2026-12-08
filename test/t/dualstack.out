@@ -1,0 +1,8 @@
+-- -M any
+@127.0.0.1
+ a                          up   <none>
+ b                          up   <none>
+-- -M ::
+@127.0.0.1
+ a                          up   <none>
+ b                          up   <none>

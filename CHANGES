@@ -125,6 +125,16 @@ version 8.4.0 (unreleased):
           console escapes, exec mode and access lists, and dev/docker/run.sh -r runs
           tests that need root (runas, crypt(), access lists by name and IPv6 address,
           user lists, remote masters)
+        - IPv6 builds: with no -M (or with -M ::), listen on IPv4 as well as IPv6;
+          Linux builds listened only on IPv4, and FreeBSD and others only on IPv6.
+          Linux servers can now get IPv6 clients, which IPv4 access list entries
+          don't match: add their IPv6 addresses (or hostnames), or use -M 0.0.0.0
+          to listen on IPv4 only
+        - IPv6 builds: fix console listing everything twice and then failing to
+          connect (e.g. to "127.0.0.1:1") when the server was reached over IPv6 or
+          as ::ffff:a.b.c.d (IPv6 addresses' colons were taken as separators), and
+          "console -M <IPv6 address>" attaching twice; the server now gives IPv4
+          clients of a dual-stack listener their plain IPv4 address
 
 version 8.3.0 (February 2, 2026):
         - Don't use `true` variable (Stanisław Pitucha <stan.pitucha@envato.com>)

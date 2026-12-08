@@ -1525,7 +1525,15 @@ int DoCmds(char *master, char *pports, int cmdi) {
     ports[len] = '\000';
 
     for (/* param */; *ports != '\000'; ports = next) {
-        if ((next = strchr(ports, ':')) == (char *)0)
+        /* Entries are "port", "@host" or "port@host".  A host can be an
+         * IPv6 address, with colons of its own, so it runs to the next
+         * ":@" (only "master" replies list more than one host).
+         */
+        next = strchr(ports, ':');
+        if ((server = strchr(ports, '@')) != (char *)0 &&
+            (next == (char *)0 || server < next))
+            next = strstr(server, ":@");
+        if (next == (char *)0)
             next = "";
         else
             *next++ = '\000';
@@ -1923,6 +1931,8 @@ int main(int argc, char **argv) {
 
         case 'c':
 #if HAVE_OPENSSL
+            if (optConf->sslcredentials != (char *)0)
+                free(optConf->sslcredentials);
             if ((optConf->sslcredentials = StrDup(optarg)) == (char *)0)
                 OutOfMem();
 #endif
@@ -1947,6 +1957,8 @@ int main(int argc, char **argv) {
             break;
 
         case 'e': /* set escape chars */
+            if (optConf->escape != (char *)0)
+                free(optConf->escape);
             if ((optConf->escape = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;
@@ -1970,11 +1982,15 @@ int main(int argc, char **argv) {
             break;
 
         case 'l':
+            if (optConf->username != (char *)0)
+                free(optConf->username);
             if ((optConf->username = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;
 
         case 'M':
+            if (optConf->master != (char *)0)
+                free(optConf->master);
             if ((optConf->master = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;
@@ -1984,6 +2000,8 @@ int main(int argc, char **argv) {
             break;
 
         case 'p':
+            if (optConf->port != (char *)0)
+                free(optConf->port);
             if ((optConf->port = StrDup(optarg)) == (char *)0)
                 OutOfMem();
             break;

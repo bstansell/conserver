@@ -518,6 +518,10 @@ void DoNormalRead(CONSCLIENT *pCLServing) {
 #if USE_IPV6
                         int error;
                         char addr[NI_MAXHOST];
+                        /* an IPv4 client of a dual-stack listener */
+                        UnmapAddr(&lcl);
+                        if (lcl.ss_family == AF_INET)
+                            so = sizeof(struct sockaddr_in);
                         error =
                             getnameinfo((struct sockaddr *)&lcl, so, addr,
                                         sizeof(addr), NULL, 0, NI_NUMERICHOST);
@@ -718,6 +722,7 @@ void Master(void) {
 #endif
         if (!SetFlags(msfd, O_NONBLOCK, 0))
             goto fail;
+        DualStack(msfd, rp);
 
         if (bind(msfd, rp->ai_addr, rp->ai_addrlen) == 0)
             break;

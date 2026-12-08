@@ -131,15 +131,17 @@ wait_for() {
 # start_server <cf> [conserver args...]: start a server on $PORT with an
 # empty password file, logging to server.log, and wait until the master
 # answers.  -E lets wire, which can't do SSL, talk to an OpenSSL build.
-# Optional settings: $server_addr, the address to listen on
-# (default 127.0.0.1); $server_passwd, the password file (default passwd,
-# created empty); $server_prefix, a command to run conserver under (e.g.
-# setpriv).
+# Optional settings: $server_addr, the address to listen on (default
+# 127.0.0.1; "any" leaves out -M); $server_passwd, the password file
+# (default passwd, created empty); $server_prefix, a command to run
+# conserver under (e.g. setpriv).
 start_server() {
     _cf=$1
     shift
     [ -n "$server_passwd" ] || [ -f passwd ] || : >passwd
-    $server_prefix "$CONSERVER" -M "${server_addr:-127.0.0.1}" -p "$PORT" \
+    _m="-M ${server_addr:-127.0.0.1}"
+    [ "$server_addr" = any ] && _m=
+    $server_prefix "$CONSERVER" $_m -p "$PORT" \
 	-C "$_cf" -P "${server_passwd:-passwd}" -E -v "$@" >>server.log 2>&1 &
     server_pid=$!
     _i=0

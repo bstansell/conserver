@@ -2162,6 +2162,28 @@ int SSLVerifyCallback(int ok, X509_STORE_CTX *store) {
 }
 #endif
 
+#if USE_IPV6
+/* Let a socket about to be bound to the IPv6 wildcard address (::) take
+ * IPv4 connections too, as IPv4-mapped addresses.  Linux does this by
+ * default, but FreeBSD and others default to IPv6 only.  Other addresses
+ * are left alone.
+ */
+void DualStack(int fd, struct addrinfo *ai) {
+#if defined(IPV6_V6ONLY)
+    int off = 0;
+
+    if (ai->ai_family != AF_INET6 ||
+        !IN6_IS_ADDR_UNSPECIFIED(
+            &((struct sockaddr_in6 *)ai->ai_addr)->sin6_addr))
+        return;
+    if (setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, (char *)&off, sizeof(off)) <
+        0)
+        Error("setsockopt(%u,IPV6_V6ONLY): %s: IPv4 clients can't connect", fd,
+              strerror(errno));
+#endif
+}
+#endif
+
 int SetFlags(int fd, int s, int c) {
     int flags;
 

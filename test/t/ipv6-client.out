@@ -1,0 +1,7 @@
+@::1
+-- console -u
+ a                          up   <none>
+ b                          up   <none>
+-- attach
+[Enter `^Ec?' for help]
+[disconnect]

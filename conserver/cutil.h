@@ -197,6 +197,9 @@ extern int FileCanRead(CONSFILE *, fd_set *, fd_set *);
 extern int FileCanWrite(CONSFILE *, fd_set *, fd_set *);
 extern int FileBufEmpty(CONSFILE *);
 extern int SetFlags(int, int, int);
+#if USE_IPV6
+extern void DualStack(int, struct addrinfo *);
+#endif
 extern char *StrDup(const char *);
 extern int ParseIACBuf(CONSFILE *, void *, int *);
 extern void *MemMove(void *, void *, size_t);

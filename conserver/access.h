@@ -44,3 +44,6 @@ typedef struct access {
 
 extern char AccType(INADDR_STYPE *, char **);
 extern void DestroyAccessList(ACCESS *);
+#if USE_IPV6
+extern void UnmapAddr(struct sockaddr_storage *);
+#endif
