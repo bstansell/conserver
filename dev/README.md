@@ -59,6 +59,11 @@ files included) in a container and runs `make test`, once per variant:
   touching addresses or access lists, `pam-openssl` or `gssapi` for
   authentication, and an ASan build for anything with memory or string
   handling.
+- When a sanitizer reports a problem (a leak, an overflow, undefined
+  behavior), fix it in the code, even when it's outside what you
+  changed or seems harmless.  Don't change a test, a config or the
+  build so the report goes away: that hides the bug instead of fixing
+  it.  The same goes for any bug a test turns up.
 - `-r` also runs the tests that need root (`test/t/root-*.sh`: runas,
   crypt() on locked accounts, access lists with names and IPv6 client
   addresses, user lists with system groups, remote masters' peer list)

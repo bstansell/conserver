@@ -12,6 +12,9 @@ Instructions for AI coding agents.  The full guide, for humans too, is
   runs the tests that need root, for runas, passwords, access and user
   lists, and remote masters).  CI also builds on FreeBSD after merges,
   so keep code and scripts portable to BSD tools.
+- Fix what a sanitizer (ASan, UBSan) or a test reports in the code,
+  even outside your change; never work around it by changing the test,
+  config or build so the report goes away.
 - Format C code with clang-format 21 or later (`git clang-format`) before
   committing.  Don't format `contrib/`.
 - IPv6 and non-IPv6 builds often have separate code paths
