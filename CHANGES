@@ -2,6 +2,20 @@
                                 =======
 
 version 8.4.1 (unreleased):
+        - SECURITY: text typed in a logfile note (^Ecn) was used as a printf-style format, so
+          any user who could attach to a console, even read-only, could crash the process
+          managing its group with a note like "%s%s%s", or copy parts of its memory to the
+          log with "%x"
+        - SECURITY: --with-openssl servers without sslcredentials (and, before OpenSSL
+          1.1.0, with them too) used a 1024-bit Diffie-Hellman key exchange, with a prime
+          every installation shares, so recorded connections could be decrypted by someone
+          able to break it.  It's now 3072 bits with the usual ciphers.  Only the server
+          needs the update.
+        - ^Ec!? with a task running now shows that task's process ID, not that of the
+          process managing the console's group
+        - Don't ignore what a client sent right after ^Ec!? when a task is running
+        - IPv6 builds: with "loghostnames no", don't look up the client's hostname on each
+          connection, which made every client wait when DNS was slow to answer
         - New --without-stripping configure option: install the binaries with their
           symbols, for distributions that split those into separate packages
           (suggested by jo-so)
@@ -16,20 +30,6 @@ version 8.4.1 (unreleased):
           listening on it
         - Fix messages that printed values of the wrong size or type (process IDs, logfile
           sizes, console idle timeouts), and report a failure to truncate a rolled logfile
-        - IPv6 builds: with "loghostnames no", don't look up the client's hostname on each
-          connection, which made every client wait when DNS was slow to answer
-        - SECURITY: text typed in a logfile note (^Ecn) was used as a printf-style format, so
-          any user who could attach to a console, even read-only, could crash the process
-          managing its group with a note like "%s%s%s", or copy parts of its memory to the
-          log with "%x"
-        - SECURITY: --with-openssl servers without sslcredentials (and, before OpenSSL
-          1.1.0, with them too) used a 1024-bit Diffie-Hellman key exchange, with a prime
-          every installation shares, so recorded connections could be decrypted by someone
-          able to break it.  It's now 3072 bits with the usual ciphers.  Only the server
-          needs the update.
-        - ^Ec!? with a task running now shows that task's process ID, not that of the
-          process managing the console's group
-        - Don't ignore what a client sent right after ^Ec!? when a task is running
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,
