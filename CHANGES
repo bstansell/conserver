@@ -1,6 +1,10 @@
                                 CHANGES
                                 =======
 
+version 8.4.1 (unreleased):
+        - New "make install-tests": install the test suite, to run against the installed
+          binaries, such as on the target of a cross-compiled build (suggested by jo-so)
+
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,
         checking the documentation against the code, writing tests, and setting up

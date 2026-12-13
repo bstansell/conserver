@@ -217,6 +217,11 @@ Detailed Instructions
 
     - Once things build, you can run 'make install'.
 
+    - To test installed binaries, for example on the target system of a
+      cross-compiled build, run 'make install-tests' too, then
+      LIBEXECDIR/conserver/tests/runtests on that system.  It needs
+      no compiler there.  (DESTDIR works for both, as usual.)
+
     - If you'd like to build the autologin application, you'll need to
       run 'make autologin'.  If you'd like it installed, use 'make
       autologin.install'.
