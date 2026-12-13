@@ -3464,12 +3464,12 @@ void DoClientRead(GRPENT *pGE, CONSCLIENT *pCLServing) {
                             FilePrint(
                                 pCLServing->fd, FLAGFALSE,
                                 "running - pid %lu - use `%s%s!.' to terminate]\r\n",
-                                (unsigned long)pGE->pid,
+                                (unsigned long)pCEServing->taskpid,
                                 FmtCtl(pCLServing->ic[0], acA1),
                                 FmtCtl(pCLServing->ic[1], acA2));
                             DestroyString(acA1);
                             DestroyString(acA2);
-                            return;
+                            continue;
                         } else {
                             FileWrite(pCLServing->fd, FLAGFALSE, "list]\r\n",
                                       -1);
