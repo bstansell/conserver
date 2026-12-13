@@ -1,6 +1,10 @@
                                 CHANGES
                                 =======
 
+version 8.4.1 (unreleased):
+        - ^Ec!? with a task running now shows that task's process ID, not that of the
+          process managing the console's group
+
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,
         checking the documentation against the code, writing tests, and setting up
