@@ -339,7 +339,7 @@ static void Version(void) {
     if (acA2 == (STRING *)0)
         acA2 = AllocString();
 
-    Msg(MyVersion());
+    Msg("%s", MyVersion());
 #if USE_UNIX_DOMAIN_SOCKETS
     Msg("default socket directory `%s'", UDSDIR);
 #else
@@ -764,19 +764,21 @@ static void ReapVirt(void) {
         }
 
         if (WIFEXITED(UWbuf))
-            Verbose("child process %lu: exit(%d)", pid, WEXITSTATUS(UWbuf));
+            Verbose("child process %lu: exit(%d)", (unsigned long)pid,
+                    WEXITSTATUS(UWbuf));
         if (WIFSIGNALED(UWbuf))
-            Verbose("child process %lu: signal(%d)", pid, WTERMSIG(UWbuf));
+            Verbose("child process %lu: signal(%d)", (unsigned long)pid,
+                    WTERMSIG(UWbuf));
         if (pid == execCmdPid) {
             if (WIFEXITED(UWbuf))
                 FilePrint(cfstdout, FLAGFALSE,
                           "[local command terminated - pid %lu: exit(%d)]\r\n",
-                          pid, WEXITSTATUS(UWbuf));
+                          (unsigned long)pid, WEXITSTATUS(UWbuf));
             if (WIFSIGNALED(UWbuf))
                 FilePrint(
                     cfstdout, FLAGFALSE,
-                    "[local command terminated - pid %lu: signal(%d)]\r\n", pid,
-                    WTERMSIG(UWbuf));
+                    "[local command terminated - pid %lu: signal(%d)]\r\n",
+                    (unsigned long)pid, WTERMSIG(UWbuf));
         }
     }
 }
@@ -840,7 +842,7 @@ void ExecCmd(void) {
             return;
         }
         FilePrint(cfstdout, FLAGFALSE, "[local command running - pid %lu]\r\n",
-                  execCmdPid);
+                  (unsigned long)execCmdPid);
         FD_SET(pin[0], &rinit);
         if (maxfd < pin[0] + 1)
             maxfd = pin[0] + 1;
@@ -1285,17 +1287,17 @@ void Interact(CONSFILE *pcf, char *pcMach) {
                     if (acMesg[i] == '\n' || acMesg[i] == '\r')
                         FilePrint(cfstdout, FLAGFALSE,
                                   "[local command running - pid %lu]\r\n",
-                                  execCmdPid);
+                                  (unsigned long)execCmdPid);
                     else if (acMesg[i] == 0x03) { /* ctrl-c */
                         kill(execCmdPid, SIGHUP);
                         FilePrint(cfstdout, FLAGFALSE,
                                   "[local command sent SIGHUP - pid %lu]\r\n",
-                                  execCmdPid);
+                                  (unsigned long)execCmdPid);
                     } else if (acMesg[i] == 0x1c) { /* ctrl-\ */
                         kill(execCmdPid, SIGKILL);
                         FilePrint(cfstdout, FLAGFALSE,
                                   "[local command sent SIGKILL - pid %lu]\r\n",
-                                  execCmdPid);
+                                  (unsigned long)execCmdPid);
                     } else if (acMesg[i] == 'o' || acMesg[i] == 'O') {
                         showExecData = !showExecData;
                         FilePrint(cfstdout, FLAGFALSE,
@@ -1609,9 +1611,10 @@ int DoCmds(char *master, char *pports, int cmdi) {
                 Error("Maximum support GSSAPI token size is %lu, "
                       "GSSAPI context creation reported %lu. "
                       "Server will reject authentication.",
-                      MAX_GSSAPI_TOKSIZE, toksize);
+                      (unsigned long)MAX_GSSAPI_TOKSIZE,
+                      (unsigned long)toksize);
             }
-            FilePrint(pcf, FLAGFALSE, "gssapi %d\r\n", toksize);
+            FilePrint(pcf, FLAGFALSE, "gssapi %lu\r\n", (unsigned long)toksize);
             t = ReadReply(pcf, FLAGFALSE);
             if (strcmp(t, "ok\r\n") == 0) {
                 if (AttemptGSSAPI(pcf, toksize)) {
@@ -2034,7 +2037,7 @@ int main(int argc, char **argv) {
         case 't':
             BuildString((char *)0, textMsg);
             if (optarg == (char *)0 || *optarg == '\000') {
-                Error("no destination specified for -t", optarg);
+                Error("no destination specified for -t");
                 Bye(EX_UNAVAILABLE);
             } else if (strchr(optarg, ' ') != (char *)0) {
                 Error("-t option cannot contain a space: `%s'", optarg);
@@ -2110,7 +2113,7 @@ int main(int argc, char **argv) {
                             "    %16s   %s\n", zap[isZap].opt, zap[isZap].desc);
                         BuildString(str, help);
                     }
-                    Error(help->string);
+                    Error("%s", help->string);
                 } else
                     Error("invalid -z command: `%s' (try `help')", optarg);
                 Bye(EX_UNAVAILABLE);

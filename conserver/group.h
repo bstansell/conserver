@@ -64,23 +64,23 @@ extern time_t timers[];
 
 extern void Spawn(GRPENT *, int);
 extern int CheckPass(char *, char *, FLAG);
-extern void TagLogfile(const CONSENT *, char *, ...);
-extern void TagLogfileAct(const CONSENT *, char *, ...);
+extern void TagLogfile(const CONSENT *, const char *, ...) PRINTF_LIKE(2, 3);
+extern void TagLogfileAct(const CONSENT *, const char *, ...) PRINTF_LIKE(2, 3);
 extern void DestroyGroup(GRPENT *);
 extern void DestroyConsent(GRPENT *, CONSENT *);
-extern void SendClientsMsg(CONSENT *, char *);
+extern void SendClientsMsg(CONSENT *, const char *);
 extern void ResetMark(void);
 extern void DestroyConsentUsers(CONSENTUSERS **);
-extern CONSENTUSERS *ConsentFindUser(CONSENTUSERS *, char *);
+extern CONSENTUSERS *ConsentFindUser(CONSENTUSERS *, const char *);
 extern int ConsentUserOk(CONSENTUSERS *, char *);
-extern void DisconnectClient(GRPENT *, CONSCLIENT *, char *, FLAG);
+extern void DisconnectClient(GRPENT *, CONSCLIENT *, const char *, FLAG);
 extern void AbortAnyClientExec(CONSCLIENT *);
 extern int ClientAccess(CONSENT *, char *);
 extern void DestroyClient(CONSCLIENT *);
-extern int CheckPasswd(CONSCLIENT *, char *, FLAG);
+extern int CheckPasswd(CONSCLIENT *, const char *, FLAG);
 extern void DeUtmp(GRPENT *, int);
 extern void ClientWantsWrite(CONSCLIENT *);
-extern void SendIWaitClientsMsg(CONSENT *, char *);
+extern void SendIWaitClientsMsg(CONSENT *, const char *);
 #if HAVE_OPENSSL
 extern int AttemptSSL(CONSCLIENT *);
 #endif

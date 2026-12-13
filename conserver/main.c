@@ -264,8 +264,8 @@ void ReopenLogfile(void) {
     close(2);
     dup(1);
     if (isMaster && tag) {
-        Msg(MyVersion());
-        Msg(startedMsg->string);
+        Msg("%s", MyVersion());
+        Msg("%s", startedMsg->string);
     }
     tag = 0;
 }
@@ -441,7 +441,7 @@ static void Version(void) {
 
     isMultiProc = 0;
 
-    Msg(MyVersion());
+    Msg("%s", MyVersion());
     Msg("default access type `%c'", defConfig.defaultaccess);
     Msg("default escape sequence `%s%s'", FmtCtl(DEFATTN, acA1),
         FmtCtl(DEFESC, acA2));
@@ -825,8 +825,8 @@ void DumpDataStructures(void) {
                        pCE->inituid, pCE->initgid));
             CONDDEBUG((
                 1,
-                "DumpDataStructures():  motd=%s, idletimeout=%d, idlestring=%s, replstring=%s",
-                EMPTYSTR(pCE->motd), pCE->idletimeout,
+                "DumpDataStructures():  motd=%s, idletimeout=%ld, idlestring=%s, replstring=%s",
+                EMPTYSTR(pCE->motd), (long)pCE->idletimeout,
                 EMPTYSTR(pCE->idlestring), EMPTYSTR(pCE->replstring)));
             CONDDEBUG((
                 1,
@@ -1189,7 +1189,7 @@ int main(int argc, char **argv) {
         Bye(EX_OK);
     }
 
-    Msg(MyVersion());
+    Msg("%s", MyVersion());
 
 #if HAVE_GETLOGIN
     origuser = getlogin();

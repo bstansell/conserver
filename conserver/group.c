@@ -84,7 +84,7 @@ time_t timers[T_MAX];
 static unsigned long dmallocMarkClientConnection = 0;
 #endif
 
-void SendIWaitClientsMsg(CONSENT *pCE, char *message) {
+void SendIWaitClientsMsg(CONSENT *pCE, const char *message) {
     CONSCLIENT *pCL;
 
     if ((CONSENT *)0 == pCE) {
@@ -99,7 +99,7 @@ void SendIWaitClientsMsg(CONSENT *pCE, char *message) {
     }
 }
 
-void SendClientsMsg(CONSENT *pCE, char *message) {
+void SendClientsMsg(CONSENT *pCE, const char *message) {
     CONSCLIENT *pCL;
 
     if ((CONSENT *)0 == pCE) {
@@ -212,7 +212,8 @@ void ClientWantsWrite(CONSCLIENT *pCL) {
     pCE->pCLon = pCL;
 }
 
-void DisconnectClient(GRPENT *pGE, CONSCLIENT *pCL, char *message, FLAG force) {
+void DisconnectClient(GRPENT *pGE, CONSCLIENT *pCL, const char *message,
+                      FLAG force) {
     CONSENT *pCEServing;
 
     if (pGE == (GRPENT *)0 || pCL == (CONSCLIENT *)0) {
@@ -327,7 +328,7 @@ int DisconnectCertainClients(GRPENT *pGE, char *admin, char *who) {
     return count;
 }
 
-void DisconnectAllClients(GRPENT *pGE, char *message) {
+void DisconnectAllClients(GRPENT *pGE, const char *message) {
     CONSCLIENT *pCL;
 
     if ((GRPENT *)0 == pGE) {
@@ -367,7 +368,7 @@ void DestroyConsentUsers(CONSENTUSERS **cu) {
     }
 }
 
-CONSENTUSERS *ConsentFindUser(CONSENTUSERS *pCU, char *id) {
+CONSENTUSERS *ConsentFindUser(CONSENTUSERS *pCU, const char *id) {
     short close = 0;
     struct group *g = (struct group *)0;
     struct passwd *pwd = (struct passwd *)0;
@@ -971,7 +972,7 @@ static void ReUp(GRPENT *pGE, short automatic) {
         timers[T_AUTOUP] = tyme + 60;
 }
 
-void TagLogfile(const CONSENT *pCE, char *fmt, ...) {
+void TagLogfile(const CONSENT *pCE, const char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
 
@@ -984,7 +985,7 @@ void TagLogfile(const CONSENT *pCE, char *fmt, ...) {
     va_end(ap);
 }
 
-void TagLogfileAct(const CONSENT *pCE, char *fmt, ...) {
+void TagLogfileAct(const CONSENT *pCE, const char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
 
@@ -1028,11 +1029,11 @@ static void RollLogs(GRPENT *pGE) {
             continue;
         if (pCE->logfilemax > 1024) {
             if (pCE->logfilemax > 0x100000)
-                Msg("[%s] logfile exceeds %dMB: rolling", pCE->server,
-                    pCE->logfilemax / 0x100000);
+                Msg("[%s] logfile exceeds %ldMB: rolling", pCE->server,
+                    (long)(pCE->logfilemax / 0x100000));
             else
-                Msg("[%s] logfile exceeds %dKB: rolling", pCE->server,
-                    pCE->logfilemax / 1024);
+                Msg("[%s] logfile exceeds %ldKB: rolling", pCE->server,
+                    (long)(pCE->logfilemax / 1024));
         }
 
         if (pCE->logfilemax < 4000)
@@ -1169,7 +1170,7 @@ void WriteLog(CONSENT *pCE, char *s, int len) {
         }
         if (s[j] == '\n') {
             CONDDEBUG((1,
-                       "WriteLog(): [%s] found newline (nextMark=%d, mark=%d)",
+                       "WriteLog(): [%s] found newline (nextMark=%ld, mark=%d)",
                        pCE->server, pCE->nextMark, pCE->mark));
             pCE->nextMark++;
         }
@@ -1263,10 +1264,10 @@ static void ReapVirt(GRPENT *pGE) {
             if (pid == pCE->initpid) {
                 if (WIFEXITED(UWbuf))
                     Msg("[%s] initcmd terminated: pid %lu: exit(%d)",
-                        pCE->server, pid, WEXITSTATUS(UWbuf));
+                        pCE->server, (unsigned long)pid, WEXITSTATUS(UWbuf));
                 if (WIFSIGNALED(UWbuf))
                     Msg("[%s] initcmd terminated: pid %lu: signal(%d)",
-                        pCE->server, pid, WTERMSIG(UWbuf));
+                        pCE->server, (unsigned long)pid, WTERMSIG(UWbuf));
                 TagLogfileAct(pCE, "initcmd terminated");
                 pCE->initpid = 0;
                 StopInit(pCE);
@@ -1276,10 +1277,10 @@ static void ReapVirt(GRPENT *pGE) {
                 CONSCLIENT *pCL;
                 if (WIFEXITED(UWbuf)) {
                     Msg("[%s] task terminated: pid %lu: exit(%d)", pCE->server,
-                        pid, WEXITSTATUS(UWbuf));
+                        (unsigned long)pid, WEXITSTATUS(UWbuf));
                     if (pCE->tasklog == FLAGTRUE)
                         TagLogfile(pCE, "task terminated: pid %lu: exit(%d)",
-                                   pid, WEXITSTATUS(UWbuf));
+                                   (unsigned long)pid, WEXITSTATUS(UWbuf));
                     /* tell all how it ended */
                     for (pCL = pCE->pCLon; (CONSCLIENT *)0 != pCL;
                          pCL = pCL->pCLnext) {
@@ -1292,10 +1293,10 @@ static void ReapVirt(GRPENT *pGE) {
                 }
                 if (WIFSIGNALED(UWbuf)) {
                     Msg("[%s] task terminated: pid %lu: signal(%d)",
-                        pCE->server, pid, WTERMSIG(UWbuf));
+                        pCE->server, (unsigned long)pid, WTERMSIG(UWbuf));
                     if (pCE->tasklog == FLAGTRUE)
                         TagLogfile(pCE, "task terminated: pid %lu: signal(%d)",
-                                   pid, WTERMSIG(UWbuf));
+                                   (unsigned long)pid, WTERMSIG(UWbuf));
                     /* tell all how it ended */
                     for (pCL = pCE->pCLon; (CONSCLIENT *)0 != pCL;
                          pCL = pCL->pCLnext) {
@@ -1346,7 +1347,7 @@ static int CryptMatch(char *pw, char *hash) {
     return encrypted != (char *)0 && strcmp(hash, encrypted) == 0;
 }
 
-int CheckPasswd(CONSCLIENT *pCL, char *pw_string, FLAG empty_check) {
+int CheckPasswd(CONSCLIENT *pCL, const char *pw_string, FLAG empty_check) {
     FILE *fp;
     int iLine = 0;
     char *this_pw, *user;
@@ -1829,7 +1830,7 @@ void InvokeTask(CONSCLIENT *pCLServing, CONSENT *pCEServing, char id) {
 
         if (pCEServing->tasklog == FLAGTRUE) {
             TagLogfile(pCEServing, "task started: pid %lu -- `%s'",
-                       pCEServing->taskpid, cmd);
+                       (unsigned long)pCEServing->taskpid, cmd);
         }
     } else {
         FileWrite(pCLServing->fd, FLAGFALSE, "failure]\r\n", -1);
@@ -1914,7 +1915,7 @@ int AttemptGSSAPI(CONSCLIENT *pCL) {
     default:
         gss_display_status(&dmin, stmaj, GSS_C_GSS_CODE, GSS_C_NULL_OID, &mctx,
                            &dbuf);
-        Error("GSSAPI didn't work, %*s", dbuf.length, dbuf.value);
+        Error("GSSAPI didn't work, %.*s", (int)dbuf.length, (char *)dbuf.value);
         ret = -1;
     }
 
@@ -2355,10 +2356,10 @@ void CommandInfo(GRPENT *pGE, CONSCLIENT *pCLServing, CONSENT *pCEServing,
             s = BuildTmpString(",unloved");
         if (pCE->login == FLAGTRUE)
             s = BuildTmpString(",login");
-        FilePrint(pCLServing->fd, FLAGFALSE, ":%s:%s:%d:%s\r\n",
+        FilePrint(pCLServing->fd, FLAGFALSE, ":%s:%s:%ld:%s\r\n",
                   (s == (char *)0 ? "" : s + 1),
                   (pCE->initcmd == (char *)0 ? "" : pCE->initcmd),
-                  pCE->idletimeout,
+                  (long)pCE->idletimeout,
                   (pCE->idlestring == (char *)0 ? "" : pCE->idlestring));
         BuildTmpString((char *)0);
         if (args != (char *)0)
@@ -4428,7 +4429,8 @@ static void Kiddie(GRPENT *pGE, int sfd) {
         if (tvp == (struct timeval *)0) {
             CONDDEBUG((1, "Kiddie(): no select timeout"));
         } else {
-            CONDDEBUG((1, "Kiddie(): select timeout of %d seconds", tv.tv_sec));
+            CONDDEBUG((1, "Kiddie(): select timeout of %ld seconds",
+                       (long)tv.tv_sec));
         }
 
         rmask = rinit;

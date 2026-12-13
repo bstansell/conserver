@@ -358,7 +358,7 @@ common_exit:
 
 typedef struct HLnode {
     int iwhen;
-    char *actext;
+    const char *actext;
 } HELP;
 
 static HELP aHLTable[] = {
@@ -379,9 +379,9 @@ static HELP aHLTable[] = {
     {WHEN_ALWAYS, "m       display message of the day"},
     {WHEN_ALWAYS, "n       write a note to the logfile"},
     {WHEN_ATTACH, "o       (re)open the tty and log file"},
-    {WHEN_ALWAYS, "p       playback the last %hu lines"},
+    {WHEN_ALWAYS, "p"}, /* HelpUser() adds the text */
     {WHEN_ALWAYS, "P       set number of playback lines"},
-    {WHEN_ALWAYS, "r       replay the last %hu lines"},
+    {WHEN_ALWAYS, "r"}, /* HelpUser() adds the text */
     {WHEN_ALWAYS, "R       set number of replay lines"},
     {WHEN_ATTACH, "s       spy mode (read only)"},
     {WHEN_ALWAYS, "u       show host status"},
@@ -418,7 +418,7 @@ void HelpUser(CONSCLIENT *pCL) {
 
     BuildString((char *)0, acLine);
     for (i = 0; i < sizeof(aHLTable) / sizeof(HELP); ++i) {
-        char *text;
+        const char *text;
 
         if (aHLTable[i].iwhen & IS_LIMITED &&
             ConsentUserOk(pLUList, pCL->username->string) == 1)
@@ -430,10 +430,12 @@ void HelpUser(CONSCLIENT *pCL) {
         text = aHLTable[i].actext;
         if (text[0] == 'p') {
             BuildTmpString((char *)0);
-            text = BuildTmpStringPrint(text, pCL->playback);
+            text = BuildTmpStringPrint("p       playback the last %hu lines",
+                                       pCL->playback);
         } else if (text[0] == 'r') {
             BuildTmpString((char *)0);
-            text = BuildTmpStringPrint(text, pCL->replay);
+            text = BuildTmpStringPrint("r       replay the last %hu lines",
+                                       pCL->replay);
         }
 
         if (acLine->used != 0) { /* second part of line */

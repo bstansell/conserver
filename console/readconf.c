@@ -576,7 +576,7 @@ SECTION sections[] = {
      keyTerminal},
     {(char *)0, (void *)0, (void *)0, (void *)0, (void *)0}};
 
-void ReadConf(char *filename, FLAG verbose) {
+void ReadConf(const char *filename, FLAG verbose) {
     FILE *fp;
 
     if ((FILE *)0 == (fp = fopen(filename, "r"))) {

@@ -1192,7 +1192,8 @@ void ConsInit(CONSENT *pCE) {
     case UNKNOWNTYPE: /* shut up gcc */
         break;
     case EXEC:
-        Verbose("[%s] pid %lu on %s", pCE->server, pCE->ipid, pCE->execSlave);
+        Verbose("[%s] pid %lu on %s", pCE->server, (unsigned long)pCE->ipid,
+                pCE->execSlave);
         break;
     case HOST:
         Verbose("[%s] port %hu on %s", pCE->server, pCE->netport, pCE->host);

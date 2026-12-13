@@ -529,7 +529,7 @@ void DestroyParserDefaultOrConsole(CONSENT *c, CONSENT **ph, CONSENT ***pt) {
     free(c);
 }
 
-CONSENT *FindParserDefaultOrConsole(CONSENT *c, char *id) {
+CONSENT *FindParserDefaultOrConsole(CONSENT *c, const char *id) {
     for (; c != (CONSENT *)0; c = c->pCEnext) {
         if (strcmp(id, c->server) == 0)
             return c;
@@ -2322,7 +2322,7 @@ void ConsoleBegin(char *id) {
 }
 
 /* returns 1 if there's an error, otherwise 0 */
-int CheckSubst(char *label, char *subst) {
+int CheckSubst(const char *label, char *subst) {
     int invalid = 0;
 
     ZeroSubstTokenCount();

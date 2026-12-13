@@ -110,9 +110,9 @@ int AddrCmp(struct in_addr *addr, char *pattern) {
         netmask = 0xffffffff; /* compare entire addresses */
     hostaddr = addr->s_addr;
 
-    CONDDEBUG((1, "AddrCmp(): host=%lx(%lx/%lx) acl=%lx(%lx/%lx)",
-               hostaddr & netmask, hostaddr, netmask, pattern_addr & netmask,
-               pattern_addr, netmask));
+    CONDDEBUG((1, "AddrCmp(): host=%x(%x/%x) acl=%x(%x/%x)", hostaddr & netmask,
+               hostaddr, netmask, pattern_addr & netmask, pattern_addr,
+               netmask));
     return (hostaddr & netmask) != (pattern_addr & netmask);
 }
 

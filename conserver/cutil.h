@@ -97,12 +97,12 @@ typedef struct consFile {
 } CONSFILE;
 
 typedef struct item {
-    char *id;
+    const char *id;
     void (*reg)(char *);
 } ITEM;
 
 typedef struct section {
-    char *id;
+    const char *id;
     void (*begin)(char *);
     void (*end)(void);
     void (*abort)(void);
@@ -125,8 +125,17 @@ typedef struct subst {
     int (*value)(char, char **, int *);
 } SUBST;
 
+/* have the compiler check calls against their format string: arguments m
+ * (the format) and n (the first value, 0 for a va_list), from 1
+ */
+#if defined(__GNUC__)
+#define PRINTF_LIKE(m, n) __attribute__((format(printf, m, n)))
+#else
+#define PRINTF_LIKE(m, n)
+#endif
+
 extern int isMultiProc, fNoLogPrefix, fDebug, fVerbose, fErrorPrinted;
-extern char *progname;
+extern const char *progname;
 extern pid_t thepid;
 #define MAXHOSTNAME 1024
 extern char myHostname[];
@@ -137,20 +146,20 @@ extern fd_set rinit;
 extern fd_set winit;
 extern int maxfd;
 extern int debugLineNo;
-extern char *debugFileName;
+extern const char *debugFileName;
 extern int line;           /* used by ParseFile */
 extern char *file;         /* used by ParseFile */
 extern SECTION sections[]; /* used by ParseFile */
 extern int isMaster;
 
 extern const char *StrTime(time_t *);
-extern void Debug(int, char *, ...);
-extern void Error(char *, ...);
-extern void Msg(char *, ...);
-extern void Verbose(char *, ...);
+extern void Debug(int, const char *, ...) PRINTF_LIKE(2, 3);
+extern void Error(const char *, ...) PRINTF_LIKE(1, 2);
+extern void Msg(const char *, ...) PRINTF_LIKE(1, 2);
+extern void Verbose(const char *, ...) PRINTF_LIKE(1, 2);
 extern void SimpleSignal(int, void (*)(int));
 extern void RunAs(char *, uid_t, gid_t);
-extern int GetMaxFiles();
+extern int GetMaxFiles(void);
 extern char *FmtCtl(int, STRING *);
 extern void FmtCtlStr(char *, int, STRING *);
 extern CONSFILE *FileOpenFD(int, enum consFileType);
@@ -158,22 +167,23 @@ extern CONSFILE *FileOpenPipe(int, int);
 extern CONSFILE *FileOpen(const char *, int, int);
 extern int FileClose(CONSFILE **);
 extern int FileRead(CONSFILE *, void *, int);
-extern int FileWrite(CONSFILE *, FLAG, char *, int);
-extern void FileVWrite(CONSFILE *, FLAG, char *, va_list);
-extern void FilePrint(CONSFILE *, FLAG, char *, ...);
+extern int FileWrite(CONSFILE *, FLAG, const char *, int);
+extern void FileVWrite(CONSFILE *, FLAG, const char *, va_list)
+    PRINTF_LIKE(3, 0);
+extern void FilePrint(CONSFILE *, FLAG, const char *, ...) PRINTF_LIKE(3, 4);
 extern int FileStat(CONSFILE *, struct stat *);
 extern int FileSeek(CONSFILE *, off_t, int);
 extern int FileSend(CONSFILE *, const void *, size_t, int);
 extern int FileFDNum(CONSFILE *);
 extern int FileFDOutNum(CONSFILE *);
 extern int FileUnopen(CONSFILE *);
-extern void OutOfMem();
+extern void OutOfMem(void);
 extern char *BuildTmpString(const char *);
 extern char *BuildTmpStringChar(const char);
-extern char *BuildTmpStringPrint(char *, ...);
+extern char *BuildTmpStringPrint(const char *, ...) PRINTF_LIKE(1, 2);
 extern char *BuildString(const char *, STRING *);
 extern char *BuildStringChar(const char, STRING *);
-extern char *BuildStringPrint(STRING *, char *, ...);
+extern char *BuildStringPrint(STRING *, const char *, ...) PRINTF_LIKE(2, 3);
 extern char *BuildStringN(const char *, int, STRING *);
 extern char *ShiftString(STRING *, int);
 extern void InitString(STRING *);
@@ -208,8 +218,8 @@ extern void ParseFile(char *, FILE *, int);
 #if !USE_IPV6
 extern void ProbeInterfaces(in_addr_t);
 #endif
-extern void ProcessSubst(SUBST *, char **, char **, char *, char *);
-extern char *MyVersion(void);
+extern void ProcessSubst(SUBST *, char **, char **, const char *, char *);
+extern const char *MyVersion(void);
 extern unsigned int AtoU(char *);
 extern void StrCpy(char *, const char *, unsigned int);
 extern void Sleep(useconds_t);
