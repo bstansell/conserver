@@ -3228,7 +3228,7 @@ void DoClientRead(GRPENT *pGE, CONSCLIENT *pCLServing) {
                         BuildString(pCLServing->acid->string, bcast);
                         BuildString(": ", bcast);
                         BuildString(pCLServing->accmd->string, bcast);
-                        TagLogfile(pCEServing, bcast->string);
+                        TagLogfile(pCEServing, "%s", bcast->string);
                         BuildString((char *)0, pCLServing->accmd);
                         pCLServing->iState = S_NORMAL;
                     }
