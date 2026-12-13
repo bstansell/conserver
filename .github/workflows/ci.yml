@@ -7,8 +7,9 @@ on:
   workflow_dispatch:
 
 env:
-  # keep in step with dev/docker/build.sh
-  WARNINGS: >-
+  # keep in step with dev/docker/build.sh (not called WARNINGS, which
+  # autoconf reads)
+  CC_WARNINGS: >-
     -Wall -Wextra -Wno-unused-parameter -Wformat=2 -Wstrict-prototypes -Wpointer-arith
     -Wshadow -Wnested-externs -Wcast-qual -Wcast-align -Wlogical-op
     -Wbad-function-cast -Wstringop-overflow=4 -Wstack-protector
@@ -55,7 +56,7 @@ jobs:
         run: ./package/setup-configure
       - name: Configure
         env:
-          CFLAGS: ${{ matrix.cflags || '-g -O2' }} ${{ env.WARNINGS }}
+          CFLAGS: ${{ matrix.cflags || '-g -O2' }} ${{ env.CC_WARNINGS }}
           LDFLAGS: ${{ matrix.ldflags }}
           LIBS: ${{ matrix.libs }}
         run: ./configure ${{ matrix.configure }} || { cat config.log; exit 1; }
