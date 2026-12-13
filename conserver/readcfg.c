@@ -4132,6 +4132,8 @@ void ConfigEnd(void) {
                 pConfig->reinitcheck = parserConfigTemp->reinitcheck;
             if (parserConfigTemp->initdelay != 0)
                 pConfig->initdelay = parserConfigTemp->initdelay;
+            if (parserConfigTemp->socketmode != 0)
+                pConfig->socketmode = parserConfigTemp->socketmode;
             if (parserConfigTemp->secondaryport != (char *)0) {
                 if (pConfig->secondaryport != (char *)0)
                     free(pConfig->secondaryport);
@@ -4338,6 +4340,33 @@ void ConfigItemInitdelay(char *id) {
         return;
     }
     parserConfigTemp->initdelay = atoi(id);
+}
+
+void ConfigItemSocketmode(char *id) {
+#if USE_UNIX_DOMAIN_SOCKETS
+    char *p;
+    long mode;
+#endif
+
+    CONDDEBUG((1, "ConfigItemSocketmode(%s) [%s:%d]", id, file, line));
+#if USE_UNIX_DOMAIN_SOCKETS
+    if ((id == (char *)0) || (*id == '\000')) {
+        parserConfigTemp->socketmode = 0;
+        return;
+    }
+    mode = strtol(id, &p, 8);
+    if (!isdigit((int)(*id)) || *p != '\000' || mode <= 0 || mode > 0777) {
+        if (isMaster)
+            Error("invalid socketmode value `%s' [%s:%d]", id, file, line);
+        return;
+    }
+    parserConfigTemp->socketmode = (int)mode;
+#else
+    if (isMaster)
+        Error(
+            "socketmode ignored - Unix domain sockets not compiled into code [%s:%d]",
+            file, line);
+#endif
 }
 
 void ConfigItemSecondaryport(char *id) {
@@ -4671,6 +4700,7 @@ ITEM keyConfig[] = {{"autocomplete", ConfigItemAutocomplete},
                     {"reinitcheck", ConfigItemReinitcheck},
                     {"secondaryport", ConfigItemSecondaryport},
                     {"setproctitle", ConfigItemSetproctitle},
+                    {"socketmode", ConfigItemSocketmode},
                     {"sslcredentials", ConfigItemSslcredentials},
                     {"sslcacertificatefile", ConfigItemSslcacertificatefile},
                     {"sslrequired", ConfigItemSslrequired},
@@ -4907,6 +4937,21 @@ void ReReadCfg(int fd, int msfd) {
                 Msg("warning: `daemonmode' config option changed - you must restart for it to take effect");
             }
         }
+#if USE_UNIX_DOMAIN_SOCKETS
+        /* config->socketmode keeps the mode we started with, so sockets
+         * for new groups match the others; warn once per new value
+         */
+        {
+            static int warned = -1;
+
+            if (warned == -1)
+                warned = config->socketmode;
+            if (pConfig->socketmode != warned) {
+                warned = pConfig->socketmode;
+                Msg("warning: `socketmode' config option changed - you must restart for it to take effect");
+            }
+        }
+#endif
 #if !USE_UNIX_DOMAIN_SOCKETS
         if (optConf->primaryport == (char *)0) {
             char *p;
