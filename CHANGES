@@ -1,6 +1,10 @@
                                 CHANGES
                                 =======
 
+version 8.4.1 (unreleased):
+        - IPv6 builds: with "loghostnames no", don't look up the client's hostname on each
+          connection, which made every client wait when DNS was slow to answer
+
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,
         checking the documentation against the code, writing tests, and setting up

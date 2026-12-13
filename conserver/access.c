@@ -261,8 +261,14 @@ char AccType(INADDR_STYPE *addr, char **peername) {
                : peer.ss_family == AF_INET6 ? "AF_INET6"
                                             : "IF_???"));
 
-    named = getnameinfo((struct sockaddr *)&peer, AddrLen(&peer), host,
-                        sizeof(host), NULL, 0, NI_NAMEREQD) == 0;
+    /* this can block for as long as DNS takes to answer, so only look the
+     * name up if something uses it
+     */
+#if !TRUST_REVERSE_DNS
+    if (config->loghostnames == FLAGTRUE)
+#endif
+        named = getnameinfo((struct sockaddr *)&peer, AddrLen(&peer), host,
+                            sizeof(host), NULL, 0, NI_NAMEREQD) == 0;
     if (named) {
         CONDDEBUG((1, "AccType(): host=%s", host));
     } else
