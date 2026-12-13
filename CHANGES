@@ -6,6 +6,11 @@ version 8.4.1 (unreleased):
           any user who could attach to a console, even read-only, could crash the process
           managing its group with a note like "%s%s%s", or copy parts of its memory to the
           log with "%x"
+        - SECURITY: --with-openssl servers without sslcredentials (and, before OpenSSL
+          1.1.0, with them too) used a 1024-bit Diffie-Hellman key exchange, with a prime
+          every installation shares, so recorded connections could be decrypted by someone
+          able to break it.  It's now 3072 bits with the usual ciphers.  Only the server
+          needs the update.
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,
