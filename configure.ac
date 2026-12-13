@@ -291,6 +291,21 @@ AC_ARG_WITH(cycladests,
 		;;
 	esac],[AC_MSG_RESULT(no)])
 
+INSTALL_STRIP=-s
+AC_MSG_CHECKING(whether to strip installed binaries)
+AC_ARG_WITH(stripping,
+	AS_HELP_STRING([--without-stripping],[Do not strip binaries when installing them]),
+	[case "$withval" in
+	    no)
+		INSTALL_STRIP=
+		AC_MSG_RESULT(no)
+		;;
+	    *)
+		AC_MSG_RESULT(yes)
+		;;
+	esac],[AC_MSG_RESULT(yes)])
+AC_SUBST(INSTALL_STRIP)
+
 
 dnl ### Check for compiler et al. ###################################
 AC_PROG_CC
