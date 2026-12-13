@@ -3469,7 +3469,7 @@ void DoClientRead(GRPENT *pGE, CONSCLIENT *pCLServing) {
                                 FmtCtl(pCLServing->ic[1], acA2));
                             DestroyString(acA1);
                             DestroyString(acA2);
-                            return;
+                            continue;
                         } else {
                             FileWrite(pCLServing->fd, FLAGFALSE, "list]\r\n",
                                       -1);

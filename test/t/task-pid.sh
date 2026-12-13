@@ -1,5 +1,6 @@
 # Listing tasks (^Ec!?) while one runs must show that task's pid, which
-# ^Ec!. then terminates.  It used to show the group process's.
+# ^Ec!. then terminates.  It used to show the group process's, and to
+# drop what came in the same write, here the second time the ^Ec!.
 
 cat >c.cf <<'C'
 config * { reinitcheck 600s; }
@@ -16,7 +17,7 @@ typing() {
     wait_for 5 test -s task.pid
     printf '\005c!?'
     sleep 1
-    printf '\005c!.'
+    printf '\005c!?\005c!.'
     sleep 1
     printf '\005c.'
 }
