@@ -14,6 +14,8 @@ version 8.4.1 (unreleased):
           its log and pid files (suggested by jo-so)
         - --with-trust-uds-cred builds: set the master socket's permissions before
           listening on it
+        - IPv6 builds: with "loghostnames no", don't look up the client's hostname on each
+          connection, which made every client wait when DNS was slow to answer
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,
