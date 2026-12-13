@@ -77,7 +77,9 @@ char *GetPassword(char *prompt) {
     }
 
     C2Raw(fd);
-    write(fd, prompt, strlen(prompt));
+    if (write(fd, prompt, strlen(prompt)) < 0) {
+        /* can still read the password */
+    }
     while (!done) {
         int i;
         if ((nc = read(0, buf, sizeof(buf))) == 0)
@@ -105,7 +107,9 @@ char *GetPassword(char *prompt) {
        write(fd, "'\n", 2);
        }
      */
-    write(fd, "\n", 1);
+    if (write(fd, "\n", 1) < 0) {
+        /* only cosmetic */
+    }
     close(fd);
     /* this way a (char*)0 is only returned on error */
     if (pass->string == (char *)0)

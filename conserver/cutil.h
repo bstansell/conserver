@@ -130,8 +130,10 @@ typedef struct subst {
  */
 #if defined(__GNUC__)
 #define PRINTF_LIKE(m, n) __attribute__((format(printf, m, n)))
+#define NORETURN __attribute__((noreturn))
 #else
 #define PRINTF_LIKE(m, n)
+#define NORETURN
 #endif
 
 extern int isMultiProc, fNoLogPrefix, fDebug, fVerbose, fErrorPrinted;
@@ -148,7 +150,7 @@ extern int maxfd;
 extern int debugLineNo;
 extern const char *debugFileName;
 extern int line;           /* used by ParseFile */
-extern char *file;         /* used by ParseFile */
+extern const char *file;   /* used by ParseFile */
 extern SECTION sections[]; /* used by ParseFile */
 extern int isMaster;
 
@@ -161,7 +163,7 @@ extern void SimpleSignal(int, void (*)(int));
 extern void RunAs(char *, uid_t, gid_t);
 extern int GetMaxFiles(void);
 extern char *FmtCtl(int, STRING *);
-extern void FmtCtlStr(char *, int, STRING *);
+extern void FmtCtlStr(const char *, int, STRING *);
 extern CONSFILE *FileOpenFD(int, enum consFileType);
 extern CONSFILE *FileOpenPipe(int, int);
 extern CONSFILE *FileOpen(const char *, int, int);
@@ -177,7 +179,7 @@ extern int FileSend(CONSFILE *, const void *, size_t, int);
 extern int FileFDNum(CONSFILE *);
 extern int FileFDOutNum(CONSFILE *);
 extern int FileUnopen(CONSFILE *);
-extern void OutOfMem(void);
+extern void OutOfMem(void) NORETURN;
 extern char *BuildTmpString(const char *);
 extern char *BuildTmpStringChar(const char);
 extern char *BuildTmpStringPrint(const char *, ...) PRINTF_LIKE(1, 2);
@@ -198,7 +200,7 @@ extern FLAG FileSawQuoteSusp(CONSFILE *);
 extern FLAG FileSawQuoteExec(CONSFILE *);
 extern FLAG FileSawQuoteAbrt(CONSFILE *);
 extern FLAG FileSawQuoteGoto(CONSFILE *);
-extern void Bye(int);
+extern void Bye(int) NORETURN;
 extern void DestroyDataStructures(void);
 extern int IsMe(char *);
 extern void IsMeFlush(void);
@@ -214,7 +216,7 @@ extern char *StrDup(const char *);
 extern int ParseIACBuf(CONSFILE *, void *, int *);
 extern void *MemMove(void *, void *, size_t);
 extern char *StringChar(STRING *, int, char);
-extern void ParseFile(char *, FILE *, int);
+extern void ParseFile(const char *, FILE *, int);
 #if !USE_IPV6
 extern void ProbeInterfaces(in_addr_t);
 #endif

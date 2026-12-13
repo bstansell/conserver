@@ -417,7 +417,7 @@ void HelpUser(CONSCLIENT *pCL) {
     }
 
     BuildString((char *)0, acLine);
-    for (i = 0; i < sizeof(aHLTable) / sizeof(HELP); ++i) {
+    for (i = 0; i < (int)(sizeof(aHLTable) / sizeof(HELP)); ++i) {
         const char *text;
 
         if (aHLTable[i].iwhen & IS_LIMITED &&

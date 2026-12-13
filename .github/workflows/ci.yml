@@ -6,6 +6,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  # keep in step with dev/docker/build.sh
+  WARNINGS: >-
+    -Wall -Wextra -Wno-unused-parameter -Wformat=2 -Wstrict-prototypes -Wpointer-arith
+
 permissions:
   contents: read
 
@@ -48,12 +53,15 @@ jobs:
         run: ./package/setup-configure
       - name: Configure
         env:
-          CFLAGS: ${{ matrix.cflags || '-g -O2 -Wall' }}
+          CFLAGS: ${{ matrix.cflags || '-g -O2' }} ${{ env.WARNINGS }}
           LDFLAGS: ${{ matrix.ldflags }}
           LIBS: ${{ matrix.libs }}
         run: ./configure ${{ matrix.configure }} || { cat config.log; exit 1; }
+      # -Werror only here: it would break configure's checks
       - name: Build
-        run: make -j"$(nproc)"
+        run: |
+          flags=$(sed -n 's/^CFLAGS[[:space:]]*= //p' conserver/Makefile)
+          make -j"$(nproc)" CFLAGS="$flags -Werror"
       - name: Test
         run: make test
 

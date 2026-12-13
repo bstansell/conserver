@@ -167,8 +167,8 @@ gss_buffer_desc mytok = GSS_C_EMPTY_BUFFER;
 
 size_t CanGetGSSContext(const char *servername) {
     char namestr[128];
-    gss_buffer_desc namebuf, dbuf;
-    OM_uint32 stmaj, stmin, mctx, dmin;
+    gss_buffer_desc namebuf;
+    OM_uint32 stmaj, stmin;
 
     snprintf(namestr, 128, "host@%s", servername);
     namebuf.value = namestr;
@@ -489,7 +489,7 @@ CONSFILE *GetPort(char *pcToHost, unsigned short sPort) {
     struct hostent *hp = (struct hostent *)0;
     struct sockaddr_in port;
 #endif
-#if HAVE_SETSOCKOPT
+#if HAVE_SETSOCKOPT && !USE_UNIX_DOMAIN_SOCKETS
     int one = 1;
 #endif
 
@@ -555,7 +555,7 @@ success:
         portPath = AllocString();
     BuildStringPrint(portPath, "%s/%hu", config->master, sPort);
     port.sun_family = AF_UNIX;
-    if (portPath->used > sizeof(port.sun_path)) {
+    if (portPath->used > (int)sizeof(port.sun_path)) {
         Error("GetPort: path to socket too long: %s", portPath->string);
         return (CONSFILE *)0;
     }
@@ -2015,7 +2015,7 @@ int main(int argc, char **argv) {
 
         case 'Q': /* only quit this host          */
             fLocal = 1;
-            /*fallthough */
+            /* fall through */
         case 'q': /* send quit command to server  */
             pcCmd = "quit";
             break;
@@ -2079,7 +2079,7 @@ int main(int argc, char **argv) {
 
         case 'Z': /* only send cmd this host          */
             fLocal = 1;
-            /*fallthough */
+            /* fall through */
         case 'z': /* send a command to the server   */
             pcCmd = (char *)0;
             for (isZap = sizeof(zap) / sizeof(ZAPS) - 1; isZap >= 0; isZap--) {
@@ -2105,7 +2105,7 @@ int main(int argc, char **argv) {
                     STRING *help;
                     help = AllocString();
                     BuildString("available -z commands:\n\n", help);
-                    for (isZap = 0; isZap < sizeof(zap) / sizeof(ZAPS);
+                    for (isZap = 0; isZap < (int)(sizeof(zap) / sizeof(ZAPS));
                          isZap++) {
                         char *str;
                         BuildTmpString((char *)0);

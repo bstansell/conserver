@@ -46,8 +46,10 @@ int isMaster = 1;
 void OutOfMem(void) {
     static char acNoMem[] = ": out of memory\n";
 
-    write(2, progname, strlen(progname));
-    write(2, acNoMem, sizeof(acNoMem) - 1);
+    if (write(2, progname, strlen(progname)) < 0 ||
+        write(2, acNoMem, sizeof(acNoMem) - 1) < 0) {
+        /* nothing more we can do */
+    }
     exit(EX_UNAVAILABLE);
 }
 
@@ -410,7 +412,7 @@ char *FmtCtl(int ci, STRING *pcIn) {
     return pcIn->string;
 }
 
-void FmtCtlStr(char *pcIn, int len, STRING *pcOut) {
+void FmtCtlStr(const char *pcIn, int len, STRING *pcOut) {
     unsigned char c;
 
     BuildString((char *)0, pcOut);
@@ -1234,8 +1236,7 @@ void VWrite(CONSFILE *cfp, FLAG bufferonly, STRING *str, const char *fmt,
             continue;
         }
         if (e) {
-            unsigned long i;
-            int u;
+            unsigned long i, u;
             char *p;
             char cc;
             if (c >= '0' && c <= '9') {
@@ -1825,7 +1826,7 @@ void ProbeInterfaces(in_addr_t bindAddr) {
         ifr = (struct ifreq *)&ifc.ifc_buf[r];
         sa = (struct sockaddr *)&ifr->ifr_addr;
         /* don't use less than a ifreq sized chunk */
-        if ((ifc.ifc_len - r) < sizeof(*ifr))
+        if ((ifc.ifc_len - r) < (int)sizeof(*ifr))
             break;
 #ifdef HAVE_SA_LEN
 #ifdef __FreeBSD__
@@ -2335,7 +2336,7 @@ typedef enum tokens {
 } TOKEN;
 
 int line = 1; /* current line number */
-char *file = (char *)0;
+const char *file = (char *)0;
 
 TOKEN
 GetWord(FILE *fp, int *line, short spaceok, STRING *word) {
@@ -2494,7 +2495,7 @@ GetWord(FILE *fp, int *line, short spaceok, STRING *word) {
     return DONE;
 }
 
-void ParseFile(char *filename, FILE *fp, int level) {
+void ParseFile(const char *filename, FILE *fp, int level) {
     /* things that should be used between recursions */
     static STATES state = START;
     static STRING *word = (STRING *)0;
@@ -2503,7 +2504,7 @@ void ParseFile(char *filename, FILE *fp, int level) {
     static int keyIndex = 0;
 
     /* other stuff that's local to each recursion */
-    char *p;
+    const char *p;
     TOKEN token = DONE;
     int nextline = 1; /* "next" line number */
 
@@ -2538,7 +2539,7 @@ void ParseFile(char *filename, FILE *fp, int level) {
                           strerror(errno));
             } else {
                 char *fname;
-                char *sfile;
+                const char *sfile;
                 int sline;
                 /* word gets destroyed, so save the name */
                 fname = StrDup(word->string);

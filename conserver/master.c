@@ -644,7 +644,7 @@ void DoNormalRead(CONSCLIENT *pCLServing) {
  */
 void Master(void) {
     int cfd;
-    int msfd;
+    int msfd = -1;
     socklen_t so;
     fd_set rmask, wmask;
 #if USE_IPV6 || !USE_UNIX_DOMAIN_SOCKETS
@@ -740,7 +740,7 @@ void Master(void) {
     if (portPath == (STRING *)0)
         portPath = AllocString();
     BuildStringPrint(portPath, "%s/0", interface);
-    if (portPath->used > sizeof(master_port.sun_path)) {
+    if (portPath->used > (int)sizeof(master_port.sun_path)) {
         Error("Master(): path to socket too long: %s", portPath->string);
         return;
     }
@@ -891,7 +891,7 @@ void Master(void) {
             case ISNORMAL:
                 if (FileCanRead(pCLServing->fd, &rmask, &wmask))
                     DoNormalRead(pCLServing);
-                /* fall through to ISFLUSHING for buffered data */
+                /* fall through - to ISFLUSHING for buffered data */
             case ISFLUSHING:
                 if (!FileBufEmpty(pCLServing->fd) &&
                     FileCanWrite(pCLServing->fd, &rmask, &wmask)) {

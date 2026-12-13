@@ -33,8 +33,9 @@ mkdir -p "$out" && cp -a /src/. "$out/" && cd "$out" || exit 1
 
 # ASan's crypt() interceptor fools configure into skipping libcrypt, and
 # crypt() calls then jump to NULL, so link it explicitly
-asan="-g -O1 -fsanitize=address -fno-omit-frame-pointer -Wall"
-plain="-g -O2 -Wall"
+warn="-Wall -Wextra -Wno-unused-parameter -Wformat=2 -Wstrict-prototypes -Wpointer-arith"   # keep in step with .github/workflows/ci.yml
+asan="-g -O1 -fsanitize=address -fno-omit-frame-pointer $warn"
+plain="-g -O2 $warn"
 case $variant in
     default)     CFLAGS=$plain ./configure ;;
     ipv6)        CFLAGS=$plain ./configure --with-ipv6 ;;

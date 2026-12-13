@@ -261,8 +261,7 @@ void ReopenLogfile(void) {
               strerror(errno));
         Bye(EX_TEMPFAIL);
     }
-    close(2);
-    dup(1);
+    dup2(1, 2);
     if (isMaster && tag) {
         Msg("%s", MyVersion());
         Msg("%s", startedMsg->string);

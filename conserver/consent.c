@@ -140,7 +140,7 @@ BAUD baud[] = {
 BAUD *FindBaud(char *pcMode) {
     int i;
 
-    for (i = 0; i < sizeof(baud) / sizeof(struct baud); ++i) {
+    for (i = 0; i < (int)(sizeof(baud) / sizeof(struct baud)); ++i) {
         if (strcmp(pcMode, baud[i].acrate) == 0)
             return baud + i;
     }
@@ -163,7 +163,7 @@ struct parity parity[] = {
 PARITY *FindParity(char *pcMode) {
     int i;
 
-    for (i = 0; i < sizeof(parity) / sizeof(struct parity); ++i) {
+    for (i = 0; i < (int)(sizeof(parity) / sizeof(struct parity)); ++i) {
         if (strcasecmp(pcMode, parity[i].key) == 0)
             return parity + i;
     }
@@ -487,8 +487,7 @@ void StartInit(CONSENT *pCE) {
 
     apcArgv[2] = pCE->initcmd;
 
-    close(2);
-    dup(1); /* better be 2, but it is too late now */
+    dup2(1, 2);
 
     execve(apcArgv[0], apcArgv, environ);
     Error("[%s] execve(%s): %s", pCE->server, apcArgv[2], strerror(errno));
@@ -653,8 +652,7 @@ static int VirtDev(CONSENT *pCE) {
         ppcArgv = apcArgv;
     }
 
-    close(2);
-    dup(1); /* better be 2, but it is too late now */
+    dup2(1, 2);
 
     execve(pcShell, ppcArgv, environ);
     Error("[%s] execve(): %s", pCE->server, strerror(errno));

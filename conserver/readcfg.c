@@ -4718,7 +4718,7 @@ SECTION sections[] = {
      keyConsole},
     {"access", AccessBegin, AccessEnd, AccessAbort, AccessDestroy, keyAccess},
     {"config", ConfigBegin, ConfigEnd, ConfigAbort, ConfigDestroy, keyConfig},
-    {(char *)0, (void *)0, (void *)0, (void *)0, (void *)0}};
+    {(char *)0, (void *)0, (void *)0, (void *)0, (void *)0, (ITEM *)0}};
 
 void ReadCfg(char *filename, FILE *fp) {
     int i;

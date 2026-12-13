@@ -25,6 +25,15 @@ Building
   only on master after a merge, or when the workflow is started by hand
   (`gh workflow run ci.yml --ref <branch>`).  Code and scripts must work
   with BSD tools as well as GNU ones (`sed -i`, `date`, `tar`, and so on).
+- The code builds without warnings under the flags CI uses (`WARNINGS` in
+  `ci.yml`, the same in `dev/docker/build.sh`), and CI fails on a new one.
+  The Docker builds just count them (see `make.log`).  Not used: `-Wundef`
+  (macros that configure leaves undefined are tested with both `#if` and
+  `#ifdef`), and `-Wconversion` and `-Wwrite-strings` (hundreds of
+  harmless reports).
+- Functions that take a format are declared `PRINTF_LIKE` in `cutil.h`, so
+  the compiler checks the calls.  Never pass text from a user, a console or
+  the config as the format: use `"%s"`.
 
 
 Testing in Docker

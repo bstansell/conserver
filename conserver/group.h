@@ -63,7 +63,7 @@ typedef struct grpent {     /* group info                           */
 extern time_t timers[];
 
 extern void Spawn(GRPENT *, int);
-extern int CheckPass(char *, char *, FLAG);
+extern int CheckPass(char *, const char *, FLAG);
 extern void TagLogfile(const CONSENT *, const char *, ...) PRINTF_LIKE(2, 3);
 extern void TagLogfileAct(const CONSENT *, const char *, ...) PRINTF_LIKE(2, 3);
 extern void DestroyGroup(GRPENT *);

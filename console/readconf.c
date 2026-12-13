@@ -574,7 +574,7 @@ SECTION sections[] = {
     {"config", ConfigBegin, ConfigEnd, ConfigAbort, ConfigDestroy, keyConfig},
     {"terminal", TerminalBegin, TerminalEnd, TerminalAbort, TerminalDestroy,
      keyTerminal},
-    {(char *)0, (void *)0, (void *)0, (void *)0, (void *)0}};
+    {(char *)0, (void *)0, (void *)0, (void *)0, (void *)0, (ITEM *)0}};
 
 void ReadConf(const char *filename, FLAG verbose) {
     FILE *fp;

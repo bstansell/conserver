@@ -606,10 +606,10 @@ int QuietConv(int num_msg, const struct pam_message **msg,
               struct pam_response **resp, void *appdata_ptr) {
     int i;
     struct pam_response *response = NULL;
-    char *pcUser;
-    char *pcWord;
-    pcUser = ((char **)appdata_ptr)[0];
-    pcWord = ((char **)appdata_ptr)[1];
+    const char *pcUser;
+    const char *pcWord;
+    pcUser = ((const char **)appdata_ptr)[0];
+    pcWord = ((const char **)appdata_ptr)[1];
 
     if (num_msg <= 0)
         return PAM_CONV_ERR;
@@ -655,7 +655,7 @@ int QuietConv(int num_msg, const struct pam_message **msg,
  * look up passwd in shadow file if we have to, if we are
  * given a special epass try it first.
  */
-int CheckPass(char *pcUser, char *pcWord, FLAG empty_check) {
+int CheckPass(char *pcUser, const char *pcWord, FLAG empty_check) {
     if (pcWord == (char *)0) {
         pcWord = "";
     }
@@ -663,7 +663,7 @@ int CheckPass(char *pcUser, char *pcWord, FLAG empty_check) {
     if (empty_check == FLAGTRUE)
         return AUTH_INVALID;
     int pam_error;
-    char *appdata[2];
+    const char *appdata[2];
     static pam_handle_t *pamh = (pam_handle_t *)0;
     struct pam_conv conv;
     appdata[0] = pcUser;
@@ -1081,7 +1081,9 @@ static void RollLogs(GRPENT *pGE) {
         }
         if (r > 0) {
             FileWrite(pCE->fdlog, FLAGFALSE, buf + roll - r, r);
-            ftruncate(FileFDNum(old), stLog.st_size - r);
+            if (ftruncate(FileFDNum(old), stLog.st_size - r) == -1)
+                Error("[%s] RollLogs(): ftruncate(%s): %s", pCE->server,
+                      pCE->logfile, strerror(errno));
         }
 
         FileClose(&old);
@@ -1341,7 +1343,7 @@ static void ReapVirt(GRPENT *pGE) {
  * can't use (such as "*" or "!" with libxcrypt on RHEL and others), which
  * is no match.
  */
-static int CryptMatch(char *pw, char *hash) {
+static int CryptMatch(const char *pw, const char *hash) {
     char *encrypted = crypt(pw, hash);
 
     return encrypted != (char *)0 && strcmp(hash, encrypted) == 0;
@@ -1666,7 +1668,9 @@ void SendBreak(CONSCLIENT *pCLServing, CONSENT *pCEServing, short bt) {
 }
 
 static int StartTask(CONSENT *pCE, char *cmd, uid_t uid, gid_t gid) {
+#if !HAVE_CLOSEFROM
     int i;
+#endif
     extern char **environ;
     char *pcShell, **ppcArgv;
     extern int FallBack(char **, int *);
@@ -2475,7 +2479,7 @@ char *TelOpt(int o) {
                        "ENCRYPT",
                        "NEW-ENVIRON"};
 
-    if (o < sizeof(telopts) / sizeof(char *))
+    if ((size_t)o < sizeof(telopts) / sizeof(char *))
         return telopts[o];
     else {
         sprintf(opt, "%d", o);
@@ -2638,16 +2642,19 @@ void DoConsoleRead(CONSENT *pCEServing) {
          */
         for (i = 0; i < nr; ++i) {
             pCEServing->acline[pCEServing->iend++] = acIn[i];
-            if (pCEServing->iend < sizeof(pCEServing->acline) &&
+            if (pCEServing->iend < (int)sizeof(pCEServing->acline) &&
                 '\n' != acIn[i])
                 continue;
 
             /* unloved */
             if (pCEServing->pCLwr == (CONSCLIENT *)0 &&
                 pCEServing->unloved == FLAGTRUE) {
-                write(1, pCEServing->server, strlen(pCEServing->server));
-                write(1, ": ", 2);
-                write(1, pCEServing->acline, pCEServing->iend);
+                if (write(1, pCEServing->server, strlen(pCEServing->server)) <
+                        0 ||
+                    write(1, ": ", 2) < 0 ||
+                    write(1, pCEServing->acline, pCEServing->iend) < 0) {
+                    /* stdout is the log, so there's nowhere to say so */
+                }
             }
 
             /* unified */
@@ -2753,13 +2760,13 @@ unsigned char *Challenge(void) {
 
     if (n == (unsigned char **)0) {
         int j;
-        for (i = 0; i < sizeof(CM); i++) {
+        for (i = 0; i < (int)sizeof(CM); i++) {
             if (CM[i] == 0xff)
                 cnt++;
         }
         n = (unsigned char **)calloc(cnt, sizeof(unsigned char *));
         j = 0;
-        for (i = 0; i < sizeof(CM); i++) {
+        for (i = 0; i < (int)sizeof(CM); i++) {
             if (n[j] == (unsigned char *)0)
                 n[j] = &(CM[i]);
             if (CM[i] == 0xff) {
@@ -4555,7 +4562,7 @@ static void Kiddie(GRPENT *pGE, int sfd) {
                     DoCommandRead(pCEServing);
                 if (FileCanRead(pCEServing->taskfile, &rmask, &wmask))
                     DoTaskRead(pCEServing);
-                /* fall through to ISFLUSHING for buffered data */
+                /* fall through - to ISFLUSHING for buffered data */
             case ISFLUSHING:
                 /* write cofile data */
                 if (!FileBufEmpty(pCEServing->cofile) &&
@@ -4638,7 +4645,7 @@ static void Kiddie(GRPENT *pGE, int sfd) {
             case ISNORMAL:
                 if (FileCanRead(pCLServing->fd, &rmask, &wmask))
                     DoClientRead(pGE, pCLServing);
-                /* fall through to ISFLUSHING for buffered data */
+                /* fall through - to ISFLUSHING for buffered data */
             case ISFLUSHING:
                 if (!FileBufEmpty(pCLServing->fd) &&
                     FileCanWrite(pCLServing->fd, &rmask, &wmask)) {
@@ -4923,7 +4930,7 @@ void Spawn(GRPENT *pGE, int msfd) {
     if (portPath == (STRING *)0)
         portPath = AllocString();
     BuildStringPrint(portPath, "%s/%u", interface, pGE->id);
-    if (portPath->used > sizeof(lstn_port.sun_path)) {
+    if (portPath->used > (int)sizeof(lstn_port.sun_path)) {
         Error("Spawn(): path to socket too long: %s", portPath->string);
         Bye(EX_OSERR);
     }
