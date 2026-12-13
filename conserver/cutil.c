@@ -1273,16 +1273,16 @@ void VWrite(CONSFILE *cfp, FLAG bufferonly, STRING *str, const char *fmt,
                     if (p == (char *)0)
                         p = "(null)";
                     {
-                        int l = strlen(p);
-                        int c;
-                        if (fmtpre > 0 && fmtpre < l)
-                            l = fmtpre;
+                        int len = strlen(p);
+                        int pad;
+                        if (fmtpre > 0 && fmtpre < len)
+                            len = fmtpre;
                         if (fminus != 0)
-                            BuildStringN(p, l, output);
-                        for (c = l; c < fmtlen; c++)
+                            BuildStringN(p, len, output);
+                        for (pad = len; pad < fmtlen; pad++)
                             BuildStringChar(' ', output);
                         if (fminus == 0)
-                            BuildStringN(p, l, output);
+                            BuildStringN(p, len, output);
                     }
                     break;
                 case 'd':
@@ -1325,10 +1325,10 @@ void VWrite(CONSFILE *cfp, FLAG bufferonly, STRING *str, const char *fmt,
                     }
 
                     {
-                        int l = msg->used - 1;
+                        int len = msg->used - 1;
                         if (fminus != 0)
                             BuildString(msg->string, output);
-                        for (; l < fmtlen; l++) {
+                        for (; len < fmtlen; len++) {
                             if (padzero == 0 || fminus != 0)
                                 BuildStringChar(' ', output);
                             else
@@ -1376,10 +1376,10 @@ void VWrite(CONSFILE *cfp, FLAG bufferonly, STRING *str, const char *fmt,
                     }
 
                     {
-                        int l = msg->used - 1;
+                        int len = msg->used - 1;
                         if (fminus != 0)
                             BuildString(msg->string, output);
-                        for (; l < fmtlen; l++) {
+                        for (; len < fmtlen; len++) {
                             if (padzero == 0 || fminus != 0)
                                 BuildStringChar(' ', output);
                             else
@@ -2339,7 +2339,7 @@ int line = 1; /* current line number */
 const char *file = (char *)0;
 
 TOKEN
-GetWord(FILE *fp, int *line, short spaceok, STRING *word) {
+GetWord(FILE *fp, int *pLine, short spaceok, STRING *word) {
     int c;
     short backslash = 0;
     short quote = 0;
@@ -2357,7 +2357,7 @@ GetWord(FILE *fp, int *line, short spaceok, STRING *word) {
     BuildString((char *)0, word);
     while ((c = fgetc(fp)) != EOF) {
         if (c == '\n') {
-            (*line)++;
+            (*pLine)++;
             if (checkInc == -2 || checkInc == 0)
                 checkInc = -1;
         }
@@ -2908,7 +2908,6 @@ void ProcessSubst(SUBST *s, char **repl, char **str, const char *name,
                     /* throw in the string */
                     BuildString(c, result);
                 } else {
-                    int i = 0;
                     unsigned short port = 0;
                     unsigned short base = 0;
                     int padzero = 0;
@@ -2919,6 +2918,7 @@ void ProcessSubst(SUBST *s, char **repl, char **str, const char *name,
                     BuildString((char *)0, num);
 
                     /* this should never return zero, but just in case */
+                    i = 0;
                     if ((*s->value)(*r, (char **)0, &i) == 0)
                         port = 0;
                     else

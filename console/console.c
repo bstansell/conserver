@@ -44,6 +44,8 @@
 #include <netdb.h>
 #endif
 
+extern char **environ;
+
 int fReplay = 0, fVersion = 0;
 int showExecData = 1;
 int chAttn = -1, chEsc = -1;
@@ -799,7 +801,6 @@ static
 void ExecCmd(void) {
     int i;
     pid_t iNewGrp;
-    extern char **environ;
     int pin[2];
     int pout[2];
     static char *apcArgv[] = {"/bin/sh", "-ce", (char *)0, (char *)0};
@@ -1727,8 +1728,6 @@ int DoCmds(char *master, char *pports, int cmdi) {
                     continue;
                 }
                 if (result[0] != '[') { /* did we not get a connection? */
-                    int len;
-
                     limit = 0;
                     FilePrint(cfstdout, FLAGFALSE, "%s: %s", serverName,
                               result);
@@ -1777,7 +1776,6 @@ int DoCmds(char *master, char *pports, int cmdi) {
             t = ReadReply(pcf, cmdi == 0 ? FLAGTRUE : FLAGFALSE);
 
             if (cmdi == 0) {
-                int len;
                 /* if we hit bottom, this is where we get our results */
                 if (result != (char *)0)
                     free(result);
@@ -1849,9 +1847,6 @@ int main(int argc, char **argv) {
     int fLocal;
     static STRING *acPorts = (STRING *)0;
     static char acOpts[] = "7aAb:B:c:C:d:De:EfFhikIl:M:np:PqQrRsSt:uUvVwWxz:Z:";
-    extern int optind;
-    extern int optopt;
-    extern char *optarg;
     static STRING *textMsg = (STRING *)0;
     int cmdi;
     static STRING *consoleName = (STRING *)0;

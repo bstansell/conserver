@@ -567,7 +567,6 @@ void SummarizeDataStructures(void) {
     int count;
     long size;
     long total = 0;
-    extern STRING *allStrings;
 
     if (!fDebug)
         return;
@@ -998,8 +997,6 @@ int main(int argc, char **argv) {
     int i;
     FILE *fpConfig = (FILE *)0;
     static char acOpts[] = "7a:b:c:C:dDEFhiL:m:M:noO:p:P:RSTuU:Vv";
-    extern int optopt;
-    extern char *optarg;
     struct passwd *pwd;
     char *origuser = (char *)0;
     char *curuser = (char *)0;

@@ -50,6 +50,8 @@
 #include <main.h>
 #include <time.h>
 
+extern char **environ;
+
 BAUD baud[] = {
 #if defined(FOR_CYCLADES_TS)
     {"0", 0},        {"50", 1},       {"75", 2},       {"110", 3},
@@ -365,7 +367,6 @@ ipmiconsole_ctx_t IpmiSOLCreate(CONSENT *pCE) {
 void StartInit(CONSENT *pCE) {
     int i;
     pid_t iNewGrp;
-    extern char **environ;
     int pin[2];
     int pout[2];
     static char *apcArgv[] = {"/bin/sh", "-ce", (char *)0, (char *)0};
@@ -555,7 +556,6 @@ char *RootShell(void) {
 static int VirtDev(CONSENT *pCE) {
     int i;
     pid_t iNewGrp;
-    extern char **environ;
     char *pcShell, **ppcArgv;
 
     fflush(stdout);
@@ -805,7 +805,6 @@ static void SetTcpKeepalive(CONSENT *pCE, int fd) {
  */
 void ConsInit(CONSENT *pCE) {
     time_t tyme;
-    extern int FallBack(char **, int *);
     int cofile = -1;
     int ret;
 #if HAVE_GETTIMEOFDAY
@@ -1500,21 +1499,21 @@ REMOTE *FindUniq(REMOTE *pRCAll) {
     return uniqHead;
 }
 
-void DestroyRemoteConsole(REMOTE *pRCList) {
+void DestroyRemoteConsole(REMOTE *pRC) {
     NAMES *name = (NAMES *)0;
 
-    if (pRCList == (REMOTE *)0)
+    if (pRC == (REMOTE *)0)
         return;
-    if (pRCList->rserver != (char *)0)
-        free(pRCList->rserver);
-    if (pRCList->rhost != (char *)0)
-        free(pRCList->rhost);
-    while (pRCList->aliases != (NAMES *)0) {
-        name = pRCList->aliases->next;
-        if (pRCList->aliases->name != (char *)0)
-            free(pRCList->aliases->name);
-        free(pRCList->aliases);
-        pRCList->aliases = name;
+    if (pRC->rserver != (char *)0)
+        free(pRC->rserver);
+    if (pRC->rhost != (char *)0)
+        free(pRC->rhost);
+    while (pRC->aliases != (NAMES *)0) {
+        name = pRC->aliases->next;
+        if (pRC->aliases->name != (char *)0)
+            free(pRC->aliases->name);
+        free(pRC->aliases);
+        pRC->aliases = name;
     }
-    free(pRCList);
+    free(pRC);
 }

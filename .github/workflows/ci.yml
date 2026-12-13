@@ -10,6 +10,8 @@ env:
   # keep in step with dev/docker/build.sh
   WARNINGS: >-
     -Wall -Wextra -Wno-unused-parameter -Wformat=2 -Wstrict-prototypes -Wpointer-arith
+    -Wshadow -Wnested-externs -Wcast-qual -Wcast-align -Wlogical-op
+    -Wbad-function-cast -Wstringop-overflow=4 -Wstack-protector
 
 permissions:
   contents: read

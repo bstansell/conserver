@@ -73,6 +73,8 @@
 #include <security/pam_appl.h>
 #endif
 
+extern char **environ;
+
 /* flags that a signal has occurred */
 static sig_atomic_t fSawChldHUP = 0, fSawReUp = 0, fSawGoAway = 0,
                     fSawReapVirt = 0, fSawChldUSR2 = 0;
@@ -1671,9 +1673,7 @@ static int StartTask(CONSENT *pCE, char *cmd, uid_t uid, gid_t gid) {
 #if !HAVE_CLOSEFROM
     int i;
 #endif
-    extern char **environ;
     char *pcShell, **ppcArgv;
-    extern int FallBack(char **, int *);
     char *execSlave = (char *)0; /* pseudo-device slave side             */
     int execSlaveFD;             /* fd of slave side                     */
     int cofile;
@@ -3405,34 +3405,34 @@ void DoClientRead(GRPENT *pGE, CONSCLIENT *pCLServing) {
                     }
 
                     if (acIn[i] == '?') {
-                        int i;
+                        int b;
                         int mod;
                         FileWrite(pCLServing->fd, FLAGFALSE, "list]\r\n", -1);
-                        i = pCEServing->breakNum;
-                        if (i == 0 || breakList[i - 1].seq->used <= 1 ||
-                            !BreakAllowed(pCEServing, i))
+                        b = pCEServing->breakNum;
+                        if (b == 0 || breakList[b - 1].seq->used <= 1 ||
+                            !BreakAllowed(pCEServing, b))
                             FileWrite(pCLServing->fd, FLAGTRUE,
                                       " 0 -   0ms, <undefined>\r\n", -1);
                         else {
-                            FmtCtlStr(breakList[i - 1].seq->string,
-                                      breakList[i - 1].seq->used - 1, acA1);
+                            FmtCtlStr(breakList[b - 1].seq->string,
+                                      breakList[b - 1].seq->used - 1, acA1);
                             FilePrint(pCLServing->fd, FLAGTRUE,
                                       " 0 - %3dms, `%s'\r\n",
-                                      breakList[i - 1].delay, acA1->string);
+                                      breakList[b - 1].delay, acA1->string);
                         }
                         if (pCEServing->breaklist != (char *)0) {
-                            for (i = 0; i < BREAKLISTSIZE; i++) {
+                            for (b = 0; b < BREAKLISTSIZE; b++) {
                                 char btc;
-                                mod = i > 8 ? BREAKALPHAOFFSET : 0;
-                                btc = '1' + i + mod;
-                                if (!BreakAllowed(pCEServing, i + 1))
+                                mod = b > 8 ? BREAKALPHAOFFSET : 0;
+                                btc = '1' + b + mod;
+                                if (!BreakAllowed(pCEServing, b + 1))
                                     continue;
-                                if (breakList[i].seq->used > 1) {
-                                    FmtCtlStr(breakList[i].seq->string,
-                                              breakList[i].seq->used - 1, acA1);
+                                if (breakList[b].seq->used > 1) {
+                                    FmtCtlStr(breakList[b].seq->string,
+                                              breakList[b].seq->used - 1, acA1);
                                     FilePrint(pCLServing->fd, FLAGTRUE,
                                               " %c - %3dms, `%s'\r\n", btc,
-                                              breakList[i].delay, acA1->string);
+                                              breakList[b].delay, acA1->string);
                                 }
                             }
                         }
@@ -3467,16 +3467,12 @@ void DoClientRead(GRPENT *pGE, CONSCLIENT *pCLServing) {
                         TASKS *t;
                         int saw = 0;
                         if (pCEServing->taskpid != 0) {
-                            STRING *acA1 = AllocString();
-                            STRING *acA2 = AllocString();
                             FilePrint(
                                 pCLServing->fd, FLAGFALSE,
                                 "running - pid %lu - use `%s%s!.' to terminate]\r\n",
                                 (unsigned long)pGE->pid,
                                 FmtCtl(pCLServing->ic[0], acA1),
                                 FmtCtl(pCLServing->ic[1], acA2));
-                            DestroyString(acA1);
-                            DestroyString(acA2);
                             return;
                         } else {
                             FileWrite(pCLServing->fd, FLAGFALSE, "list]\r\n",
@@ -4810,7 +4806,7 @@ void Spawn(GRPENT *pGE, int msfd) {
     struct addrinfo *rp, hints, *res;
     char host[NI_MAXHOST];
     char serv[NI_MAXSERV];
-    unsigned short bindBasePort;
+    unsigned short basePort;
 #else
     socklen_t so;
     struct sockaddr_in lstn_port;
@@ -4859,10 +4855,10 @@ void Spawn(GRPENT *pGE, int msfd) {
             Error("Spawn(): getnameinfo failed: %s", gai_strerror(error));
             return;
         }
-        bindBasePort = (unsigned short)strtol(serv, NULL, 10);
+        basePort = (unsigned short)strtol(serv, NULL, 10);
 
         while (bind(sfd, rp->ai_addr, rp->ai_addrlen) < 0) {
-            if (bindBasePort &&
+            if (basePort &&
                 (
 #if defined(EADDRINUSE)
                     (errno == EADDRINUSE) ||
@@ -4879,7 +4875,7 @@ void Spawn(GRPENT *pGE, int msfd) {
                 hints.ai_socktype = SOCK_STREAM;
                 hints.ai_flags = AI_PASSIVE | AI_NUMERICHOST | AI_NUMERICSERV;
                 snprintf(serv, sizeof(serv), "%hu",
-                         (short)(bindBasePort + portInc));
+                         (short)(basePort + portInc));
                 error = getaddrinfo(host, serv, &hints, &res);
                 if (error)
                     goto OUT;
@@ -4909,12 +4905,12 @@ void Spawn(GRPENT *pGE, int msfd) {
     }
 
     /*
-     * if bindBasePort is 0 we did auto-assign our port. to find out
+     * if basePort is 0 we did auto-assign our port. to find out
      * what we bind to we need to call getsockname (above) and call
      * getnameinfo again. otherwise we have the port info in
-     * bindBasePort + portInc
+     * basePort + portInc
      */
-    if (!bindBasePort) {
+    if (!basePort) {
         error = getnameinfo(rp->ai_addr, rp->ai_addrlen, NULL, 0, serv,
                             sizeof(serv), NI_NUMERICSERV);
         if (error) {
@@ -4923,7 +4919,7 @@ void Spawn(GRPENT *pGE, int msfd) {
         }
         pGE->port = (unsigned short)strtol(serv, NULL, 10);
     } else
-        pGE->port = bindBasePort + portInc;
+        pGE->port = basePort + portInc;
 #elif USE_UNIX_DOMAIN_SOCKETS
     lstn_port.sun_family = AF_UNIX;
 

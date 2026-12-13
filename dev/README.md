@@ -29,8 +29,9 @@ Building
   `ci.yml`, the same in `dev/docker/build.sh`), and CI fails on a new one.
   The Docker builds just count them (see `make.log`).  Not used: `-Wundef`
   (macros that configure leaves undefined are tested with both `#if` and
-  `#ifdef`), and `-Wconversion` and `-Wwrite-strings` (hundreds of
-  harmless reports).
+  `#ifdef`), `-Wswitch-enum` (it also wants the values `default:`
+  handles), and `-Wconversion`, `-Wsign-conversion` and `-Wwrite-strings`
+  (hundreds of reports).
 - Functions that take a format are declared `PRINTF_LIKE` in `cutil.h`, so
   the compiler checks the calls.  Never pass text from a user, a console or
   the config as the format: use `"%s"`.

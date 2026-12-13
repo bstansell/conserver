@@ -426,10 +426,10 @@ common_ret2:
     return ret;
 }
 
-void DestroyAccessList(ACCESS *pACList) {
-    if (pACList == (ACCESS *)0)
+void DestroyAccessList(ACCESS *pAC) {
+    if (pAC == (ACCESS *)0)
         return;
-    if (pACList->pcwho != (char *)0)
-        free(pACList->pcwho);
-    free(pACList);
+    if (pAC->pcwho != (char *)0)
+        free(pAC->pcwho);
+    free(pAC);
 }

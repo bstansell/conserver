@@ -33,7 +33,10 @@ mkdir -p "$out" && cp -a /src/. "$out/" && cd "$out" || exit 1
 
 # ASan's crypt() interceptor fools configure into skipping libcrypt, and
 # crypt() calls then jump to NULL, so link it explicitly
-warn="-Wall -Wextra -Wno-unused-parameter -Wformat=2 -Wstrict-prototypes -Wpointer-arith"   # keep in step with .github/workflows/ci.yml
+# keep in step with .github/workflows/ci.yml
+warn="-Wall -Wextra -Wno-unused-parameter -Wformat=2 -Wstrict-prototypes -Wpointer-arith"
+warn="$warn -Wshadow -Wnested-externs -Wcast-qual -Wcast-align -Wlogical-op"
+warn="$warn -Wbad-function-cast -Wstringop-overflow=4 -Wstack-protector"
 asan="-g -O1 -fsanitize=address -fno-omit-frame-pointer $warn"
 plain="-g -O2 $warn"
 case $variant in

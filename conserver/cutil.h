@@ -153,6 +153,7 @@ extern int line;           /* used by ParseFile */
 extern const char *file;   /* used by ParseFile */
 extern SECTION sections[]; /* used by ParseFile */
 extern int isMaster;
+extern STRING *allStrings;
 
 extern const char *StrTime(time_t *);
 extern void Debug(int, const char *, ...) PRINTF_LIKE(2, 3);
@@ -160,6 +161,7 @@ extern void Error(const char *, ...) PRINTF_LIKE(1, 2);
 extern void Msg(const char *, ...) PRINTF_LIKE(1, 2);
 extern void Verbose(const char *, ...) PRINTF_LIKE(1, 2);
 extern void SimpleSignal(int, void (*)(int));
+extern int FallBack(char **, int *);
 extern void RunAs(char *, uid_t, gid_t);
 extern int GetMaxFiles(void);
 extern char *FmtCtl(int, STRING *);
