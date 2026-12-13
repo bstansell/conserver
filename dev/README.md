@@ -93,6 +93,12 @@ complains, or a command hangs.  Run some with `./runtests NAME...` in
 `test/`; `KEEP=1` keeps the scratch directories.  It needs a C compiler
 (`$CC`, default `cc`) for `test/wire.c`.
 
+`make install-tests` installs the suite in `LIBEXECDIR/conserver/tests`,
+with `wire` already built, to test the installed binaries on a system
+without a compiler or the source (`runtests` there takes the same
+arguments).  A new file a test needs outside `test/t/` has to be added to
+that target in `Makefile.in`.
+
 Writing a test: `test/lib.sh` has the helpers (`start_server`, `con`,
 `con_in` and `con_from` to run `console`, `wire` to talk the protocol
 directly, `syntax_check` for `conserver -S -S`, `need_root` for a

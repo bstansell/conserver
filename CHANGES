@@ -5,6 +5,8 @@ version 8.4.1 (unreleased):
         - New --without-stripping configure option: install the binaries with their
           symbols, for distributions that split those into separate packages
           (suggested by jo-so)
+        - New "make install-tests": install the test suite, to run against the installed
+          binaries, such as on the target of a cross-compiled build (suggested by jo-so)
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,

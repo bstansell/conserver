@@ -7,6 +7,18 @@ mandir = @mandir@
 libdir = @libdir@
 includedir = @includedir@
 sysconfdir = @sysconfdir@
+sbindir = @sbindir@
+testsdir = @libexecdir@/conserver/tests
+srcdir = @srcdir@
+
+### Installation programs, and the compiler for install-tests
+INSTALL = @INSTALL@
+MKDIR = @MKDIR@
+CC = @CC@
+CFLAGS = @CFLAGS@
+CPPFLAGS = @CPPFLAGS@
+LDFLAGS = @LDFLAGS@
+LIBS = @LIBS@
 
 @SET_MAKE@
 
@@ -35,6 +47,22 @@ chat.install:
 test:
 	( cd test && ./runtests ) || exit 1
 
+# The tests, to run where the binaries are installed (for cross builds, or
+# a package's own checks): $(testsdir)/runtests.  They need no compiler there.
+install-tests:
+	$(MKDIR) $(DESTDIR)$(testsdir)/t
+	$(INSTALL) -m 0755 $(srcdir)/test/runtests $(DESTDIR)$(testsdir)
+	$(INSTALL) -m 0644 $(srcdir)/test/lib.sh $(DESTDIR)$(testsdir)
+	for f in $(srcdir)/test/t/*; do \
+		$(INSTALL) -m 0644 $$f $(DESTDIR)$(testsdir)/t || exit 1; \
+	done
+	$(CC) $(CFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $(DESTDIR)$(testsdir)/wire \
+		$(srcdir)/test/wire.c $(LIBS)
+	( echo 'CONSERVER=$(sbindir)/conserver'; \
+	  echo 'CONSOLE=$(bindir)/console'; \
+	  echo 'WIRE=$$TESTDIR/wire' ) >$(DESTDIR)$(testsdir)/installed
+	chmod 0644 $(DESTDIR)$(testsdir)/installed
+
 install:
 	for n in $(SUBDIRS); do \
 		( cd $$n && $(MAKE) $@ $(MAKE_FLAGS) ) || exit 1; \
@@ -51,4 +79,4 @@ distclean:
 	done
 	rm -f config.cache config.log config.status config.h Makefile
 
-.PHONY: autologin autologin.install clean distclean install all test
+.PHONY: autologin autologin.install clean distclean install install-tests all test
