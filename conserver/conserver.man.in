@@ -95,6 +95,10 @@ When also built with
 a client running as root, or as the user it logs in as, is accepted
 without a password (see
 .BR conserver.passwd (5)).
+The permissions of the sockets can be set with the
+.B socketmode
+option in
+.BR conserver.cf (5).
 Automatic client redirection is also disabled (as if the
 .B \-R
 option was used) since the client cannot communicate with remote servers.

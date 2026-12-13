@@ -22,6 +22,7 @@ typedef struct config {
     char *secondaryport;
     char *unifiedlog;
     int initdelay;
+    int socketmode; /* permissions of the Unix domain sockets, 0 = not set */
 #if HAVE_SETPROCTITLE
     FLAG setproctitle;
 #endif

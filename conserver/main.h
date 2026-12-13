@@ -52,6 +52,7 @@ extern CONFIG defConfig;
 extern CONSFILE *unifiedlog;
 #if USE_UNIX_DOMAIN_SOCKETS
 extern char *interface;
+extern int SetSocketMode(char *);
 #endif
 #if HAVE_OPENSSL
 extern SSL_CTX *ctx;

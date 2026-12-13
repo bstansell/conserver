@@ -76,6 +76,7 @@ CONFIG defConfig = {(STRING *)0,
                     0,
                     DEFBASEPORT,
                     (char *)0,
+                    0,
                     0
 #if HAVE_SETPROCTITLE
                     ,
@@ -1068,6 +1069,29 @@ void DumpDataStructures(void) {
     }
 }
 
+/* Set the permissions of a Unix domain socket, between bind() and listen()
+ * so nobody can connect before they're in place.  Returns 0 for success,
+ * -1 for error.
+ */
+#if USE_UNIX_DOMAIN_SOCKETS
+int SetSocketMode(char *path) {
+    int mode = config->socketmode;
+
+#ifdef TRUST_UDS_CRED
+    /* Allow everyone to connect, but we later auth them via SO_PEERCRED */
+    if (mode == 0)
+        mode = 0666;
+#endif
+    if (mode == 0) /* leave it to the umask */
+        return 0;
+    if (chmod(path, (mode_t)mode) == -1) {
+        Error("chmod(%s): %s", path, strerror(errno));
+        return -1;
+    }
+    return 0;
+}
+#endif
+
 /* This makes sure a directory exists and tries to create it if it
  * doesn't.  returns 0 for success, -1 for error
  */
@@ -1632,6 +1656,11 @@ int main(int argc, char **argv) {
         config->initdelay = pConfig->initdelay;
     else
         config->initdelay = defConfig.initdelay;
+
+    if (pConfig->socketmode != 0)
+        config->socketmode = pConfig->socketmode;
+    else
+        config->socketmode = defConfig.socketmode;
 
 #if HAVE_OPENSSL
     if (optConf->sslrequired != FLAGUNKNOWN)

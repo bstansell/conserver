@@ -1,0 +1,19 @@
+== values, in a syntax check
+-- 660
+ERROR: socketmode ignored - Unix domain sockets not compiled into code [c.cf:1]
+-- 0600
+ERROR: socketmode ignored - Unix domain sockets not compiled into code [c.cf:1]
+-- 777
+ERROR: socketmode ignored - Unix domain sockets not compiled into code [c.cf:1]
+-- 8
+ERROR: socketmode ignored - Unix domain sockets not compiled into code [c.cf:1]
+-- 0
+ERROR: socketmode ignored - Unix domain sockets not compiled into code [c.cf:1]
+-- 1777
+ERROR: socketmode ignored - Unix domain sockets not compiled into code [c.cf:1]
+-- -1
+ERROR: socketmode ignored - Unix domain sockets not compiled into code [c.cf:1]
+-- rw
+ERROR: socketmode ignored - Unix domain sockets not compiled into code [c.cf:1]
+-- 66x
+ERROR: socketmode ignored - Unix domain sockets not compiled into code [c.cf:1]
