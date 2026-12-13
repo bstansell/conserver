@@ -3,7 +3,7 @@
 conserver \- console server daemon
 .SH SYNOPSIS
 .B conserver
-.RB [ \-7dDEFhinoRSuvV ]
+.RB [ \-7dDEFhinoRSTuvV ]
 .RB [ \-a
 .IR type ]
 .RB [ \-m
@@ -437,6 +437,16 @@ IPMI connections will have the remote hostname.
 Unix domain sockets will have the path to the socket.
 Noop consoles will have nothing.
 .RE
+.TP
+.B \-T
+Leave the ``[\fItime\fP] conserver (\fIpid\fP): '' prefix off the server's
+messages, for when they go to something that adds its own, like
+.BR systemd-journald (8).
+The ``ERROR: '' and ``INFO: '' tags are still shown.
+Messages about options that come before
+.B \-T
+on the command line keep the prefix.
+Console logs aren't affected.
 .TP
 .B \-u
 Send unloved console output to

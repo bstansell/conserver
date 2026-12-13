@@ -1,0 +1,11 @@
+== an error, without and with -T
+[TIME] conserver (PID): ERROR: invalid keyword 'frobnicate' [bad.cf:1]
+ERROR: invalid keyword 'frobnicate' [bad.cf:1]
+== a debug message, with -T
+DEBUG: [readcfg.c:N] ConsoleBegin(one) [c.cf:2]
+== the server's log with -T, from the master and the group process
+0
+conserver.com version N
+started as USER
+INFO: group #1 pid N
+INFO: [one] pid N

@@ -7,6 +7,9 @@
 #   RECORD=1   write the output to t/NAME.out instead of comparing
 #   KEEP=1     keep the scratch directories (the path is printed)
 #
+# "make install-tests" installs this with the file installed, which says
+# where the installed binaries and an already built wire are.
+#
 # A test that can't run here (e.g. it needs Linux) calls skip.  In a
 # --with-uds build, t/NAME.uds.out, if there is one, takes the place of
 # t/NAME.out (touch it, then record, to start one).
@@ -15,14 +18,19 @@ cd "`dirname "$0"`" || exit 1
 TESTDIR=`pwd`
 CONSERVER=$TESTDIR/../conserver/conserver
 CONSOLE=$TESTDIR/../console/console
+WIRE=
+[ -f installed ] && . ./installed
 [ -x "$CONSERVER" ] && [ -x "$CONSOLE" ] ||
-    { echo "binaries do not exist - did you run make yet?"; exit 1; }
+    { echo "$CONSERVER or $CONSOLE does not exist - did you run make yet?"
+      exit 1; }
 
-# the raw protocol client, built once per run
-tools=`mktemp -d "${TMPDIR:-/tmp}/conserver-tools.XXXXXX"` || exit 1
-trap 'rm -rf "$tools"' 0
-WIRE=$tools/wire
-${CC:-cc} -o "$WIRE" wire.c || { echo "can't build wire.c"; exit 1; }
+# the raw protocol client, built once per run unless it's installed
+if [ -z "$WIRE" ]; then
+    tools=`mktemp -d "${TMPDIR:-/tmp}/conserver-tools.XXXXXX"` || exit 1
+    trap 'rm -rf "$tools"' 0
+    WIRE=$tools/wire
+    ${CC:-cc} -o "$WIRE" wire.c || { echo "can't build wire.c"; exit 1; }
+fi
 UDS=
 "$CONSERVER" -V 2>&1 | grep -Eq 'options:.*[ ,]uds(,|$)' && UDS=1
 export TESTDIR CONSERVER CONSOLE WIRE UDS

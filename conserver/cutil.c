@@ -24,6 +24,7 @@
 
 int fVerbose = 0, fErrorPrinted = 0;
 int isMultiProc = 0;
+int fNoLogPrefix = 0; /* leave the time, name and pid off messages */
 char *progname = "conserver package";
 pid_t thepid = 0;
 int fDebug = 0;
@@ -436,18 +437,25 @@ void FmtCtlStr(char *pcIn, int len, STRING *pcOut) {
     }
 }
 
+/* start a message with the program's name and, in the server, the time and
+ * pid (unless those were turned off because syslog or the like adds them)
+ */
+static void PrintPrefix(FILE *fp) {
+    if (!isMultiProc)
+        fprintf(fp, "%s: ", progname);
+    else if (!fNoLogPrefix)
+        fprintf(fp, "[%s] %s (%lu): ", StrTime((time_t *)0), progname,
+                (unsigned long)thepid);
+}
+
 void Debug(int level, char *fmt, ...) {
     va_list ap;
 
     if (fDebug < level)
         return;
     va_start(ap, fmt);
-    if (isMultiProc)
-        fprintf(stderr, "[%s] %s (%lu): DEBUG: [%s:%d] ", StrTime((time_t *)0),
-                progname, (unsigned long)thepid, debugFileName, debugLineNo);
-    else
-        fprintf(stderr, "%s: DEBUG: [%s:%d] ", progname, debugFileName,
-                debugLineNo);
+    PrintPrefix(stderr);
+    fprintf(stderr, "DEBUG: [%s:%d] ", debugFileName, debugLineNo);
     vfprintf(stderr, fmt, ap);
     fprintf(stderr, "\n");
     va_end(ap);
@@ -456,11 +464,9 @@ void Debug(int level, char *fmt, ...) {
 void Error(char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
+    PrintPrefix(stderr);
     if (isMultiProc)
-        fprintf(stderr, "[%s] %s (%lu): ERROR: ", StrTime((time_t *)0),
-                progname, (unsigned long)thepid);
-    else
-        fprintf(stderr, "%s: ", progname);
+        fprintf(stderr, "ERROR: ");
     vfprintf(stderr, fmt, ap);
     fprintf(stderr, "\n");
     va_end(ap);
@@ -470,11 +476,7 @@ void Error(char *fmt, ...) {
 void Msg(char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    if (isMultiProc)
-        fprintf(stdout, "[%s] %s (%lu): ", StrTime((time_t *)0), progname,
-                (unsigned long)thepid);
-    else
-        fprintf(stdout, "%s: ", progname);
+    PrintPrefix(stdout);
     vfprintf(stdout, fmt, ap);
     fprintf(stdout, "\n");
     va_end(ap);
@@ -487,11 +489,9 @@ void Verbose(char *fmt, ...) {
         return;
 
     va_start(ap, fmt);
+    PrintPrefix(stdout);
     if (isMultiProc)
-        fprintf(stdout, "[%s] %s (%lu): INFO: ", StrTime((time_t *)0), progname,
-                (unsigned long)thepid);
-    else
-        fprintf(stdout, "%s: ", progname);
+        fprintf(stdout, "INFO: ");
     vfprintf(stdout, fmt, ap);
     fprintf(stdout, "\n");
     va_end(ap);
