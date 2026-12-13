@@ -1,6 +1,12 @@
                                 CHANGES
                                 =======
 
+version 8.4.1 (unreleased):
+        - SECURITY: text typed in a logfile note (^Ecn) was used as a printf-style format, so
+          any user who could attach to a console, even read-only, could crash the process
+          managing its group with a note like "%s%s%s", or copy parts of its memory to the
+          log with "%x"
+
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,
         checking the documentation against the code, writing tests, and setting up
