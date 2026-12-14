@@ -187,6 +187,8 @@ typedef struct consent { /* console information                  */
     FLAG sentDoEcho;          /* have we sent telnet DO ECHO cmd?     */
     FLAG sentDoSGA;           /* have we sent telnet DO SGA cmd?      */
     unsigned short autoReUp;  /* is it coming back up automatically?  */
+    unsigned long initTicket; /* place in line for initdelay, 0: none */
+    FLAG initAuto;            /* was it put in line automatically?    */
     FLAG downHard;            /* did it go down unexpectedly?         */
     unsigned short nolog;     /* don't log output                     */
     unsigned short fup;       /* we setup this line?                  */

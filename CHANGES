@@ -40,6 +40,10 @@ version 8.4.1 (unreleased):
           later
         - --with-freeipmi builds: fix the -v message for opening an IPMI console, which left
           out the host name ("(null)") and could crash
+        - initdelay: a console that fails no longer keeps taking the turns of those waiting
+          after it, which then never started; it's retried every minute, as without
+          initdelay, or not at all with -F.  Waiting consoles no longer bring back one
+          taken down with ^Ecd (reported by Mitchell Augustin @MitchellAugustin)
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,

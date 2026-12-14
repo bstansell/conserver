@@ -906,13 +906,34 @@ static void UpdateDelay(CONSENT *pCE) {
     delays = d;
 }
 
+/* is another console of the same initdelay group ahead of this one? */
+static int InitBehind(GRPENT *pGE, CONSENT *pCE) {
+    CONSENT *pOther;
+    const char *host = pCE->host != (char *)0 ? pCE->host : "";
+
+    for (pOther = pGE->pCElist; pOther != (CONSENT *)0;
+         pOther = pOther->pCEnext) {
+        if (pOther->initTicket != 0 && pOther->initTicket < pCE->initTicket &&
+            strcmp(host, pOther->host != (char *)0 ? pOther->host : "") == 0)
+            return 1;
+    }
+    return 0;
+}
+
+/* bring up consoles that are down.  automatic is
+ *    0  all of them (at startup, or after a signal)
+ *    1  those marked to come back up (autoReUp), every minute
+ *    2  all of them, every reinitcheck seconds
+ *   -1  those still waiting for their turn (initdelay)
+ * Each console gets a ticket here, and loses it when it has had its try,
+ * so one that fails waits for the next round (0, 1 or 2) like any other,
+ * and then gets in line behind those still waiting.
+ */
 static void ReUp(GRPENT *pGE, short automatic) {
+    static unsigned long lastTicket = 0;
     CONSENT *pCE;
-    int autoReUp;
     time_t tyme;
     short retry;
-    static short autoup = 0;
-    short wasAuto = 0;
 
     if ((GRPENT *)0 == pGE)
         return;
@@ -923,9 +944,17 @@ static void ReUp(GRPENT *pGE, short automatic) {
     if ((automatic == 2) && (!config->reinitcheck || (tyme < timers[T_REINIT])))
         return;
 
-    if (automatic == -1)
-        wasAuto = autoup;
-    autoup = 0;
+    for (pCE = pGE->pCElist; pCE != (CONSENT *)0; pCE = pCE->pCEnext) {
+        if (pCE->fup || pCE->ondemand == FLAGTRUE) {
+            pCE->initTicket = 0;
+            continue;
+        }
+        if (pCE->initTicket != 0 || automatic == -1 ||
+            (automatic == 1 && !pCE->autoReUp))
+            continue;
+        pCE->initTicket = ++lastTicket;
+        pCE->initAuto = automatic > 0 ? FLAGTRUE : FLAGFALSE;
+    }
 
     /* we loop here 'cause the init process could take a bit of time
      * (depending on how many things we init in the run through the
@@ -936,10 +965,9 @@ static void ReUp(GRPENT *pGE, short automatic) {
     do {
         retry = 0;
         for (pCE = pGE->pCElist; pCE != (CONSENT *)0; pCE = pCE->pCEnext) {
-            short updateDelay = 0;
+            unsigned short autoReUp = pCE->autoReUp;
 
-            if (pCE->fup || pCE->ondemand == FLAGTRUE ||
-                (automatic == 1 && !pCE->autoReUp))
+            if (pCE->initTicket == 0)
                 continue;
             if (config->initdelay > 0) {
                 time_t t;
@@ -948,19 +976,18 @@ static void ReUp(GRPENT *pGE, short automatic) {
                         timers[T_INITDELAY] > t)
                         timers[T_INITDELAY] = t;
                     continue;
-                } else {
-                    updateDelay = retry = 1;
                 }
+                retry = 1;
+                if (InitBehind(pGE, pCE))
+                    continue;
             }
-            autoReUp = pCE->autoReUp;
-            if (automatic > 0 || wasAuto) {
+            if (pCE->initAuto == FLAGTRUE)
                 Msg("[%s] automatic reinitialization", pCE->server);
-                autoup = 1;
-            }
             ConsInit(pCE);
-            if (updateDelay)
+            pCE->initTicket = 0;
+            if (config->initdelay > 0)
                 UpdateDelay(pCE);
-            if (!pCE->fup && automatic > 0)
+            if (!pCE->fup && pCE->initAuto == FLAGTRUE)
                 pCE->autoReUp = autoReUp;
         }
     } while (retry);
@@ -970,7 +997,7 @@ static void ReUp(GRPENT *pGE, short automatic) {
         if (config->reinitcheck)
             timers[T_REINIT] = tyme + config->reinitcheck;
     }
-    if (!fNoautoreup)
+    if (!fNoautoreup && automatic != -1)
         timers[T_AUTOUP] = tyme + 60;
 }
 
