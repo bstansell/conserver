@@ -34,6 +34,8 @@ version 8.4.1 (unreleased):
           can't be read
         - Fix "make test" occasionally failing in the basic test ("no prompt"), when a
           5-minute log mark was written at the wrong moment
+        - Fix connections to servers without sslcredentials in builds with LibreSSL 3.4 or
+          later
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,

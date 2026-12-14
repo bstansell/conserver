@@ -158,6 +158,12 @@ void SetupSSL(void) {
             ciphers = "ALL:!LOW:!EXP:!MD5:!aNULL:@STRENGTH";
         } else {
             ciphers = "ALL:aNULL:!LOW:!EXP:!MD5:@STRENGTH" CIPHER_SEC0;
+#ifdef SSL_OP_NO_TLSv1_3
+            /* TLS 1.3 needs a certificate.  OpenSSL uses 1.2 without one,
+             * but LibreSSL fails.
+             */
+            SSL_CTX_set_options(ctx, SSL_OP_NO_TLSv1_3);
+#endif
         }
         if (config->sslcacertificatefile != (char *)0) {
             STACK_OF(X509_NAME) * cert_names;
