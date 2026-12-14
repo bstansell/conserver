@@ -30,6 +30,8 @@ version 8.4.1 (unreleased):
           listening on it
         - Fix messages that printed values of the wrong size or type (process IDs, logfile
           sizes, console idle timeouts), and report a failure to truncate a rolled logfile
+        - --with-trust-uds-cred builds: log the actual reason when the client's credentials
+          can't be read
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,
