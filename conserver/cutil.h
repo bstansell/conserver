@@ -13,12 +13,14 @@
 #if OPENSSL_VERSION_NUMBER < 0x10100000L
 #define TLS_method SSLv23_method
 #endif /* OPENSSL_VERSION_NUMBER < 0x10100000L */
-#if (OPENSSL_VERSION_NUMBER < 0x10100000L) || defined(LIBRESSL_VERSION_NUMBER)
+/* LibreSSL has security levels from 3.6.0 on, and rejects this before */
+#if (OPENSSL_VERSION_NUMBER < 0x10100000L) ||                                  \
+    (defined(LIBRESSL_VERSION_NUMBER) &&                                       \
+     LIBRESSL_VERSION_NUMBER < 0x3060000fL)
 #define CIPHER_SEC0
 #else
 #define CIPHER_SEC0 ":@SECLEVEL=0"
-#endif /* OPENSSL_VERSION_NUMBER < 0x10100000L ||                              \
-          defined(LIBRESSL_VERSION_NUMBER) */
+#endif
 #endif
 #if HAVE_GSSAPI
 #include <gssapi/gssapi.h>
