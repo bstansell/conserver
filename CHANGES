@@ -23,6 +23,11 @@ version 8.4.1 (unreleased):
           binaries, such as on the target of a cross-compiled build (suggested by jo-so)
         - New -T server option: leave the time, program name and pid off log messages,
           for when journald or the like already adds them (suggested by jo-so)
+        - New socketmode config option: set the permissions of the Unix domain sockets in
+          --with-uds builds, rather than changing the server's umask, which also affects
+          its log and pid files (suggested by jo-so)
+        - --with-trust-uds-cred builds: set the master socket's permissions before
+          listening on it
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,

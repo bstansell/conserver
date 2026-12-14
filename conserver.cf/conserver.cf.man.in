@@ -339,6 +339,7 @@ When the configuration is reread, changes to
 .BR primaryport ,
 .BR secondaryport ,
 .BR setproctitle ,
+.BR socketmode ,
 .BR sslcacertificatefile ,
 .BR sslcredentials ,
 and
@@ -448,6 +449,22 @@ consoles it is managing.
 The operating system must support the
 .BR setproctitle ()
 call.
+.TP
+\f3socketmode\fP \f2mode\fP
+.br
+Set the permissions of the Unix domain sockets clients connect to, as an
+octal number from 1 to 777 (for example, ``660'' to only allow the
+server's user and group).
+Clients need write permission to connect, on most systems.
+This only applies when conserver was built with
+.BR --with-uds ;
+otherwise it is ignored, with an error message.
+By default, the permissions depend on the server's umask or, if it was
+built with
+.BR --with-trust-uds-cred ,
+are 666.
+Permissions only control who can connect: clients are still
+authenticated as usual.
 .TP
 \f3sslcredentials\fP \f2filename\fP
 .br

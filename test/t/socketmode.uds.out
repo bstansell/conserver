@@ -1,0 +1,28 @@
+== values, in a syntax check
+-- 660
+-- 0600
+-- 777
+-- 8
+ERROR: invalid socketmode value `8' [c.cf:1]
+-- 0
+ERROR: invalid socketmode value `0' [c.cf:1]
+-- 1777
+ERROR: invalid socketmode value `1777' [c.cf:1]
+-- -1
+ERROR: invalid socketmode value `-1' [c.cf:1]
+-- rw
+ERROR: invalid socketmode value `rw' [c.cf:1]
+-- 66x
+ERROR: invalid socketmode value `66x' [c.cf:1]
+== sockets with mode 660, log with the umask's
+0 srw-rw----
+1 srw-rw----
+-rw-------
+1
+== a reread warns, and new groups keep the mode
+1
+0 srw-rw----
+1 srw-rw----
+2 srw-rw----
+-- the same again: no new warning
+1

@@ -763,15 +763,15 @@ void Master(void) {
         Error("Master(): bind(%s): %s", master_port.sun_path, strerror(errno));
         return;
     }
+    if (SetSocketMode(master_port.sun_path) == -1) {
+        unlink(master_port.sun_path);
+        return;
+    }
     if (listen(msfd, SOMAXCONN) < 0) {
         Error("Master(): listen(%s): %s", master_port.sun_path,
               strerror(errno));
         return;
     }
-#ifdef TRUST_UDS_CRED
-    /* Allow everyone to connect, but we later auth them via SO_PEERCRED */
-    chmod(master_port.sun_path, 0666);
-#endif
 
 #else
     master_port.sin_family = AF_INET;

@@ -4942,10 +4942,10 @@ void Spawn(GRPENT *pGE, int msfd) {
         Error("Spawn(): bind(%s): %s", lstn_port.sun_path, strerror(errno));
         Bye(EX_OSERR);
     }
-#ifdef TRUST_UDS_CRED
-    /* Allow everyone to connect, but we later auth them via SO_PEERCRED */
-    chmod(lstn_port.sun_path, 0666);
-#endif
+    if (SetSocketMode(lstn_port.sun_path) == -1) {
+        unlink(lstn_port.sun_path);
+        Bye(EX_OSERR);
+    }
 
     pGE->port = pGE->id;
 #else
