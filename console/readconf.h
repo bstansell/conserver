@@ -36,6 +36,6 @@ extern CONFIG *pConfig;
 extern TERM *pTerm;
 extern SUBST *substData;
 
-extern void ReadConf(char *, FLAG);
+extern void ReadConf(const char *, FLAG);
 extern void DestroyConfig(CONFIG *);
 extern void DestroyTerminal(TERM *);

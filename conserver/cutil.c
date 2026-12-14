@@ -25,7 +25,7 @@
 int fVerbose = 0, fErrorPrinted = 0;
 int isMultiProc = 0;
 int fNoLogPrefix = 0; /* leave the time, name and pid off messages */
-char *progname = "conserver package";
+const char *progname = "conserver package";
 pid_t thepid = 0;
 int fDebug = 0;
 STRING *allStrings = (STRING *)0;
@@ -38,7 +38,7 @@ fd_set rinit;
 fd_set winit;
 int maxfd = 0;
 int debugLineNo = 0;
-char *debugFileName = (char *)0;
+const char *debugFileName = (char *)0;
 int isMaster = 1;
 
 /* in the routines below (the init code) we can bomb if malloc fails	(ksb)
@@ -46,8 +46,10 @@ int isMaster = 1;
 void OutOfMem(void) {
     static char acNoMem[] = ": out of memory\n";
 
-    write(2, progname, strlen(progname));
-    write(2, acNoMem, sizeof(acNoMem) - 1);
+    if (write(2, progname, strlen(progname)) < 0 ||
+        write(2, acNoMem, sizeof(acNoMem) - 1) < 0) {
+        /* nothing more we can do */
+    }
     exit(EX_UNAVAILABLE);
 }
 
@@ -90,7 +92,7 @@ char *BuildStringChar(const char ch, STRING *msg) {
             msg->allocated += STRING_ALLOC_SIZE * sizeof(char);
             msg->string = (char *)realloc(msg->string, msg->allocated);
         }
-        CONDDEBUG((3, "BuildStringChar(): 0x%lx tried allocating %lu bytes",
+        CONDDEBUG((3, "BuildStringChar(): %p tried allocating %d bytes",
                    (void *)msg, msg->allocated));
         if (msg->string == (char *)0)
             OutOfMem();
@@ -98,12 +100,12 @@ char *BuildStringChar(const char ch, STRING *msg) {
     if (msg->used) {
         msg->string[msg->used - 1] = ch;   /* overwrite NULL and */
         msg->string[msg->used++] = '\000'; /* increment by one */
-        CONDDEBUG((3, "BuildStringChar(): 0x%lx added 1 char (%d/%d now)",
+        CONDDEBUG((3, "BuildStringChar(): %p added 1 char (%d/%d now)",
                    (void *)msg, msg->used, msg->allocated));
     } else {
         msg->string[msg->used++] = ch;     /* no NULL, so store stuff */
         msg->string[msg->used++] = '\000'; /* and increment by two */
-        CONDDEBUG((3, "BuildStringChar(): 0x%lx added 2 chars (%d/%d now)",
+        CONDDEBUG((3, "BuildStringChar(): %p added 2 chars (%d/%d now)",
                    (void *)msg, msg->used, msg->allocated));
     }
     return msg->string;
@@ -116,7 +118,7 @@ char *BuildString(const char *str, STRING *msg) {
         msg->used = 0;
         if (msg->string != (char *)0)
             msg->string[0] = '\000';
-        CONDDEBUG((3, "BuildString(): 0x%lx reset", (void *)msg));
+        CONDDEBUG((3, "BuildString(): %p reset", (void *)msg));
         return msg->string;
     }
     if (msg->used) /* string or string + null? */
@@ -134,7 +136,7 @@ char *BuildString(const char *str, STRING *msg) {
                 STRING_ALLOC_SIZE * sizeof(char);
             msg->string = (char *)realloc(msg->string, msg->allocated);
         }
-        CONDDEBUG((3, "BuildString(): 0x%lx tried allocating %lu bytes",
+        CONDDEBUG((3, "BuildString(): %p tried allocating %d bytes",
                    (void *)msg, msg->allocated));
         if (msg->string == (char *)0)
             OutOfMem();
@@ -153,8 +155,8 @@ char *BuildString(const char *str, STRING *msg) {
         bcopy(str, msg->string, len);
 #endif
     msg->used += len;
-    CONDDEBUG((3, "BuildString(): 0x%lx added %d chars (%d/%d now)",
-               (void *)msg, len, msg->used, msg->allocated));
+    CONDDEBUG((3, "BuildString(): %p added %d chars (%d/%d now)", (void *)msg,
+               len, msg->used, msg->allocated));
     return msg->string;
 }
 
@@ -165,7 +167,7 @@ char *BuildStringN(const char *str, int n, STRING *msg) {
         msg->used = 0;
         if (msg->string != (char *)0)
             msg->string[0] = '\000';
-        CONDDEBUG((3, "BuildStringN(): 0x%lx reset", (void *)msg));
+        CONDDEBUG((3, "BuildStringN(): %p reset", (void *)msg));
         return msg->string;
     }
     if (n <= 0)
@@ -185,7 +187,7 @@ char *BuildStringN(const char *str, int n, STRING *msg) {
                 STRING_ALLOC_SIZE * sizeof(char);
             msg->string = (char *)realloc(msg->string, msg->allocated);
         }
-        CONDDEBUG((3, "BuildStringN(): 0x%lx tried allocating %lu bytes",
+        CONDDEBUG((3, "BuildStringN(): %p tried allocating %d bytes",
                    (void *)msg, msg->allocated));
         if (msg->string == (char *)0)
             OutOfMem();
@@ -198,8 +200,8 @@ char *BuildStringN(const char *str, int n, STRING *msg) {
     /* add a NULL */
     msg->string[(msg->used ? msg->used - 1 : 0) + n] = '\000';
     msg->used += len;
-    CONDDEBUG((3, "BuildStringN(): 0x%lx added %d chars (%d/%d now)",
-               (void *)msg, len, msg->used, msg->allocated));
+    CONDDEBUG((3, "BuildStringN(): %p added %d chars (%d/%d now)", (void *)msg,
+               len, msg->used, msg->allocated));
     return msg->string;
 }
 
@@ -241,8 +243,8 @@ void InitString(STRING *msg) {
 void DestroyString(STRING *msg) {
     if (msg->prev == (STRING *)0 && msg->next == (STRING *)0 &&
         allStrings != msg) {
-        CONDDEBUG((3, "DestroyString(): 0x%lx non-pooled string destroyed",
-                   (void *)msg, stringCount));
+        CONDDEBUG((3, "DestroyString(): %p non-pooled string destroyed",
+                   (void *)msg));
     } else {
         if (msg->prev != (STRING *)0)
             msg->prev->next = msg->next;
@@ -252,7 +254,7 @@ void DestroyString(STRING *msg) {
             allStrings = msg->next;
         }
         stringCount--;
-        CONDDEBUG((3, "DestroyString(): 0x%lx string destroyed (count==%d)",
+        CONDDEBUG((3, "DestroyString(): %p string destroyed (count==%d)",
                    (void *)msg, stringCount));
     }
     if (msg->allocated)
@@ -272,7 +274,7 @@ STRING *AllocString(void) {
     InitString(s);
     stringCount++;
     CONDDEBUG(
-        (3, "AllocString(): 0x%lx created string #%d", (void *)s, stringCount));
+        (3, "AllocString(): %p created string #%d", (void *)s, stringCount));
     return s;
 }
 
@@ -410,7 +412,7 @@ char *FmtCtl(int ci, STRING *pcIn) {
     return pcIn->string;
 }
 
-void FmtCtlStr(char *pcIn, int len, STRING *pcOut) {
+void FmtCtlStr(const char *pcIn, int len, STRING *pcOut) {
     unsigned char c;
 
     BuildString((char *)0, pcOut);
@@ -448,7 +450,7 @@ static void PrintPrefix(FILE *fp) {
                 (unsigned long)thepid);
 }
 
-void Debug(int level, char *fmt, ...) {
+void Debug(int level, const char *fmt, ...) {
     va_list ap;
 
     if (fDebug < level)
@@ -461,7 +463,7 @@ void Debug(int level, char *fmt, ...) {
     va_end(ap);
 }
 
-void Error(char *fmt, ...) {
+void Error(const char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
     PrintPrefix(stderr);
@@ -473,7 +475,7 @@ void Error(char *fmt, ...) {
     fErrorPrinted = 1;
 }
 
-void Msg(char *fmt, ...) {
+void Msg(const char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
     PrintPrefix(stdout);
@@ -482,7 +484,7 @@ void Msg(char *fmt, ...) {
     va_end(ap);
 }
 
-void Verbose(char *fmt, ...) {
+void Verbose(const char *fmt, ...) {
     va_list ap;
 
     if (!fVerbose)
@@ -948,7 +950,7 @@ int FileRead(CONSFILE *cfp, void *buf, int len) {
 }
 
 /* returns: -1 on error or eof, >= 0 for valid reads */
-int FileWrite(CONSFILE *cfp, FLAG bufferonly, char *buf, int len) {
+int FileWrite(CONSFILE *cfp, FLAG bufferonly, const char *buf, int len) {
     int len_orig = len;
     int len_out = 0;
     int retval = 0;
@@ -1203,7 +1205,7 @@ int FileBufEmpty(CONSFILE *cfp) {
     return (cfp->wbuf->used <= 1);
 }
 
-void VWrite(CONSFILE *cfp, FLAG bufferonly, STRING *str, char *fmt,
+void VWrite(CONSFILE *cfp, FLAG bufferonly, STRING *str, const char *fmt,
             va_list ap) {
     int s, l, e;
     char c;
@@ -1234,8 +1236,7 @@ void VWrite(CONSFILE *cfp, FLAG bufferonly, STRING *str, char *fmt,
             continue;
         }
         if (e) {
-            unsigned long i;
-            int u;
+            unsigned long i, u;
             char *p;
             char cc;
             if (c >= '0' && c <= '9') {
@@ -1272,16 +1273,16 @@ void VWrite(CONSFILE *cfp, FLAG bufferonly, STRING *str, char *fmt,
                     if (p == (char *)0)
                         p = "(null)";
                     {
-                        int l = strlen(p);
-                        int c;
-                        if (fmtpre > 0 && fmtpre < l)
-                            l = fmtpre;
+                        int len = strlen(p);
+                        int pad;
+                        if (fmtpre > 0 && fmtpre < len)
+                            len = fmtpre;
                         if (fminus != 0)
-                            BuildStringN(p, l, output);
-                        for (c = l; c < fmtlen; c++)
+                            BuildStringN(p, len, output);
+                        for (pad = len; pad < fmtlen; pad++)
                             BuildStringChar(' ', output);
                         if (fminus == 0)
-                            BuildStringN(p, l, output);
+                            BuildStringN(p, len, output);
                     }
                     break;
                 case 'd':
@@ -1324,10 +1325,10 @@ void VWrite(CONSFILE *cfp, FLAG bufferonly, STRING *str, char *fmt,
                     }
 
                     {
-                        int l = msg->used - 1;
+                        int len = msg->used - 1;
                         if (fminus != 0)
                             BuildString(msg->string, output);
-                        for (; l < fmtlen; l++) {
+                        for (; len < fmtlen; len++) {
                             if (padzero == 0 || fminus != 0)
                                 BuildStringChar(' ', output);
                             else
@@ -1375,10 +1376,10 @@ void VWrite(CONSFILE *cfp, FLAG bufferonly, STRING *str, char *fmt,
                     }
 
                     {
-                        int l = msg->used - 1;
+                        int len = msg->used - 1;
                         if (fminus != 0)
                             BuildString(msg->string, output);
-                        for (; l < fmtlen; l++) {
+                        for (; len < fmtlen; len++) {
                             if (padzero == 0 || fminus != 0)
                                 BuildStringChar(' ', output);
                             else
@@ -1414,7 +1415,7 @@ void VWrite(CONSFILE *cfp, FLAG bufferonly, STRING *str, char *fmt,
     }
 }
 
-char *BuildStringPrint(STRING *str, char *fmt, ...) {
+char *BuildStringPrint(STRING *str, const char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
     VWrite((CONSFILE *)0, FLAGFALSE, str, fmt, ap);
@@ -1425,7 +1426,7 @@ char *BuildStringPrint(STRING *str, char *fmt, ...) {
         return str->string;
 }
 
-char *BuildTmpStringPrint(char *fmt, ...) {
+char *BuildTmpStringPrint(const char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
     if (mymsg == (STRING *)0)
@@ -1435,11 +1436,11 @@ char *BuildTmpStringPrint(char *fmt, ...) {
     return mymsg->string;
 }
 
-void FileVWrite(CONSFILE *cfp, FLAG bufferonly, char *fmt, va_list ap) {
+void FileVWrite(CONSFILE *cfp, FLAG bufferonly, const char *fmt, va_list ap) {
     VWrite(cfp, bufferonly, (STRING *)0, fmt, ap);
 }
 
-void FilePrint(CONSFILE *cfp, FLAG bufferonly, char *fmt, ...) {
+void FilePrint(CONSFILE *cfp, FLAG bufferonly, const char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
     FileVWrite(cfp, bufferonly, fmt, ap);
@@ -1825,7 +1826,7 @@ void ProbeInterfaces(in_addr_t bindAddr) {
         ifr = (struct ifreq *)&ifc.ifc_buf[r];
         sa = (struct sockaddr *)&ifr->ifr_addr;
         /* don't use less than a ifreq sized chunk */
-        if ((ifc.ifc_len - r) < sizeof(*ifr))
+        if ((ifc.ifc_len - r) < (int)sizeof(*ifr))
             break;
 #ifdef HAVE_SA_LEN
 #ifdef __FreeBSD__
@@ -2274,7 +2275,7 @@ int ParseIACBuf(CONSFILE *cfp, void *msg, int *len) {
         else {
             if (b[i] != OB_IAC)
                 Error("ParseIACBuf(): fd %d: unrecognized quoted-OB_IAC char",
-                      cfp->fd, strerror(errno));
+                      cfp->fd);
             l = 1;
         }
         *len = *len - i - 1 + l;
@@ -2335,10 +2336,10 @@ typedef enum tokens {
 } TOKEN;
 
 int line = 1; /* current line number */
-char *file = (char *)0;
+const char *file = (char *)0;
 
 TOKEN
-GetWord(FILE *fp, int *line, short spaceok, STRING *word) {
+GetWord(FILE *fp, int *pLine, short spaceok, STRING *word) {
     int c;
     short backslash = 0;
     short quote = 0;
@@ -2356,7 +2357,7 @@ GetWord(FILE *fp, int *line, short spaceok, STRING *word) {
     BuildString((char *)0, word);
     while ((c = fgetc(fp)) != EOF) {
         if (c == '\n') {
-            (*line)++;
+            (*pLine)++;
             if (checkInc == -2 || checkInc == 0)
                 checkInc = -1;
         }
@@ -2494,7 +2495,7 @@ GetWord(FILE *fp, int *line, short spaceok, STRING *word) {
     return DONE;
 }
 
-void ParseFile(char *filename, FILE *fp, int level) {
+void ParseFile(const char *filename, FILE *fp, int level) {
     /* things that should be used between recursions */
     static STATES state = START;
     static STRING *word = (STRING *)0;
@@ -2503,7 +2504,7 @@ void ParseFile(char *filename, FILE *fp, int level) {
     static int keyIndex = 0;
 
     /* other stuff that's local to each recursion */
-    char *p;
+    const char *p;
     TOKEN token = DONE;
     int nextline = 1; /* "next" line number */
 
@@ -2538,7 +2539,7 @@ void ParseFile(char *filename, FILE *fp, int level) {
                           strerror(errno));
             } else {
                 char *fname;
-                char *sfile;
+                const char *sfile;
                 int sline;
                 /* word gets destroyed, so save the name */
                 fname = StrDup(word->string);
@@ -2769,7 +2770,8 @@ void ParseFile(char *filename, FILE *fp, int level) {
     }
 }
 
-void ProcessSubst(SUBST *s, char **repl, char **str, char *name, char *id) {
+void ProcessSubst(SUBST *s, char **repl, char **str, const char *name,
+                  char *id) {
     /*
      * (CONSENT *pCE) and (char **repl) are used when a replacement is to
      * actually happen...repl is the string to munch, pCE holds the data.
@@ -2866,7 +2868,7 @@ void ProcessSubst(SUBST *s, char **repl, char **str, char *name, char *id) {
     subst_err:
         if (isMaster)
             Error("invalid `%s' specification `%s' (char #%d: `%c') [%s:%d]",
-                  name, id, (p - id) + 1, *p, file, line);
+                  name, id, (int)(p - id) + 1, *p, file, line);
         return;
     }
 
@@ -2906,7 +2908,6 @@ void ProcessSubst(SUBST *s, char **repl, char **str, char *name, char *id) {
                     /* throw in the string */
                     BuildString(c, result);
                 } else {
-                    int i = 0;
                     unsigned short port = 0;
                     unsigned short base = 0;
                     int padzero = 0;
@@ -2917,6 +2918,7 @@ void ProcessSubst(SUBST *s, char **repl, char **str, char *name, char *id) {
                     BuildString((char *)0, num);
 
                     /* this should never return zero, but just in case */
+                    i = 0;
                     if ((*s->value)(*r, (char **)0, &i) == 0)
                         port = 0;
                     else
@@ -2994,7 +2996,7 @@ void ProcessSubst(SUBST *s, char **repl, char **str, char *name, char *id) {
     return;
 }
 
-char *MyVersion(void) {
+const char *MyVersion(void) {
     static STRING *version = (STRING *)0;
     if (version != (STRING *)0)
         return version->string;

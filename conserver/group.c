@@ -73,6 +73,8 @@
 #include <security/pam_appl.h>
 #endif
 
+extern char **environ;
+
 /* flags that a signal has occurred */
 static sig_atomic_t fSawChldHUP = 0, fSawReUp = 0, fSawGoAway = 0,
                     fSawReapVirt = 0, fSawChldUSR2 = 0;
@@ -84,7 +86,7 @@ time_t timers[T_MAX];
 static unsigned long dmallocMarkClientConnection = 0;
 #endif
 
-void SendIWaitClientsMsg(CONSENT *pCE, char *message) {
+void SendIWaitClientsMsg(CONSENT *pCE, const char *message) {
     CONSCLIENT *pCL;
 
     if ((CONSENT *)0 == pCE) {
@@ -99,7 +101,7 @@ void SendIWaitClientsMsg(CONSENT *pCE, char *message) {
     }
 }
 
-void SendClientsMsg(CONSENT *pCE, char *message) {
+void SendClientsMsg(CONSENT *pCE, const char *message) {
     CONSCLIENT *pCL;
 
     if ((CONSENT *)0 == pCE) {
@@ -212,7 +214,8 @@ void ClientWantsWrite(CONSCLIENT *pCL) {
     pCE->pCLon = pCL;
 }
 
-void DisconnectClient(GRPENT *pGE, CONSCLIENT *pCL, char *message, FLAG force) {
+void DisconnectClient(GRPENT *pGE, CONSCLIENT *pCL, const char *message,
+                      FLAG force) {
     CONSENT *pCEServing;
 
     if (pGE == (GRPENT *)0 || pCL == (CONSCLIENT *)0) {
@@ -327,7 +330,7 @@ int DisconnectCertainClients(GRPENT *pGE, char *admin, char *who) {
     return count;
 }
 
-void DisconnectAllClients(GRPENT *pGE, char *message) {
+void DisconnectAllClients(GRPENT *pGE, const char *message) {
     CONSCLIENT *pCL;
 
     if ((GRPENT *)0 == pGE) {
@@ -367,7 +370,7 @@ void DestroyConsentUsers(CONSENTUSERS **cu) {
     }
 }
 
-CONSENTUSERS *ConsentFindUser(CONSENTUSERS *pCU, char *id) {
+CONSENTUSERS *ConsentFindUser(CONSENTUSERS *pCU, const char *id) {
     short close = 0;
     struct group *g = (struct group *)0;
     struct passwd *pwd = (struct passwd *)0;
@@ -605,10 +608,10 @@ int QuietConv(int num_msg, const struct pam_message **msg,
               struct pam_response **resp, void *appdata_ptr) {
     int i;
     struct pam_response *response = NULL;
-    char *pcUser;
-    char *pcWord;
-    pcUser = ((char **)appdata_ptr)[0];
-    pcWord = ((char **)appdata_ptr)[1];
+    const char *pcUser;
+    const char *pcWord;
+    pcUser = ((const char **)appdata_ptr)[0];
+    pcWord = ((const char **)appdata_ptr)[1];
 
     if (num_msg <= 0)
         return PAM_CONV_ERR;
@@ -654,7 +657,7 @@ int QuietConv(int num_msg, const struct pam_message **msg,
  * look up passwd in shadow file if we have to, if we are
  * given a special epass try it first.
  */
-int CheckPass(char *pcUser, char *pcWord, FLAG empty_check) {
+int CheckPass(char *pcUser, const char *pcWord, FLAG empty_check) {
     if (pcWord == (char *)0) {
         pcWord = "";
     }
@@ -662,7 +665,7 @@ int CheckPass(char *pcUser, char *pcWord, FLAG empty_check) {
     if (empty_check == FLAGTRUE)
         return AUTH_INVALID;
     int pam_error;
-    char *appdata[2];
+    const char *appdata[2];
     static pam_handle_t *pamh = (pam_handle_t *)0;
     struct pam_conv conv;
     appdata[0] = pcUser;
@@ -971,7 +974,7 @@ static void ReUp(GRPENT *pGE, short automatic) {
         timers[T_AUTOUP] = tyme + 60;
 }
 
-void TagLogfile(const CONSENT *pCE, char *fmt, ...) {
+void TagLogfile(const CONSENT *pCE, const char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
 
@@ -984,7 +987,7 @@ void TagLogfile(const CONSENT *pCE, char *fmt, ...) {
     va_end(ap);
 }
 
-void TagLogfileAct(const CONSENT *pCE, char *fmt, ...) {
+void TagLogfileAct(const CONSENT *pCE, const char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
 
@@ -1028,11 +1031,11 @@ static void RollLogs(GRPENT *pGE) {
             continue;
         if (pCE->logfilemax > 1024) {
             if (pCE->logfilemax > 0x100000)
-                Msg("[%s] logfile exceeds %dMB: rolling", pCE->server,
-                    pCE->logfilemax / 0x100000);
+                Msg("[%s] logfile exceeds %ldMB: rolling", pCE->server,
+                    (long)(pCE->logfilemax / 0x100000));
             else
-                Msg("[%s] logfile exceeds %dKB: rolling", pCE->server,
-                    pCE->logfilemax / 1024);
+                Msg("[%s] logfile exceeds %ldKB: rolling", pCE->server,
+                    (long)(pCE->logfilemax / 1024));
         }
 
         if (pCE->logfilemax < 4000)
@@ -1080,7 +1083,9 @@ static void RollLogs(GRPENT *pGE) {
         }
         if (r > 0) {
             FileWrite(pCE->fdlog, FLAGFALSE, buf + roll - r, r);
-            ftruncate(FileFDNum(old), stLog.st_size - r);
+            if (ftruncate(FileFDNum(old), stLog.st_size - r) == -1)
+                Error("[%s] RollLogs(): ftruncate(%s): %s", pCE->server,
+                      pCE->logfile, strerror(errno));
         }
 
         FileClose(&old);
@@ -1169,7 +1174,7 @@ void WriteLog(CONSENT *pCE, char *s, int len) {
         }
         if (s[j] == '\n') {
             CONDDEBUG((1,
-                       "WriteLog(): [%s] found newline (nextMark=%d, mark=%d)",
+                       "WriteLog(): [%s] found newline (nextMark=%ld, mark=%d)",
                        pCE->server, pCE->nextMark, pCE->mark));
             pCE->nextMark++;
         }
@@ -1263,10 +1268,10 @@ static void ReapVirt(GRPENT *pGE) {
             if (pid == pCE->initpid) {
                 if (WIFEXITED(UWbuf))
                     Msg("[%s] initcmd terminated: pid %lu: exit(%d)",
-                        pCE->server, pid, WEXITSTATUS(UWbuf));
+                        pCE->server, (unsigned long)pid, WEXITSTATUS(UWbuf));
                 if (WIFSIGNALED(UWbuf))
                     Msg("[%s] initcmd terminated: pid %lu: signal(%d)",
-                        pCE->server, pid, WTERMSIG(UWbuf));
+                        pCE->server, (unsigned long)pid, WTERMSIG(UWbuf));
                 TagLogfileAct(pCE, "initcmd terminated");
                 pCE->initpid = 0;
                 StopInit(pCE);
@@ -1276,10 +1281,10 @@ static void ReapVirt(GRPENT *pGE) {
                 CONSCLIENT *pCL;
                 if (WIFEXITED(UWbuf)) {
                     Msg("[%s] task terminated: pid %lu: exit(%d)", pCE->server,
-                        pid, WEXITSTATUS(UWbuf));
+                        (unsigned long)pid, WEXITSTATUS(UWbuf));
                     if (pCE->tasklog == FLAGTRUE)
                         TagLogfile(pCE, "task terminated: pid %lu: exit(%d)",
-                                   pid, WEXITSTATUS(UWbuf));
+                                   (unsigned long)pid, WEXITSTATUS(UWbuf));
                     /* tell all how it ended */
                     for (pCL = pCE->pCLon; (CONSCLIENT *)0 != pCL;
                          pCL = pCL->pCLnext) {
@@ -1292,10 +1297,10 @@ static void ReapVirt(GRPENT *pGE) {
                 }
                 if (WIFSIGNALED(UWbuf)) {
                     Msg("[%s] task terminated: pid %lu: signal(%d)",
-                        pCE->server, pid, WTERMSIG(UWbuf));
+                        pCE->server, (unsigned long)pid, WTERMSIG(UWbuf));
                     if (pCE->tasklog == FLAGTRUE)
                         TagLogfile(pCE, "task terminated: pid %lu: signal(%d)",
-                                   pid, WTERMSIG(UWbuf));
+                                   (unsigned long)pid, WTERMSIG(UWbuf));
                     /* tell all how it ended */
                     for (pCL = pCE->pCLon; (CONSCLIENT *)0 != pCL;
                          pCL = pCL->pCLnext) {
@@ -1340,13 +1345,13 @@ static void ReapVirt(GRPENT *pGE) {
  * can't use (such as "*" or "!" with libxcrypt on RHEL and others), which
  * is no match.
  */
-static int CryptMatch(char *pw, char *hash) {
+static int CryptMatch(const char *pw, const char *hash) {
     char *encrypted = crypt(pw, hash);
 
     return encrypted != (char *)0 && strcmp(hash, encrypted) == 0;
 }
 
-int CheckPasswd(CONSCLIENT *pCL, char *pw_string, FLAG empty_check) {
+int CheckPasswd(CONSCLIENT *pCL, const char *pw_string, FLAG empty_check) {
     FILE *fp;
     int iLine = 0;
     char *this_pw, *user;
@@ -1665,10 +1670,10 @@ void SendBreak(CONSCLIENT *pCLServing, CONSENT *pCEServing, short bt) {
 }
 
 static int StartTask(CONSENT *pCE, char *cmd, uid_t uid, gid_t gid) {
+#if !HAVE_CLOSEFROM
     int i;
-    extern char **environ;
+#endif
     char *pcShell, **ppcArgv;
-    extern int FallBack(char **, int *);
     char *execSlave = (char *)0; /* pseudo-device slave side             */
     int execSlaveFD;             /* fd of slave side                     */
     int cofile;
@@ -1829,7 +1834,7 @@ void InvokeTask(CONSCLIENT *pCLServing, CONSENT *pCEServing, char id) {
 
         if (pCEServing->tasklog == FLAGTRUE) {
             TagLogfile(pCEServing, "task started: pid %lu -- `%s'",
-                       pCEServing->taskpid, cmd);
+                       (unsigned long)pCEServing->taskpid, cmd);
         }
     } else {
         FileWrite(pCLServing->fd, FLAGFALSE, "failure]\r\n", -1);
@@ -1914,7 +1919,7 @@ int AttemptGSSAPI(CONSCLIENT *pCL) {
     default:
         gss_display_status(&dmin, stmaj, GSS_C_GSS_CODE, GSS_C_NULL_OID, &mctx,
                            &dbuf);
-        Error("GSSAPI didn't work, %*s", dbuf.length, dbuf.value);
+        Error("GSSAPI didn't work, %.*s", (int)dbuf.length, (char *)dbuf.value);
         ret = -1;
     }
 
@@ -2355,10 +2360,10 @@ void CommandInfo(GRPENT *pGE, CONSCLIENT *pCLServing, CONSENT *pCEServing,
             s = BuildTmpString(",unloved");
         if (pCE->login == FLAGTRUE)
             s = BuildTmpString(",login");
-        FilePrint(pCLServing->fd, FLAGFALSE, ":%s:%s:%d:%s\r\n",
+        FilePrint(pCLServing->fd, FLAGFALSE, ":%s:%s:%ld:%s\r\n",
                   (s == (char *)0 ? "" : s + 1),
                   (pCE->initcmd == (char *)0 ? "" : pCE->initcmd),
-                  pCE->idletimeout,
+                  (long)pCE->idletimeout,
                   (pCE->idlestring == (char *)0 ? "" : pCE->idlestring));
         BuildTmpString((char *)0);
         if (args != (char *)0)
@@ -2474,7 +2479,7 @@ char *TelOpt(int o) {
                        "ENCRYPT",
                        "NEW-ENVIRON"};
 
-    if (o < sizeof(telopts) / sizeof(char *))
+    if ((size_t)o < sizeof(telopts) / sizeof(char *))
         return telopts[o];
     else {
         sprintf(opt, "%d", o);
@@ -2637,16 +2642,19 @@ void DoConsoleRead(CONSENT *pCEServing) {
          */
         for (i = 0; i < nr; ++i) {
             pCEServing->acline[pCEServing->iend++] = acIn[i];
-            if (pCEServing->iend < sizeof(pCEServing->acline) &&
+            if (pCEServing->iend < (int)sizeof(pCEServing->acline) &&
                 '\n' != acIn[i])
                 continue;
 
             /* unloved */
             if (pCEServing->pCLwr == (CONSCLIENT *)0 &&
                 pCEServing->unloved == FLAGTRUE) {
-                write(1, pCEServing->server, strlen(pCEServing->server));
-                write(1, ": ", 2);
-                write(1, pCEServing->acline, pCEServing->iend);
+                if (write(1, pCEServing->server, strlen(pCEServing->server)) <
+                        0 ||
+                    write(1, ": ", 2) < 0 ||
+                    write(1, pCEServing->acline, pCEServing->iend) < 0) {
+                    /* stdout is the log, so there's nowhere to say so */
+                }
             }
 
             /* unified */
@@ -2752,13 +2760,13 @@ unsigned char *Challenge(void) {
 
     if (n == (unsigned char **)0) {
         int j;
-        for (i = 0; i < sizeof(CM); i++) {
+        for (i = 0; i < (int)sizeof(CM); i++) {
             if (CM[i] == 0xff)
                 cnt++;
         }
         n = (unsigned char **)calloc(cnt, sizeof(unsigned char *));
         j = 0;
-        for (i = 0; i < sizeof(CM); i++) {
+        for (i = 0; i < (int)sizeof(CM); i++) {
             if (n[j] == (unsigned char *)0)
                 n[j] = &(CM[i]);
             if (CM[i] == 0xff) {
@@ -3397,34 +3405,34 @@ void DoClientRead(GRPENT *pGE, CONSCLIENT *pCLServing) {
                     }
 
                     if (acIn[i] == '?') {
-                        int i;
+                        int b;
                         int mod;
                         FileWrite(pCLServing->fd, FLAGFALSE, "list]\r\n", -1);
-                        i = pCEServing->breakNum;
-                        if (i == 0 || breakList[i - 1].seq->used <= 1 ||
-                            !BreakAllowed(pCEServing, i))
+                        b = pCEServing->breakNum;
+                        if (b == 0 || breakList[b - 1].seq->used <= 1 ||
+                            !BreakAllowed(pCEServing, b))
                             FileWrite(pCLServing->fd, FLAGTRUE,
                                       " 0 -   0ms, <undefined>\r\n", -1);
                         else {
-                            FmtCtlStr(breakList[i - 1].seq->string,
-                                      breakList[i - 1].seq->used - 1, acA1);
+                            FmtCtlStr(breakList[b - 1].seq->string,
+                                      breakList[b - 1].seq->used - 1, acA1);
                             FilePrint(pCLServing->fd, FLAGTRUE,
                                       " 0 - %3dms, `%s'\r\n",
-                                      breakList[i - 1].delay, acA1->string);
+                                      breakList[b - 1].delay, acA1->string);
                         }
                         if (pCEServing->breaklist != (char *)0) {
-                            for (i = 0; i < BREAKLISTSIZE; i++) {
+                            for (b = 0; b < BREAKLISTSIZE; b++) {
                                 char btc;
-                                mod = i > 8 ? BREAKALPHAOFFSET : 0;
-                                btc = '1' + i + mod;
-                                if (!BreakAllowed(pCEServing, i + 1))
+                                mod = b > 8 ? BREAKALPHAOFFSET : 0;
+                                btc = '1' + b + mod;
+                                if (!BreakAllowed(pCEServing, b + 1))
                                     continue;
-                                if (breakList[i].seq->used > 1) {
-                                    FmtCtlStr(breakList[i].seq->string,
-                                              breakList[i].seq->used - 1, acA1);
+                                if (breakList[b].seq->used > 1) {
+                                    FmtCtlStr(breakList[b].seq->string,
+                                              breakList[b].seq->used - 1, acA1);
                                     FilePrint(pCLServing->fd, FLAGTRUE,
                                               " %c - %3dms, `%s'\r\n", btc,
-                                              breakList[i].delay, acA1->string);
+                                              breakList[b].delay, acA1->string);
                                 }
                             }
                         }
@@ -3459,16 +3467,12 @@ void DoClientRead(GRPENT *pGE, CONSCLIENT *pCLServing) {
                         TASKS *t;
                         int saw = 0;
                         if (pCEServing->taskpid != 0) {
-                            STRING *acA1 = AllocString();
-                            STRING *acA2 = AllocString();
                             FilePrint(
                                 pCLServing->fd, FLAGFALSE,
                                 "running - pid %lu - use `%s%s!.' to terminate]\r\n",
                                 (unsigned long)pCEServing->taskpid,
                                 FmtCtl(pCLServing->ic[0], acA1),
                                 FmtCtl(pCLServing->ic[1], acA2));
-                            DestroyString(acA1);
-                            DestroyString(acA2);
                             continue;
                         } else {
                             FileWrite(pCLServing->fd, FLAGFALSE, "list]\r\n",
@@ -4428,7 +4432,8 @@ static void Kiddie(GRPENT *pGE, int sfd) {
         if (tvp == (struct timeval *)0) {
             CONDDEBUG((1, "Kiddie(): no select timeout"));
         } else {
-            CONDDEBUG((1, "Kiddie(): select timeout of %d seconds", tv.tv_sec));
+            CONDDEBUG((1, "Kiddie(): select timeout of %ld seconds",
+                       (long)tv.tv_sec));
         }
 
         rmask = rinit;
@@ -4553,7 +4558,7 @@ static void Kiddie(GRPENT *pGE, int sfd) {
                     DoCommandRead(pCEServing);
                 if (FileCanRead(pCEServing->taskfile, &rmask, &wmask))
                     DoTaskRead(pCEServing);
-                /* fall through to ISFLUSHING for buffered data */
+                /* fall through - to ISFLUSHING for buffered data */
             case ISFLUSHING:
                 /* write cofile data */
                 if (!FileBufEmpty(pCEServing->cofile) &&
@@ -4636,7 +4641,7 @@ static void Kiddie(GRPENT *pGE, int sfd) {
             case ISNORMAL:
                 if (FileCanRead(pCLServing->fd, &rmask, &wmask))
                     DoClientRead(pGE, pCLServing);
-                /* fall through to ISFLUSHING for buffered data */
+                /* fall through - to ISFLUSHING for buffered data */
             case ISFLUSHING:
                 if (!FileBufEmpty(pCLServing->fd) &&
                     FileCanWrite(pCLServing->fd, &rmask, &wmask)) {
@@ -4801,7 +4806,7 @@ void Spawn(GRPENT *pGE, int msfd) {
     struct addrinfo *rp, hints, *res;
     char host[NI_MAXHOST];
     char serv[NI_MAXSERV];
-    unsigned short bindBasePort;
+    unsigned short basePort;
 #else
     socklen_t so;
     struct sockaddr_in lstn_port;
@@ -4850,10 +4855,10 @@ void Spawn(GRPENT *pGE, int msfd) {
             Error("Spawn(): getnameinfo failed: %s", gai_strerror(error));
             return;
         }
-        bindBasePort = (unsigned short)strtol(serv, NULL, 10);
+        basePort = (unsigned short)strtol(serv, NULL, 10);
 
         while (bind(sfd, rp->ai_addr, rp->ai_addrlen) < 0) {
-            if (bindBasePort &&
+            if (basePort &&
                 (
 #if defined(EADDRINUSE)
                     (errno == EADDRINUSE) ||
@@ -4870,7 +4875,7 @@ void Spawn(GRPENT *pGE, int msfd) {
                 hints.ai_socktype = SOCK_STREAM;
                 hints.ai_flags = AI_PASSIVE | AI_NUMERICHOST | AI_NUMERICSERV;
                 snprintf(serv, sizeof(serv), "%hu",
-                         (short)(bindBasePort + portInc));
+                         (short)(basePort + portInc));
                 error = getaddrinfo(host, serv, &hints, &res);
                 if (error)
                     goto OUT;
@@ -4900,12 +4905,12 @@ void Spawn(GRPENT *pGE, int msfd) {
     }
 
     /*
-     * if bindBasePort is 0 we did auto-assign our port. to find out
+     * if basePort is 0 we did auto-assign our port. to find out
      * what we bind to we need to call getsockname (above) and call
      * getnameinfo again. otherwise we have the port info in
-     * bindBasePort + portInc
+     * basePort + portInc
      */
-    if (!bindBasePort) {
+    if (!basePort) {
         error = getnameinfo(rp->ai_addr, rp->ai_addrlen, NULL, 0, serv,
                             sizeof(serv), NI_NUMERICSERV);
         if (error) {
@@ -4914,14 +4919,14 @@ void Spawn(GRPENT *pGE, int msfd) {
         }
         pGE->port = (unsigned short)strtol(serv, NULL, 10);
     } else
-        pGE->port = bindBasePort + portInc;
+        pGE->port = basePort + portInc;
 #elif USE_UNIX_DOMAIN_SOCKETS
     lstn_port.sun_family = AF_UNIX;
 
     if (portPath == (STRING *)0)
         portPath = AllocString();
     BuildStringPrint(portPath, "%s/%u", interface, pGE->id);
-    if (portPath->used > sizeof(lstn_port.sun_path)) {
+    if (portPath->used > (int)sizeof(lstn_port.sun_path)) {
         Error("Spawn(): path to socket too long: %s", portPath->string);
         Bye(EX_OSERR);
     }

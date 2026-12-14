@@ -529,7 +529,7 @@ void DestroyParserDefaultOrConsole(CONSENT *c, CONSENT **ph, CONSENT ***pt) {
     free(c);
 }
 
-CONSENT *FindParserDefaultOrConsole(CONSENT *c, char *id) {
+CONSENT *FindParserDefaultOrConsole(CONSENT *c, const char *id) {
     for (; c != (CONSENT *)0; c = c->pCEnext) {
         if (strcmp(id, c->server) == 0)
             return c;
@@ -2322,7 +2322,7 @@ void ConsoleBegin(char *id) {
 }
 
 /* returns 1 if there's an error, otherwise 0 */
-int CheckSubst(char *label, char *subst) {
+int CheckSubst(const char *label, char *subst) {
     int invalid = 0;
 
     ZeroSubstTokenCount();
@@ -4718,7 +4718,7 @@ SECTION sections[] = {
      keyConsole},
     {"access", AccessBegin, AccessEnd, AccessAbort, AccessDestroy, keyAccess},
     {"config", ConfigBegin, ConfigEnd, ConfigAbort, ConfigDestroy, keyConfig},
-    {(char *)0, (void *)0, (void *)0, (void *)0, (void *)0}};
+    {(char *)0, (void *)0, (void *)0, (void *)0, (void *)0, (ITEM *)0}};
 
 void ReadCfg(char *filename, FILE *fp) {
     int i;
@@ -4921,7 +4921,7 @@ void ReReadCfg(int fd, int msfd) {
 #endif
 
     if (isMaster) {
-        GRPENT *pGE;
+        GRPENT *pGEtmp;
 
         /* process any new options (command-line flags might have
          * overridden things, so just need to check on new pConfig
@@ -5049,14 +5049,15 @@ void ReReadCfg(int fd, int msfd) {
 #endif
 
         /* spawn all the children, so fix kids has an initial pid */
-        for (pGE = pGroups; pGE != (GRPENT *)0; pGE = pGE->pGEnext) {
-            if (pGE->imembers == 0 || pGE->pid != -1)
+        for (pGEtmp = pGroups; pGEtmp != (GRPENT *)0;
+             pGEtmp = pGEtmp->pGEnext) {
+            if (pGEtmp->imembers == 0 || pGEtmp->pid != -1)
                 continue;
 
-            Spawn(pGE, msfd);
+            Spawn(pGEtmp, msfd);
 
-            Verbose("group #%d pid %lu on port %hu", pGE->id,
-                    (unsigned long)pGE->pid, pGE->port);
+            Verbose("group #%d pid %lu on port %hu", pGEtmp->id,
+                    (unsigned long)pGEtmp->pid, pGEtmp->port);
         }
 
         if (fVerbose) {
@@ -5083,10 +5084,11 @@ void ReReadCfg(int fd, int msfd) {
     if (config->setproctitle == FLAGTRUE) {
         if (isMaster) {
             REMOTE *pRC;
-            GRPENT *pGE;
+            GRPENT *pGEtmp;
             int local = 0, remote = 0;
-            for (pGE = pGroups; pGE != (GRPENT *)0; pGE = pGE->pGEnext)
-                local += pGE->imembers;
+            for (pGEtmp = pGroups; pGEtmp != (GRPENT *)0;
+                 pGEtmp = pGEtmp->pGEnext)
+                local += pGEtmp->imembers;
             for (pRC = pRCList; (REMOTE *)0 != pRC; pRC = pRC->pRCnext)
                 remote++;
             setproctitle("master: port %hu, %d local, %d remote",

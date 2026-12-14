@@ -106,7 +106,7 @@ void BumpClient(CONSENT *pCE, char *message) {
 
 void Replay(CONSENT *pCE, CONSFILE *fdOut, unsigned short back) {
     CONSFILE *fdLog = (CONSFILE *)0;
-    STRING *line = (STRING *)0;
+    STRING *text = (STRING *)0;
     off_t file_pos;
     off_t buf_pos;
     char *buf = (char *)0;
@@ -142,7 +142,7 @@ void Replay(CONSENT *pCE, CONSFILE *fdOut, unsigned short back) {
         OutOfMem();
     bp = buf + 1; /* just give it something - it resets below */
 
-    line = AllocString();
+    text = AllocString();
 
     /* loop as long as there is data in the file or we have not found
      * the requested number of lines
@@ -177,21 +177,21 @@ void Replay(CONSENT *pCE, CONSFILE *fdOut, unsigned short back) {
 
                 /* reverse the text to put it in forward order
                  */
-                u = line->used - 1;
+                u = text->used - 1;
                 for (i = 0; i < u / 2; i++) {
                     int temp;
 
-                    temp = line->string[i];
-                    line->string[i] = line->string[u - i - 1];
-                    line->string[u - i - 1] = temp;
+                    temp = text->string[i];
+                    text->string[i] = text->string[u - i - 1];
+                    text->string[u - i - 1] = temp;
                 }
 
                 /* see if this line is a MARK
                  */
-                if (line->used > 0 && line->string[0] == '[') {
+                if (text->used > 0 && text->string[0] == '[') {
                     char dummy[4];
                     int j;
-                    i = sscanf(line->string + 1,
+                    i = sscanf(text->string + 1,
                                "-- MARK -- %3c %3c %d %d:%d:%d %d]\r\n", dummy,
                                dummy, &j, &j, &j, &j, &j);
                     is_mark = (i == 7);
@@ -212,7 +212,7 @@ void Replay(CONSENT *pCE, CONSFILE *fdOut, unsigned short back) {
             /* advance to the next line and break if we have enough
              */
             ln++;
-            BuildString((char *)0, line);
+            BuildString((char *)0, text);
             if (ln >= back) {
                 break;
             }
@@ -224,14 +224,14 @@ void Replay(CONSENT *pCE, CONSFILE *fdOut, unsigned short back) {
         if (ln < 0) {
             ln = 0;
         }
-        BuildStringChar(ch, line);
+        BuildStringChar(ch, text);
 
         /* if we've processed "a lot" of data for a line, then bail
          * why?  there must be some very long non-newline terminated
          * strings and if we just keep going back, we could spew lots
          * of data and chew up lots of memory
          */
-        if (line->used > MAXREPLAYLINELEN) {
+        if (text->used > MAXREPLAYLINELEN) {
             break;
         }
     }
@@ -253,7 +253,7 @@ void Replay(CONSENT *pCE, CONSFILE *fdOut, unsigned short back) {
         mark_end = AllocString();
 
         ln = 0; /* number of lines output */
-        BuildString((char *)0, line);
+        BuildString((char *)0, text);
 
         while (ln < back && !eof) {
             if (r <= 0) {
@@ -263,25 +263,25 @@ void Replay(CONSENT *pCE, CONSFILE *fdOut, unsigned short back) {
             }
 
             if (!eof)
-                BuildStringChar(buf[i], line);
+                BuildStringChar(buf[i], text);
 
             if (buf[i] == '\n' || eof) {
                 int is_mark = 0;
-                if (line->used > 0 && line->string[0] == '[') {
+                if (text->used > 0 && text->string[0] == '[') {
                     char dummy[4];
                     int j;
-                    int i;
-                    i = sscanf(line->string + 1,
+                    int n;
+                    n = sscanf(text->string + 1,
                                "-- MARK -- %3c %3c %d %d:%d:%d %d]\r\n", dummy,
                                dummy, &j, &j, &j, &j, &j);
-                    is_mark = (i == 7);
+                    is_mark = (n == 7);
                 }
                 if (is_mark) {
                     if (mark_beg->used > 1) {
                         BuildString((char *)0, mark_end);
-                        BuildString(line->string, mark_end);
+                        BuildString(text->string, mark_end);
                     } else
-                        BuildString(line->string, mark_beg);
+                        BuildString(text->string, mark_beg);
                 } else {
                     if (mark_beg->used > 1) {
                         if (mark_end->used > 1) {
@@ -317,10 +317,10 @@ void Replay(CONSENT *pCE, CONSFILE *fdOut, unsigned short back) {
                         if (ln >= back)
                             break;
                     }
-                    FileWrite(fdOut, FLAGFALSE, line->string, line->used - 1);
+                    FileWrite(fdOut, FLAGFALSE, text->string, text->used - 1);
                     ln++;
                 }
-                BuildString((char *)0, line);
+                BuildString((char *)0, text);
             }
 
             /* move the counters */
@@ -333,8 +333,8 @@ void Replay(CONSENT *pCE, CONSFILE *fdOut, unsigned short back) {
 
 common_exit:
 
-    if (line != (STRING *)0)
-        DestroyString(line);
+    if (text != (STRING *)0)
+        DestroyString(text);
     if (buf != (char *)0)
         free(buf);
     if (fdLog != (CONSFILE *)0)
@@ -358,7 +358,7 @@ common_exit:
 
 typedef struct HLnode {
     int iwhen;
-    char *actext;
+    const char *actext;
 } HELP;
 
 static HELP aHLTable[] = {
@@ -379,9 +379,9 @@ static HELP aHLTable[] = {
     {WHEN_ALWAYS, "m       display message of the day"},
     {WHEN_ALWAYS, "n       write a note to the logfile"},
     {WHEN_ATTACH, "o       (re)open the tty and log file"},
-    {WHEN_ALWAYS, "p       playback the last %hu lines"},
+    {WHEN_ALWAYS, "p"}, /* HelpUser() adds the text */
     {WHEN_ALWAYS, "P       set number of playback lines"},
-    {WHEN_ALWAYS, "r       replay the last %hu lines"},
+    {WHEN_ALWAYS, "r"}, /* HelpUser() adds the text */
     {WHEN_ALWAYS, "R       set number of replay lines"},
     {WHEN_ATTACH, "s       spy mode (read only)"},
     {WHEN_ALWAYS, "u       show host status"},
@@ -417,8 +417,8 @@ void HelpUser(CONSCLIENT *pCL) {
     }
 
     BuildString((char *)0, acLine);
-    for (i = 0; i < sizeof(aHLTable) / sizeof(HELP); ++i) {
-        char *text;
+    for (i = 0; i < (int)(sizeof(aHLTable) / sizeof(HELP)); ++i) {
+        const char *text;
 
         if (aHLTable[i].iwhen & IS_LIMITED &&
             ConsentUserOk(pLUList, pCL->username->string) == 1)
@@ -430,10 +430,12 @@ void HelpUser(CONSCLIENT *pCL) {
         text = aHLTable[i].actext;
         if (text[0] == 'p') {
             BuildTmpString((char *)0);
-            text = BuildTmpStringPrint(text, pCL->playback);
+            text = BuildTmpStringPrint("p       playback the last %hu lines",
+                                       pCL->playback);
         } else if (text[0] == 'r') {
             BuildTmpString((char *)0);
-            text = BuildTmpStringPrint(text, pCL->replay);
+            text = BuildTmpStringPrint("r       replay the last %hu lines",
+                                       pCL->replay);
         }
 
         if (acLine->used != 0) { /* second part of line */

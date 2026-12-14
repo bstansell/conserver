@@ -28,6 +28,8 @@ version 8.4.1 (unreleased):
           its log and pid files (suggested by jo-so)
         - --with-trust-uds-cred builds: set the master socket's permissions before
           listening on it
+        - Fix messages that printed values of the wrong size or type (process IDs, logfile
+          sizes, console idle timeouts), and report a failure to truncate a rolled logfile
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,

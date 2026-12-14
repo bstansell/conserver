@@ -261,11 +261,10 @@ void ReopenLogfile(void) {
               strerror(errno));
         Bye(EX_TEMPFAIL);
     }
-    close(2);
-    dup(1);
+    dup2(1, 2);
     if (isMaster && tag) {
-        Msg(MyVersion());
-        Msg(startedMsg->string);
+        Msg("%s", MyVersion());
+        Msg("%s", startedMsg->string);
     }
     tag = 0;
 }
@@ -441,7 +440,7 @@ static void Version(void) {
 
     isMultiProc = 0;
 
-    Msg(MyVersion());
+    Msg("%s", MyVersion());
     Msg("default access type `%c'", defConfig.defaultaccess);
     Msg("default escape sequence `%s%s'", FmtCtl(DEFATTN, acA1),
         FmtCtl(DEFESC, acA2));
@@ -568,7 +567,6 @@ void SummarizeDataStructures(void) {
     int count;
     long size;
     long total = 0;
-    extern STRING *allStrings;
 
     if (!fDebug)
         return;
@@ -825,8 +823,8 @@ void DumpDataStructures(void) {
                        pCE->inituid, pCE->initgid));
             CONDDEBUG((
                 1,
-                "DumpDataStructures():  motd=%s, idletimeout=%d, idlestring=%s, replstring=%s",
-                EMPTYSTR(pCE->motd), pCE->idletimeout,
+                "DumpDataStructures():  motd=%s, idletimeout=%ld, idlestring=%s, replstring=%s",
+                EMPTYSTR(pCE->motd), (long)pCE->idletimeout,
                 EMPTYSTR(pCE->idlestring), EMPTYSTR(pCE->replstring)));
             CONDDEBUG((
                 1,
@@ -999,8 +997,6 @@ int main(int argc, char **argv) {
     int i;
     FILE *fpConfig = (FILE *)0;
     static char acOpts[] = "7a:b:c:C:dDEFhiL:m:M:noO:p:P:RSTuU:Vv";
-    extern int optopt;
-    extern char *optarg;
     struct passwd *pwd;
     char *origuser = (char *)0;
     char *curuser = (char *)0;
@@ -1189,7 +1185,7 @@ int main(int argc, char **argv) {
         Bye(EX_OK);
     }
 
-    Msg(MyVersion());
+    Msg("%s", MyVersion());
 
 #if HAVE_GETLOGIN
     origuser = getlogin();

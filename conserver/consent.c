@@ -50,6 +50,8 @@
 #include <main.h>
 #include <time.h>
 
+extern char **environ;
+
 BAUD baud[] = {
 #if defined(FOR_CYCLADES_TS)
     {"0", 0},        {"50", 1},       {"75", 2},       {"110", 3},
@@ -140,7 +142,7 @@ BAUD baud[] = {
 BAUD *FindBaud(char *pcMode) {
     int i;
 
-    for (i = 0; i < sizeof(baud) / sizeof(struct baud); ++i) {
+    for (i = 0; i < (int)(sizeof(baud) / sizeof(struct baud)); ++i) {
         if (strcmp(pcMode, baud[i].acrate) == 0)
             return baud + i;
     }
@@ -163,7 +165,7 @@ struct parity parity[] = {
 PARITY *FindParity(char *pcMode) {
     int i;
 
-    for (i = 0; i < sizeof(parity) / sizeof(struct parity); ++i) {
+    for (i = 0; i < (int)(sizeof(parity) / sizeof(struct parity)); ++i) {
         if (strcasecmp(pcMode, parity[i].key) == 0)
             return parity + i;
     }
@@ -365,7 +367,6 @@ ipmiconsole_ctx_t IpmiSOLCreate(CONSENT *pCE) {
 void StartInit(CONSENT *pCE) {
     int i;
     pid_t iNewGrp;
-    extern char **environ;
     int pin[2];
     int pout[2];
     static char *apcArgv[] = {"/bin/sh", "-ce", (char *)0, (char *)0};
@@ -487,8 +488,7 @@ void StartInit(CONSENT *pCE) {
 
     apcArgv[2] = pCE->initcmd;
 
-    close(2);
-    dup(1); /* better be 2, but it is too late now */
+    dup2(1, 2);
 
     execve(apcArgv[0], apcArgv, environ);
     Error("[%s] execve(%s): %s", pCE->server, apcArgv[2], strerror(errno));
@@ -556,7 +556,6 @@ char *RootShell(void) {
 static int VirtDev(CONSENT *pCE) {
     int i;
     pid_t iNewGrp;
-    extern char **environ;
     char *pcShell, **ppcArgv;
 
     fflush(stdout);
@@ -653,8 +652,7 @@ static int VirtDev(CONSENT *pCE) {
         ppcArgv = apcArgv;
     }
 
-    close(2);
-    dup(1); /* better be 2, but it is too late now */
+    dup2(1, 2);
 
     execve(pcShell, ppcArgv, environ);
     Error("[%s] execve(): %s", pCE->server, strerror(errno));
@@ -807,7 +805,6 @@ static void SetTcpKeepalive(CONSENT *pCE, int fd) {
  */
 void ConsInit(CONSENT *pCE) {
     time_t tyme;
-    extern int FallBack(char **, int *);
     int cofile = -1;
     int ret;
 #if HAVE_GETTIMEOFDAY
@@ -1192,7 +1189,8 @@ void ConsInit(CONSENT *pCE) {
     case UNKNOWNTYPE: /* shut up gcc */
         break;
     case EXEC:
-        Verbose("[%s] pid %lu on %s", pCE->server, pCE->ipid, pCE->execSlave);
+        Verbose("[%s] pid %lu on %s", pCE->server, (unsigned long)pCE->ipid,
+                pCE->execSlave);
         break;
     case HOST:
         Verbose("[%s] port %hu on %s", pCE->server, pCE->netport, pCE->host);
@@ -1501,21 +1499,21 @@ REMOTE *FindUniq(REMOTE *pRCAll) {
     return uniqHead;
 }
 
-void DestroyRemoteConsole(REMOTE *pRCList) {
+void DestroyRemoteConsole(REMOTE *pRC) {
     NAMES *name = (NAMES *)0;
 
-    if (pRCList == (REMOTE *)0)
+    if (pRC == (REMOTE *)0)
         return;
-    if (pRCList->rserver != (char *)0)
-        free(pRCList->rserver);
-    if (pRCList->rhost != (char *)0)
-        free(pRCList->rhost);
-    while (pRCList->aliases != (NAMES *)0) {
-        name = pRCList->aliases->next;
-        if (pRCList->aliases->name != (char *)0)
-            free(pRCList->aliases->name);
-        free(pRCList->aliases);
-        pRCList->aliases = name;
+    if (pRC->rserver != (char *)0)
+        free(pRC->rserver);
+    if (pRC->rhost != (char *)0)
+        free(pRC->rhost);
+    while (pRC->aliases != (NAMES *)0) {
+        name = pRC->aliases->next;
+        if (pRC->aliases->name != (char *)0)
+            free(pRC->aliases->name);
+        free(pRC->aliases);
+        pRC->aliases = name;
     }
-    free(pRCList);
+    free(pRC);
 }

@@ -45,9 +45,10 @@ int allow_severity;
 int deny_severity;
 #endif
 
-SECTION sections[] = {{(char *)0, (void *)0, (void *)0, (void *)0, (void *)0}};
+SECTION sections[] = {
+    {(char *)0, (void *)0, (void *)0, (void *)0, (void *)0, (ITEM *)0}};
 
-void DestroyDataStructures() {}
+void DestroyDataStructures(void) {}
 
 char *ReadLine2(FILE *fp, STRING *save, int *iLine) {
     static char buf[1024];

@@ -96,12 +96,12 @@ static void FixKids(int msfd) {
 
             /* If not, then just a simple restart of the child */
             if (WIFEXITED(UWbuf))
-                Msg("child pid %lu: exit(%d), restarting", pGE->pid,
-                    WEXITSTATUS(UWbuf));
+                Msg("child pid %lu: exit(%d), restarting",
+                    (unsigned long)pGE->pid, WEXITSTATUS(UWbuf));
 
             if (WIFSIGNALED(UWbuf))
-                Msg("child pid %lu: signal(%d), restarting", pGE->pid,
-                    WTERMSIG(UWbuf));
+                Msg("child pid %lu: signal(%d), restarting",
+                    (unsigned long)pGE->pid, WTERMSIG(UWbuf));
 
             /* this kid kid is dead, start another
              */
@@ -541,12 +541,10 @@ void DoNormalRead(CONSCLIENT *pCLServing) {
                 if (iSep >= 0) {
                     if (config->redirect == FLAGTRUE) {
                         REMOTE *pRC;
-                        char *s;
                         for (pRC = pRCUniq; (REMOTE *)0 != pRC;
                              pRC = pRC->pRCuniq) {
-                            s = ":@%s";
-                            s += iSep;
-                            FilePrint(pCLServing->fd, FLAGTRUE, s, pRC->rhost);
+                            FilePrint(pCLServing->fd, FLAGTRUE, "%s@%s",
+                                      iSep ? "" : ":", pRC->rhost);
                             iSep = 0;
                         }
                     }
@@ -616,14 +614,12 @@ void DoNormalRead(CONSCLIENT *pCLServing) {
                        strcmp(pcCmd, "groups") == 0) {
                 int iSep = 1;
                 GRPENT *pGE;
-                char *s;
 
                 for (pGE = pGroups; pGE != (GRPENT *)0; pGE = pGE->pGEnext) {
                     if (0 == pGE->imembers)
                         continue;
-                    s = ":%hu";
-                    s += iSep;
-                    FilePrint(pCLServing->fd, FLAGTRUE, s, pGE->port);
+                    FilePrint(pCLServing->fd, FLAGTRUE, "%s%hu",
+                              iSep ? "" : ":", pGE->port);
                     iSep = 0;
                 }
                 FileWrite(pCLServing->fd, FLAGFALSE, "\r\n", 2);
@@ -648,7 +644,7 @@ void DoNormalRead(CONSCLIENT *pCLServing) {
  */
 void Master(void) {
     int cfd;
-    int msfd;
+    int msfd = -1;
     socklen_t so;
     fd_set rmask, wmask;
 #if USE_IPV6 || !USE_UNIX_DOMAIN_SOCKETS
@@ -744,7 +740,7 @@ void Master(void) {
     if (portPath == (STRING *)0)
         portPath = AllocString();
     BuildStringPrint(portPath, "%s/0", interface);
-    if (portPath->used > sizeof(master_port.sun_path)) {
+    if (portPath->used > (int)sizeof(master_port.sun_path)) {
         Error("Master(): path to socket too long: %s", portPath->string);
         return;
     }
@@ -895,7 +891,7 @@ void Master(void) {
             case ISNORMAL:
                 if (FileCanRead(pCLServing->fd, &rmask, &wmask))
                     DoNormalRead(pCLServing);
-                /* fall through to ISFLUSHING for buffered data */
+                /* fall through - to ISFLUSHING for buffered data */
             case ISFLUSHING:
                 if (!FileBufEmpty(pCLServing->fd) &&
                     FileCanWrite(pCLServing->fd, &rmask, &wmask)) {

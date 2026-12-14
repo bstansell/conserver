@@ -44,6 +44,8 @@
 #include <netdb.h>
 #endif
 
+extern char **environ;
+
 int fReplay = 0, fVersion = 0;
 int showExecData = 1;
 int chAttn = -1, chEsc = -1;
@@ -167,8 +169,8 @@ gss_buffer_desc mytok = GSS_C_EMPTY_BUFFER;
 
 size_t CanGetGSSContext(const char *servername) {
     char namestr[128];
-    gss_buffer_desc namebuf, dbuf;
-    OM_uint32 stmaj, stmin, mctx, dmin;
+    gss_buffer_desc namebuf;
+    OM_uint32 stmaj, stmin;
 
     snprintf(namestr, 128, "host@%s", servername);
     namebuf.value = namestr;
@@ -339,7 +341,7 @@ static void Version(void) {
     if (acA2 == (STRING *)0)
         acA2 = AllocString();
 
-    Msg(MyVersion());
+    Msg("%s", MyVersion());
 #if USE_UNIX_DOMAIN_SOCKETS
     Msg("default socket directory `%s'", UDSDIR);
 #else
@@ -489,7 +491,7 @@ CONSFILE *GetPort(char *pcToHost, unsigned short sPort) {
     struct hostent *hp = (struct hostent *)0;
     struct sockaddr_in port;
 #endif
-#if HAVE_SETSOCKOPT
+#if HAVE_SETSOCKOPT && !USE_UNIX_DOMAIN_SOCKETS
     int one = 1;
 #endif
 
@@ -555,7 +557,7 @@ success:
         portPath = AllocString();
     BuildStringPrint(portPath, "%s/%hu", config->master, sPort);
     port.sun_family = AF_UNIX;
-    if (portPath->used > sizeof(port.sun_path)) {
+    if (portPath->used > (int)sizeof(port.sun_path)) {
         Error("GetPort: path to socket too long: %s", portPath->string);
         return (CONSFILE *)0;
     }
@@ -764,19 +766,21 @@ static void ReapVirt(void) {
         }
 
         if (WIFEXITED(UWbuf))
-            Verbose("child process %lu: exit(%d)", pid, WEXITSTATUS(UWbuf));
+            Verbose("child process %lu: exit(%d)", (unsigned long)pid,
+                    WEXITSTATUS(UWbuf));
         if (WIFSIGNALED(UWbuf))
-            Verbose("child process %lu: signal(%d)", pid, WTERMSIG(UWbuf));
+            Verbose("child process %lu: signal(%d)", (unsigned long)pid,
+                    WTERMSIG(UWbuf));
         if (pid == execCmdPid) {
             if (WIFEXITED(UWbuf))
                 FilePrint(cfstdout, FLAGFALSE,
                           "[local command terminated - pid %lu: exit(%d)]\r\n",
-                          pid, WEXITSTATUS(UWbuf));
+                          (unsigned long)pid, WEXITSTATUS(UWbuf));
             if (WIFSIGNALED(UWbuf))
                 FilePrint(
                     cfstdout, FLAGFALSE,
-                    "[local command terminated - pid %lu: signal(%d)]\r\n", pid,
-                    WTERMSIG(UWbuf));
+                    "[local command terminated - pid %lu: signal(%d)]\r\n",
+                    (unsigned long)pid, WTERMSIG(UWbuf));
         }
     }
 }
@@ -797,7 +801,6 @@ static
 void ExecCmd(void) {
     int i;
     pid_t iNewGrp;
-    extern char **environ;
     int pin[2];
     int pout[2];
     static char *apcArgv[] = {"/bin/sh", "-ce", (char *)0, (char *)0};
@@ -840,7 +843,7 @@ void ExecCmd(void) {
             return;
         }
         FilePrint(cfstdout, FLAGFALSE, "[local command running - pid %lu]\r\n",
-                  execCmdPid);
+                  (unsigned long)execCmdPid);
         FD_SET(pin[0], &rinit);
         if (maxfd < pin[0] + 1)
             maxfd = pin[0] + 1;
@@ -1285,17 +1288,17 @@ void Interact(CONSFILE *pcf, char *pcMach) {
                     if (acMesg[i] == '\n' || acMesg[i] == '\r')
                         FilePrint(cfstdout, FLAGFALSE,
                                   "[local command running - pid %lu]\r\n",
-                                  execCmdPid);
+                                  (unsigned long)execCmdPid);
                     else if (acMesg[i] == 0x03) { /* ctrl-c */
                         kill(execCmdPid, SIGHUP);
                         FilePrint(cfstdout, FLAGFALSE,
                                   "[local command sent SIGHUP - pid %lu]\r\n",
-                                  execCmdPid);
+                                  (unsigned long)execCmdPid);
                     } else if (acMesg[i] == 0x1c) { /* ctrl-\ */
                         kill(execCmdPid, SIGKILL);
                         FilePrint(cfstdout, FLAGFALSE,
                                   "[local command sent SIGKILL - pid %lu]\r\n",
-                                  execCmdPid);
+                                  (unsigned long)execCmdPid);
                     } else if (acMesg[i] == 'o' || acMesg[i] == 'O') {
                         showExecData = !showExecData;
                         FilePrint(cfstdout, FLAGFALSE,
@@ -1609,9 +1612,10 @@ int DoCmds(char *master, char *pports, int cmdi) {
                 Error("Maximum support GSSAPI token size is %lu, "
                       "GSSAPI context creation reported %lu. "
                       "Server will reject authentication.",
-                      MAX_GSSAPI_TOKSIZE, toksize);
+                      (unsigned long)MAX_GSSAPI_TOKSIZE,
+                      (unsigned long)toksize);
             }
-            FilePrint(pcf, FLAGFALSE, "gssapi %d\r\n", toksize);
+            FilePrint(pcf, FLAGFALSE, "gssapi %lu\r\n", (unsigned long)toksize);
             t = ReadReply(pcf, FLAGFALSE);
             if (strcmp(t, "ok\r\n") == 0) {
                 if (AttemptGSSAPI(pcf, toksize)) {
@@ -1724,8 +1728,6 @@ int DoCmds(char *master, char *pports, int cmdi) {
                     continue;
                 }
                 if (result[0] != '[') { /* did we not get a connection? */
-                    int len;
-
                     limit = 0;
                     FilePrint(cfstdout, FLAGFALSE, "%s: %s", serverName,
                               result);
@@ -1774,7 +1776,6 @@ int DoCmds(char *master, char *pports, int cmdi) {
             t = ReadReply(pcf, cmdi == 0 ? FLAGTRUE : FLAGFALSE);
 
             if (cmdi == 0) {
-                int len;
                 /* if we hit bottom, this is where we get our results */
                 if (result != (char *)0)
                     free(result);
@@ -1846,9 +1847,6 @@ int main(int argc, char **argv) {
     int fLocal;
     static STRING *acPorts = (STRING *)0;
     static char acOpts[] = "7aAb:B:c:C:d:De:EfFhikIl:M:np:PqQrRsSt:uUvVwWxz:Z:";
-    extern int optind;
-    extern int optopt;
-    extern char *optarg;
     static STRING *textMsg = (STRING *)0;
     int cmdi;
     static STRING *consoleName = (STRING *)0;
@@ -2012,7 +2010,7 @@ int main(int argc, char **argv) {
 
         case 'Q': /* only quit this host          */
             fLocal = 1;
-            /*fallthough */
+            /* fall through */
         case 'q': /* send quit command to server  */
             pcCmd = "quit";
             break;
@@ -2034,7 +2032,7 @@ int main(int argc, char **argv) {
         case 't':
             BuildString((char *)0, textMsg);
             if (optarg == (char *)0 || *optarg == '\000') {
-                Error("no destination specified for -t", optarg);
+                Error("no destination specified for -t");
                 Bye(EX_UNAVAILABLE);
             } else if (strchr(optarg, ' ') != (char *)0) {
                 Error("-t option cannot contain a space: `%s'", optarg);
@@ -2076,7 +2074,7 @@ int main(int argc, char **argv) {
 
         case 'Z': /* only send cmd this host          */
             fLocal = 1;
-            /*fallthough */
+            /* fall through */
         case 'z': /* send a command to the server   */
             pcCmd = (char *)0;
             for (isZap = sizeof(zap) / sizeof(ZAPS) - 1; isZap >= 0; isZap--) {
@@ -2102,7 +2100,7 @@ int main(int argc, char **argv) {
                     STRING *help;
                     help = AllocString();
                     BuildString("available -z commands:\n\n", help);
-                    for (isZap = 0; isZap < sizeof(zap) / sizeof(ZAPS);
+                    for (isZap = 0; isZap < (int)(sizeof(zap) / sizeof(ZAPS));
                          isZap++) {
                         char *str;
                         BuildTmpString((char *)0);
@@ -2110,7 +2108,7 @@ int main(int argc, char **argv) {
                             "    %16s   %s\n", zap[isZap].opt, zap[isZap].desc);
                         BuildString(str, help);
                     }
-                    Error(help->string);
+                    Error("%s", help->string);
                 } else
                     Error("invalid -z command: `%s' (try `help')", optarg);
                 Bye(EX_UNAVAILABLE);
