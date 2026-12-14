@@ -16,6 +16,9 @@ version 8.4.1 (unreleased):
         - Don't ignore what a client sent right after ^Ec!? when a task is running
         - IPv6 builds: with "loghostnames no", don't look up the client's hostname on each
           connection, which made every client wait when DNS was slow to answer
+        - New --without-stripping configure option: install the binaries with their
+          symbols, for distributions that split those into separate packages
+          (suggested by jo-so)
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,
