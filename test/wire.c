@@ -244,6 +244,9 @@ int main(int argc, char **argv) {
         printf("connect: %s\n", strerror(errno));
         return 1;
     }
+    freeaddrinfo(dst);
+    if (src != NULL)
+        freeaddrinfo(src);
 
 connected:
     slurp(GREETING);
