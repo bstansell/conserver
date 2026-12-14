@@ -9,6 +9,15 @@ no_uds
 id lockd >/dev/null 2>&1 || useradd -M lockd   # a locked account
 id pwuser >/dev/null 2>&1 ||
     { useradd -M pwuser && echo pwuser:secret | chpasswd; }
+# PAM uses the rules for "other" if conserver has none, and Red Hat's
+# refuse everyone, so give it some
+if "$CONSERVER" -V 2>&1 | grep -q 'options:.* pam' &&
+    [ ! -f /etc/pam.d/conserver ]; then
+    cat >/etc/pam.d/conserver <<'P'
+auth	required	pam_unix.so
+account	required	pam_unix.so
+P
+fi
 
 cat >c.cf <<'C'
 config * { reinitcheck 600s; }
