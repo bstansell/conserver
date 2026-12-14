@@ -188,9 +188,13 @@ Commits, CHANGES and pull requests
   Start the summary with the file name (`readcfg.c: ...`) only when one
   file changed.
 - Add a line for anything users would notice to the top
-  `version x.y.z (unreleased):` section of `CHANGES`.  Credit
-  contributors as `(Name <email>)`, and start security fixes with
-  `SECURITY:`.
+  `version x.y.z (unreleased):` section of `CHANGES`, and start security
+  fixes with `SECURITY:`.
+- Credit people at the end of the entry: `(Name @githubid)` if they wrote
+  the change, otherwise `(suggested by Name @githubid)` or `(reported by
+  Name @githubid)`.  Leave out the name if their GitHub profile has none,
+  and use `Name <email>` for someone who isn't on GitHub.  Leave the `@`
+  off in commit messages and pull requests, where it notifies them.
 - Pull requests are merged with merge commits, not squashed or rebased,
   so commit hashes (including those in `.git-blame-ignore-revs`) stay
   valid.  `master` only changes through pull requests.
