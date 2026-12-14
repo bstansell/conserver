@@ -38,6 +38,8 @@ version 8.4.1 (unreleased):
           5-minute log mark was written at the wrong moment
         - Fix connections to servers without sslcredentials in builds with LibreSSL 3.4 or
           later
+        - --with-freeipmi builds: fix the -v message for opening an IPMI console, which left
+          out the host name ("(null)") and could crash
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,

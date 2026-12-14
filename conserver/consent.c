@@ -1197,7 +1197,7 @@ void ConsInit(CONSENT *pCE) {
         break;
 #if HAVE_FREEIPMI
     case IPMI:
-        Verbose("[%s] on %s", pCE->server);
+        Verbose("[%s] on %s", pCE->server, pCE->host);
         break;
 #endif
     case NOOP:
