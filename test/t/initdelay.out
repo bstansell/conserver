@@ -1,0 +1,10 @@
+-- the others start
+yes
+-- -F: no retries
+yes
+fail1 started 1 time(s)
+fail2 started 1 time(s)
+fail3 started 1 time(s)
+-- down stays down
+others up
+taken down: up 0, started 1 time(s)

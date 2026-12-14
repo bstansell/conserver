@@ -25,8 +25,9 @@ keep them in step with it.
 - In the same change, update the man pages (`*.man.in`), `PROTOCOL` or
   `INSTALL` when behavior changes, and add a line to the top
   `(unreleased)` section of `CHANGES` for anything users would notice
-  (credit contributors as `(Name <email>)`; start security fixes with
-  `SECURITY:`).
+  (credit people as `(Name @githubid)`, or `(suggested by ...)` or
+  `(reported by ...)` if they didn't write the change; start security
+  fixes with `SECURITY:`).
 - Messages and replies the server sends are an interface: `console` and
   other people's scripts parse them, and `PROTOCOL` documents them.
   Point out any change to them in the pull request.

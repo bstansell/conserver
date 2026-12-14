@@ -743,6 +743,7 @@ void ConsDown(CONSENT *pCE, FLAG downHard, FLAG force) {
     pCE->fup = 0;
     pCE->nolog = 0;
     pCE->autoReUp = 0;
+    pCE->initTicket = 0;
     pCE->downHard = downHard;
     pCE->ioState = ISDISCONNECTED;
     pCE->telnetState = 0;
@@ -849,6 +850,7 @@ void ConsInit(CONSENT *pCE) {
     }
 
     pCE->autoReUp = 0;
+    pCE->initTicket = 0;
     pCE->fronly = 0;
     pCE->nolog = 0;
     pCE->iend = 0;
@@ -1197,7 +1199,7 @@ void ConsInit(CONSENT *pCE) {
         break;
 #if HAVE_FREEIPMI
     case IPMI:
-        Verbose("[%s] on %s", pCE->server);
+        Verbose("[%s] on %s", pCE->server, pCE->host);
         break;
 #endif
     case NOOP:
