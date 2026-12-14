@@ -86,6 +86,12 @@ If PAM support has been enabled
 PAM lookups will be done instead of
 .BR passwd " (or " shadow ") lookups"
 (you may need to edit /etc/pam.conf or create /etc/pam.d/conserver).
+The PAM service name is
+.BR conserver ;
+without rules for it, PAM uses those for the service
+.BR other ,
+which on some systems (Red Hat Enterprise Linux and its relatives, for
+example) refuse every login.
 If this field is empty, password checking is bypassed for this user.
 .SH EXAMPLE
 .TP 24
