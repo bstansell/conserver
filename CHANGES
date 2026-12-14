@@ -21,6 +21,8 @@ version 8.4.1 (unreleased):
           (suggested by jo-so)
         - New "make install-tests": install the test suite, to run against the installed
           binaries, such as on the target of a cross-compiled build (suggested by jo-so)
+        - New -T server option: leave the time, program name and pid off log messages,
+          for when journald or the like already adds them (suggested by jo-so)
 
 version 8.4.0 (December 7, 2026):
         Much of this release was done with Claude Code: finding and fixing bugs,

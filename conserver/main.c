@@ -350,7 +350,7 @@ static void Daemonize(void) {
  */
 static void Usage(int wantfull) {
     static char u_terse[] =
-        "[-7dDEFhinoRSuvV] [-a type] [-m max] [-M master] [-p port] [-b port] [-c cred] [-C config] [-P passwd] [-L logfile] [-O min] [-U logfile]";
+        "[-7dDEFhinoRSTuvV] [-a type] [-m max] [-M master] [-p port] [-b port] [-c cred] [-C config] [-P passwd] [-L logfile] [-O min] [-U logfile]";
     static char *full[] = {
         "7          strip the high bit off all console data",
         "a type     set the default access type",
@@ -389,6 +389,7 @@ static void Usage(int wantfull) {
         "P passwd   give a new passwd file to the server process",
         "R          disable automatic client redirection",
         "S          syntax check of configuration file",
+        "T          leave the time, program name and pid off log messages",
         "u          copy \"unloved\" console data to stdout",
         "U logfile  copy all console data to the \"unified\" logfile",
         "v          be verbose on startup",
@@ -973,7 +974,7 @@ int VerifyEmptyDirectory(char *d) {
 int main(int argc, char **argv) {
     int i;
     FILE *fpConfig = (FILE *)0;
-    static char acOpts[] = "7a:b:c:C:dDEFhiL:m:M:noO:p:P:RSuU:Vv";
+    static char acOpts[] = "7a:b:c:C:dDEFhiL:m:M:noO:p:P:RSTuU:Vv";
     extern int optopt;
     extern char *optarg;
     struct passwd *pwd;
@@ -1131,6 +1132,9 @@ int main(int argc, char **argv) {
             break;
         case 'S':
             fSyntaxOnly++;
+            break;
+        case 'T':
+            fNoLogPrefix = 1;
             break;
         case 'u':
             fAll = 1;
