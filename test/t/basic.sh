@@ -20,7 +20,6 @@ break 5 {
 console shell {
 	master 127.0.0.1;
 	logfile ./&.log;
-	timestamp 5;
 	type exec;
 	exec "";
 }
@@ -46,7 +45,8 @@ status() {
 
 # The console runs root's login shell, which can take a while to print
 # its prompt; attaching before then puts the prompt in the output.  The
-# prompt is the only line in shell.log without a newline.
+# prompt is the only line in shell.log without a newline.  (So shell has
+# no timestamp: a mark written after the prompt would end in one.)
 prompted() { [ -n "`tail -c 1 shell.log 2>/dev/null`" ]; }
 
 wait_for 10 prompted || echo "no prompt"
@@ -80,7 +80,6 @@ break 4 {
 console shell {
 	master 127.0.0.1;
 	logfile ./&.log;
-	timestamp 5;
 	type exec;
 	exec "";
 }

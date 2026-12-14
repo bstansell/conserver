@@ -1361,12 +1361,11 @@ int CheckPasswd(CONSCLIENT *pCL, const char *pw_string, FLAG empty_check) {
     struct UDS_CRED_STYPE client_cred;
     socklen_t client_cred_len = sizeof(client_cred);
     memset(&client_cred, 0, sizeof(client_cred));
-    int err;
 
-    if ((err = getsockopt(pCL->fd->fd, SOL_SOCKET, UDS_CRED_SO, &client_cred,
-                          &client_cred_len)) == -1) {
+    if (getsockopt(pCL->fd->fd, SOL_SOCKET, UDS_CRED_SO, &client_cred,
+                   &client_cred_len) == -1) {
         Error("CheckPasswd(): getsockopt(CREDENTIALS) failed: %s",
-              strerror(err));
+              strerror(errno));
     } else if (client_cred.pid != 0) {
         /* Does pCL->username->string and client_cred.uid match ? */
         struct passwd *pwd = (struct passwd *)0;
