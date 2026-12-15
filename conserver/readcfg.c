@@ -2937,10 +2937,10 @@ void ConsoleAdd(CONSENT *c) {
                 c->ipmikg->used == pCEmatch->ipmikg->used) {
                 if (
 #if HAVE_MEMCMP
-                    memcmp(pCEmatch->ipmikg->string, c->ipmikg,
+                    memcmp(pCEmatch->ipmikg->string, c->ipmikg->string,
                            c->ipmikg->used) != 0
 #else
-                    bcmp(pCEmatch->ipmikg->string, c->ipmikg,
+                    bcmp(pCEmatch->ipmikg->string, c->ipmikg->string,
                          c->ipmikg->used) != 0
 #endif
                 ) {
