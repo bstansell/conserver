@@ -42,14 +42,18 @@ Testing in Docker
 -----------------
 
 `dev/docker/run.sh` builds the working tree (uncommitted changes and new
-files included) in a container and runs `make test`, once per variant:
+files included) and runs `make test`, once per variant, each in its own
+container and all at once:
 
     dev/docker/run.sh ubuntu24 default ipv6 ipv6-asan
-    dev/docker/run.sh rocky9 default distro
+    dev/docker/run.sh ubuntu24 default ipv6 rocky9 default distro
     dev/docker/run.sh alpine default pam-openssl
     dev/docker/run.sh -n ubuntu24 gssapi        # build only
     dev/docker/run.sh -r rocky9 default ipv6    # and the root tests
+    dev/docker/run.sh -j 2 ubuntu24 default ipv6 uds    # 2 at a time
 
+- Each variant's output is shown in one piece when it finishes, then a
+  summary of all of them.  Interrupting the script stops the containers.
 - Images: `ubuntu24` (Ubuntu 24.04), `rocky9` (Rocky Linux 9) and
   `alpine` (Alpine 3.23: musl, busybox as root's shell, and LibreSSL, so
   `pam-openssl` builds with LibreSSL), built from `dev/docker/Dockerfile.*`
@@ -63,10 +67,10 @@ files included) in a container and runs `make test`, once per variant:
 - `configure` is always generated in the Ubuntu image, the way a release
   tarball has it, because Rocky 9's autoconf is too old.
 - The output stays in a new directory under `$CONSERVER_DOCKER_WORK`
-  (default `$TMPDIR` or `/tmp`), one subdirectory per variant, with
+  (default `$TMPDIR` or `/tmp`), in `out/<image>/<variant>`, with
   `configure.log`, `make.log` and `test.log`.  To poke at a build:
 
-        docker run --rm -it -v <output>/<variant>:/b -w /b conserver-dev:ubuntu24 bash
+        docker run --rm -it -v <output>/<image>/<variant>:/b -w /b conserver-dev:<image> bash
 
 - ASan builds link `-lcrypt` explicitly: otherwise configure finds ASan's
   `crypt()` interceptor instead of libcrypt, and `crypt()` calls jump to
@@ -136,7 +140,7 @@ When a change alters output the tests check:
    over the build's, so the recording lands in your tree:
 
         docker run --rm --user "$(id -u):$(id -g)" -e USER=dev \
-            -v <output>/<variant>:/b -v "$PWD/test:/b/test" -w /b/test \
+            -v <output>/ubuntu24/<variant>:/b -v "$PWD/test:/b/test" -w /b/test \
             conserver-dev:ubuntu24 sh -c 'RECORD=1 ./runtests NAME'
 
    For a `root-*` test, replace the `--user ... USER=dev` options with

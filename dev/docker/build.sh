@@ -57,7 +57,7 @@ case $variant in
 		 CFLAGS="$(rpm --eval '%{optflags}')" \
 		     LDFLAGS="$(rpm --eval '%{build_ldflags}')" \
 		     ./configure --with-ipv6 ;;
-    *)           echo "unknown variant $variant"; exit 1 ;;
+    *)           echo "unknown variant $variant"; false ;;
 esac >configure.log 2>&1 || fail configure configure.log
 sed -n '/Feature Summary/,$p' configure.log
 
