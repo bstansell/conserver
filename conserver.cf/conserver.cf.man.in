@@ -667,7 +667,10 @@ invoking ``/bin/sh -ce "\f2command\fP"''.
 If the null string (``\f3""\fP'') is used or no
 .B exec
 keyword is specified, conserver runs root's shell (from the password
-database, or /bin/sh if it has none) as an interactive login shell.
+database, or /bin/sh if it has none) as an interactive login shell,
+named as
+.BR login (1)
+names it: ``-'' and the shell's file name, such as ``-bash''.
 Only consoles of type ``exec'' will use this value.
 .TP
 \f3execrunas\fP [\f2user\fP][:\f2group\fP]|\f3""\fP
