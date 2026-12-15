@@ -68,6 +68,49 @@ jobs:
       - name: Test
         run: make test
 
+  # musl, busybox as root's shell, and LibreSSL instead of OpenSSL; keep
+  # in step with dev/docker/Dockerfile.alpine (no ASan: musl has none)
+  alpine:
+    name: alpine (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    container: alpine:3.23
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: default
+            configure: ""
+          - name: ipv6
+            configure: --with-ipv6
+          - name: uds
+            configure: --with-trust-uds-cred --with-uds
+          - name: pam-libressl
+            configure: --with-pam --with-openssl
+          - name: gssapi
+            configure: --with-gssapi
+    steps:
+      - name: Install dependencies
+        run: |
+          apk add --no-cache git build-base autoconf automake libtool \
+            linux-headers iproute2 libressl-dev linux-pam-dev krb5-dev
+      - uses: actions/checkout@v7
+      - name: Generate configure
+        run: ./package/setup-configure
+      - name: Configure
+        env:
+          CFLAGS: -g -O2 ${{ env.CC_WARNINGS }}
+        run: ./configure ${{ matrix.configure }} || { cat config.log; exit 1; }
+      - name: Build
+        run: |
+          flags=$(sed -n 's/^CFLAGS[[:space:]]*= //p' conserver/Makefile)
+          make -j"$(nproc)" CFLAGS="$flags -Werror"
+      # as a user, like the other jobs: the container runs as root
+      - name: Test
+        run: |
+          adduser -D dev
+          chown -R dev .
+          su dev -c 'make test'
+
   # slow (a VM per release), so only after a merge or when started by hand
   freebsd:
     name: freebsd ${{ matrix.release }}

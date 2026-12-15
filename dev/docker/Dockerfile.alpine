@@ -1,0 +1,7 @@
+# musl, busybox as root's shell, and LibreSSL instead of OpenSSL.  shadow
+# (useradd, usermod) and util-linux's setpriv are for the root-* tests.
+FROM alpine:3.23
+RUN apk add --no-cache \
+      build-base autoconf automake libtool linux-headers iproute2 \
+      libressl-dev linux-pam-dev krb5-dev shadow setpriv
+WORKDIR /src

@@ -2,7 +2,7 @@
 # Build the working tree in Docker and run "make test", once per variant.
 # See dev/README.md.
 #
-# usage: dev/docker/run.sh [-n] [-r] <ubuntu24|rocky9> <variant>...
+# usage: dev/docker/run.sh [-n] [-r] <ubuntu24|rocky9|alpine> <variant>...
 #   -n  build only, skip make test
 #   -r  also run the root-* tests (test/t/root-*.sh) as root, with
 #       NET_ADMIN; they add users, addresses and /etc/hosts entries to
@@ -26,8 +26,8 @@ done
 shift $((OPTIND - 1))
 image=$1; shift || true
 case $image in
-    ubuntu24|rocky9) ;;
-    *) echo "usage: $0 [-n] [-r] <ubuntu24|rocky9> <variant>..." >&2; exit 1;;
+    ubuntu24|rocky9|alpine) ;;
+    *) echo "usage: $0 [-n] [-r] <ubuntu24|rocky9|alpine> <variant>..." >&2; exit 1;;
 esac
 [ $# -gt 0 ] || { echo "no variants given (default, ipv6, ipv6-asan, ...)" >&2; exit 1; }
 
