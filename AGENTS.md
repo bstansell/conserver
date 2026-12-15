@@ -12,7 +12,8 @@ keep them in step with it.
   `ubuntu24`, `rocky9`, `alpine`; several can be given, and the variants run
   at once),
   using variants that match the change (an IPv6 build for addresses and
-  access lists, an ASan build for memory and string handling; `-r` also
+  access lists, `freeipmi` for IPMI consoles, an ASan build for memory
+  and string handling; `-r` also
   runs the tests that need root, for runas, passwords, access and user
   lists, and remote masters; run those on Rocky too, whose `crypt()`
   can return NULL).  CI also builds on FreeBSD after merges, so keep

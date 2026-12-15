@@ -39,8 +39,11 @@ jobs:
             configure: --with-pam --with-openssl
           - name: gssapi
             configure: --with-gssapi
+          - name: freeipmi
+            configure: --with-freeipmi
           - name: ipv6-asan
-            configure: --with-ipv6
+            # FreeIPMI too: nothing else runs its code under ASan
+            configure: --with-ipv6 --with-freeipmi
             cflags: -g -O1 -fsanitize=address -fno-omit-frame-pointer
             ldflags: -fsanitize=address
             # without this, configure finds ASan's crypt() interceptor
@@ -51,7 +54,8 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y autoconf automake libpam0g-dev libssl-dev libkrb5-dev
+          sudo apt-get install -y autoconf automake libpam0g-dev libssl-dev libkrb5-dev \
+            libipmiconsole-dev libfreeipmi-dev
       - name: Generate configure
         run: ./package/setup-configure
       - name: Configure
@@ -88,11 +92,14 @@ jobs:
             configure: --with-pam --with-openssl
           - name: gssapi
             configure: --with-gssapi
+          - name: freeipmi
+            configure: --with-freeipmi
     steps:
       - name: Install dependencies
         run: |
           apk add --no-cache git build-base autoconf automake libtool \
-            linux-headers iproute2 libressl-dev linux-pam-dev krb5-dev
+            linux-headers iproute2 libressl-dev linux-pam-dev krb5-dev \
+            freeipmi-dev
       - uses: actions/checkout@v7
       - name: Generate configure
         run: ./package/setup-configure
@@ -126,13 +133,14 @@ jobs:
         uses: vmactions/freebsd-vm@v1
         with:
           release: ${{ matrix.release }}
-          prepare: pkg install -y autoconf automake gmake
+          prepare: pkg install -y autoconf automake gmake freeipmi
           run: |
             set -e
             ./package/setup-configure
             # no --with-trust-uds-cred: FreeBSD has no SO_PEERCRED
             for opts in "" "--with-uds" \
-                "--with-pam --with-openssl" "--with-gssapi"; do
+                "--with-pam --with-openssl" "--with-gssapi" \
+                "--with-freeipmi=/usr/local"; do
               echo "::group::configure $opts"
               [ -f Makefile ] && gmake distclean
               dev/configure-strict $opts || { cat config.log; exit 1; }

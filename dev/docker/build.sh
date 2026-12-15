@@ -47,11 +47,12 @@ case $variant in
     uds)         CFLAGS=$plain $conf --with-uds --with-trust-uds-cred ;;
     pam-openssl) CFLAGS=$plain $conf --with-pam --with-openssl ;;
     gssapi)      CFLAGS=$plain $conf --with-gssapi ;;
+    freeipmi)    CFLAGS=$plain $conf --with-freeipmi ;;
     revdns)      CFLAGS=$plain $conf --with-trustrevdns ;;
     asan)        CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
 		     $conf ;;
     ipv6-asan)   CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
-		     $conf --with-ipv6 ;;
+		     $conf --with-ipv6 --with-freeipmi ;;
     ipv6-revdns-asan)
 		 CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
 		     $conf --with-ipv6 --with-trustrevdns ;;
