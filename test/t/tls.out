@@ -1,0 +1,12 @@
+=== a server certificate
+trusting the test CA             connected
+trusting another CA              refused: console didn't verify the server's certificate
+trusting the system's CAs        refused: console didn't verify the server's certificate
+=== sslreqclientcert
+with a client certificate        connected
+without one                      refused: SSL error after the handshake
+=== without -E, an unencrypted login
+ok
+encryption required
+goodbye
+console -E                       refused: 127.0.0.1: encryption required

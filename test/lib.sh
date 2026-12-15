@@ -144,15 +144,18 @@ wait_for() {
 # Optional settings: $server_addr, the address to listen on (default
 # 127.0.0.1; "any" leaves out -M); $server_passwd, the password file
 # (default passwd, created empty); $server_prefix, a command to run
-# conserver under (e.g. setpriv).
+# conserver under (e.g. setpriv); $server_require_ssl, if set, leaves out
+# -E, so logins need encryption (wire can still say "exit").
 start_server() {
     _cf=$1
     shift
     [ -n "$server_passwd" ] || [ -f passwd ] || : >passwd
     _m="-M ${server_addr:-127.0.0.1}"
     [ "$server_addr" = any ] && _m=
+    _e=-E
+    [ -n "$server_require_ssl" ] && _e=
     $server_prefix "$CONSERVER" $_m -p "$PORT" \
-	-C "$_cf" -P "${server_passwd:-passwd}" -E -v "$@" >>server.log 2>&1 &
+	-C "$_cf" -P "${server_passwd:-passwd}" $_e -v "$@" >>server.log 2>&1 &
     server_pid=$!
     _i=0
     while [ $_i -lt 100 ]; do
