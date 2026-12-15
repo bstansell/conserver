@@ -8,7 +8,7 @@ keep them in step with it.
 - Build: `./package/setup-configure && ./configure && make && make test`.
   Check configure's Feature Summary: unsupported `--with-*` options are
   skipped without an error.
-- Test in Docker with `dev/docker/run.sh <ubuntu24|rocky9> <variant>...`,
+- Test in Docker with `dev/docker/run.sh <ubuntu24|rocky9|alpine> <variant>...`,
   using variants that match the change (an IPv6 build for addresses and
   access lists, an ASan build for memory and string handling; `-r` also
   runs the tests that need root, for runas, passwords, access and user

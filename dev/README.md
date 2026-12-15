@@ -21,6 +21,7 @@ Building
 - `--with-uds` and `--with-ipv6` can't be combined.
 - CI (`.github/workflows/ci.yml`) builds and runs `make test` on Ubuntu
   24.04 (default, ipv6, uds, pam-openssl, gssapi, and ipv6 with ASan) and
+  Alpine 3.23 (the same but ASan, with LibreSSL for the TLS build), and
   checks formatting.  The FreeBSD 14 and 15 builds are slow, so they run
   only on master after a merge, or when the workflow is started by hand
   (`gh workflow run ci.yml --ref <branch>`).  Code and scripts must work
@@ -45,15 +46,19 @@ files included) in a container and runs `make test`, once per variant:
 
     dev/docker/run.sh ubuntu24 default ipv6 ipv6-asan
     dev/docker/run.sh rocky9 default distro
+    dev/docker/run.sh alpine default pam-openssl
     dev/docker/run.sh -n ubuntu24 gssapi        # build only
     dev/docker/run.sh -r rocky9 default ipv6    # and the root tests
 
-- Images: `ubuntu24` (Ubuntu 24.04) and `rocky9` (Rocky Linux 9), built
-  from `dev/docker/Dockerfile.*` on first use as `conserver-dev:<name>`.
+- Images: `ubuntu24` (Ubuntu 24.04), `rocky9` (Rocky Linux 9) and
+  `alpine` (Alpine 3.23: musl, busybox as root's shell, and LibreSSL, so
+  `pam-openssl` builds with LibreSSL), built from `dev/docker/Dockerfile.*`
+  on first use as `conserver-dev:<name>`.
   Run `docker rmi conserver-dev:<name>` after changing a Dockerfile.
 - Variants: `default`, `ipv6`, `uds`, `pam-openssl`, `gssapi`, `revdns`
   (`--with-trustrevdns`), `asan`, `ipv6-asan`, `ipv6-revdns-asan`, and
   `distro` (Rocky only: the distro's RPM build flags, with hardening).
+  Alpine has no ASan, so no `asan` variants there.
   The configure options for each are in `dev/docker/build.sh`.
 - `configure` is always generated in the Ubuntu image, the way a release
   tarball has it, because Rocky 9's autoconf is too old.
