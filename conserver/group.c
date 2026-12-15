@@ -552,6 +552,16 @@ void DestroyConsent(GRPENT *pGE, CONSENT *pCE) {
         free(pCE->breaklist);
     if (pCE->execSlave != (char *)0)
         free(pCE->execSlave);
+#if HAVE_FREEIPMI
+    if (pCE->username != (char *)0)
+        free(pCE->username);
+    if (pCE->password != (char *)0)
+        free(pCE->password);
+    if (pCE->passwordfile != (char *)0)
+        free(pCE->passwordfile);
+    if (pCE->ipmikg != (STRING *)0)
+        DestroyString(pCE->ipmikg);
+#endif
     while (pCE->aliases != (NAMES *)0) {
         name = pCE->aliases->next;
         if (pCE->aliases->name != (char *)0)
