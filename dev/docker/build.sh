@@ -39,24 +39,26 @@ warn="$warn -Wshadow -Wnested-externs -Wcast-qual -Wcast-align -Wlogical-op"
 warn="$warn -Wbad-function-cast -Wstringop-overflow=4 -Wstack-protector"
 asan="-g -O1 -fsanitize=address -fno-omit-frame-pointer $warn"
 plain="-g -O2 $warn"
+# fails if a --with-* option it was given isn't built
+conf=./dev/configure-strict
 case $variant in
-    default)     CFLAGS=$plain ./configure ;;
-    ipv6)        CFLAGS=$plain ./configure --with-ipv6 ;;
-    uds)         CFLAGS=$plain ./configure --with-uds --with-trust-uds-cred ;;
-    pam-openssl) CFLAGS=$plain ./configure --with-pam --with-openssl ;;
-    gssapi)      CFLAGS=$plain ./configure --with-gssapi ;;
-    revdns)      CFLAGS=$plain ./configure --with-trustrevdns ;;
+    default)     CFLAGS=$plain $conf ;;
+    ipv6)        CFLAGS=$plain $conf --with-ipv6 ;;
+    uds)         CFLAGS=$plain $conf --with-uds --with-trust-uds-cred ;;
+    pam-openssl) CFLAGS=$plain $conf --with-pam --with-openssl ;;
+    gssapi)      CFLAGS=$plain $conf --with-gssapi ;;
+    revdns)      CFLAGS=$plain $conf --with-trustrevdns ;;
     asan)        CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
-		     ./configure ;;
+		     $conf ;;
     ipv6-asan)   CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
-		     ./configure --with-ipv6 ;;
+		     $conf --with-ipv6 ;;
     ipv6-revdns-asan)
 		 CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
-		     ./configure --with-ipv6 --with-trustrevdns ;;
+		     $conf --with-ipv6 --with-trustrevdns ;;
     distro)      command -v rpm >/dev/null || { echo "distro needs rpm"; exit 1; }
 		 CFLAGS="$(rpm --eval '%{optflags}')" \
 		     LDFLAGS="$(rpm --eval '%{build_ldflags}')" \
-		     ./configure --with-ipv6 ;;
+		     $conf --with-ipv6 ;;
     *)           echo "unknown variant $variant"; false ;;
 esac >configure.log 2>&1 || fail configure configure.log
 sed -n '/Feature Summary/,$p' configure.log

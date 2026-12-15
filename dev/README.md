@@ -17,7 +17,9 @@ Building
 - Options that can't be supported on the system (for example
   `--with-trust-uds-cred` without `SO_PEERCRED`) are skipped without an
   error.  Check the Feature Summary at the end of configure's output to
-  see what actually got enabled.
+  see what actually got enabled.  `dev/configure-strict`, which CI and
+  the Docker builds use, runs configure and fails instead when a
+  `--with-*` option it was given shows `NO` there.
 - `--with-uds` and `--with-ipv6` can't be combined.
 - CI (`.github/workflows/ci.yml`) builds and runs `make test` on Ubuntu
   24.04 (default, ipv6, uds, pam-openssl, gssapi, and ipv6 with ASan) and
