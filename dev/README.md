@@ -57,8 +57,8 @@ container and all at once:
 - Images: `ubuntu24` (Ubuntu 24.04), `rocky9` (Rocky Linux 9) and
   `alpine` (Alpine 3.23: musl, busybox as root's shell, and LibreSSL, so
   `pam-openssl` builds with LibreSSL), built from `dev/docker/Dockerfile.*`
-  on first use as `conserver-dev:<name>`.
-  Run `docker rmi conserver-dev:<name>` after changing a Dockerfile.
+  as `conserver-dev:<name>` at the start of every run (Docker's cache
+  makes that quick when the Dockerfile hasn't changed).
 - Variants: `default`, `ipv6`, `uds`, `pam-openssl`, `gssapi`, `revdns`
   (`--with-trustrevdns`), `asan`, `ipv6-asan`, `ipv6-revdns-asan`, and
   `distro` (Rocky only: the distro's RPM build flags, with hardening).
