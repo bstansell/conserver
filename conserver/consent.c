@@ -641,9 +641,22 @@ static int VirtDev(CONSENT *pCE) {
      */
     pcShell = "/bin/sh";
     if (pCE->exec == (char *)0) {
-        static char *apcArgv[] = {"-shell", "-i", (char *)0};
+        static char *apcArgv[] = {(char *)0, "-i", (char *)0};
+        char *pcName;
 
         pcShell = RootShell();
+        /* name it as login(1) does, "-" and its file name: busybox
+         * picks the program to run by name, and bash, zsh and ksh pick
+         * their mode by it
+         */
+        if ((char *)0 == (pcName = strrchr(pcShell, '/')))
+            pcName = pcShell;
+        else
+            pcName++;
+        if ((char *)0 == (apcArgv[0] = malloc(strlen(pcName) + 2)))
+            OutOfMem();
+        apcArgv[0][0] = '-';
+        strcpy(apcArgv[0] + 1, pcName);
         ppcArgv = apcArgv;
     } else {
         static char *apcArgv[] = {"/bin/sh", "-ce", (char *)0, (char *)0};
