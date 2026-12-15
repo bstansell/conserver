@@ -23,15 +23,25 @@ strip_log() {
 
 # limit <secs> <stdin-file> <command...>: run a command with its input
 # from a file, killing it if it runs longer than <secs>.  The watcher
-# keeps none of our output open (its sleep outlives it when it's killed,
-# and would hold up a `...` around us); it reports to the file crashes.
+# sleeps in short steps and stops once the command has, so no sleep of
+# <secs> is left behind; when we kill it, its last step outlives it by
+# at most 0.2s.  It keeps none of our output open (that would hold up a
+# `...` around us) and reports to the file crashes, before the kill, as
+# we may kill it as soon as the command dies.
 limit() {
     _secs=$1 _in=$2
     shift 2
     "$@" <"$_in" &
     _pid=$!
-    (sleep "$_secs" && kill "$_pid" &&
-	echo "TIMEOUT after ${_secs}s: $*" >>crashes) >/dev/null 2>&1 &
+    (_n=`expr $_secs \* 5`
+	while [ $_n -gt 0 ]; do
+	    sleep 0.2
+	    kill -0 "$_pid" || exit 0
+	    _n=`expr $_n - 1`
+	done
+	echo "TIMEOUT after ${_secs}s: $*" >>crashes
+	kill "$_pid"
+    ) >/dev/null 2>&1 &
     _watch=$!
     wait "$_pid"
     _status=$?
