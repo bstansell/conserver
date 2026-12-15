@@ -39,8 +39,13 @@ Publishing a release
   cd .. && tar zxf conserver-x.y.z.tar.gz && cd conserver-x.y.z && ./configure
   for m in conserver/conserver console/console conserver.cf/conserver.cf \
           conserver.cf/conserver.passwd; do
-      groff -Thtml -man $m.man > ../conserver-website/docs/${m#*/}.man.html
+      v=`awk -F'"' '/^\.TH/ { print $4 " \\\\&ndash; " $2; exit }' $m.man`
+      groff -Thtml -man $m.man |
+          sed "s|</h1>|</h1><p align=\"center\">$v</p>|" \
+          > ../conserver-website/docs/${m#*/}.man.html
   done
   ```
 
-  then commit and push them there.  conserver.com serves that repo's `master`.
+  `groff -Thtml` leaves out the version and date that `.TH` puts in a man page's
+  footer, so the loop adds them under each page's title.  Then commit and push the
+  pages there.  conserver.com serves that repo's `master`.
