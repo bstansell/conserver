@@ -1310,6 +1310,7 @@ int main(int argc, char **argv) {
         config->passwdfile = StrDup(defConfig.passwdfile);
     if (config->passwdfile == (char *)0)
         OutOfMem();
+    CheckPasswdPerms();
 
     if (optConf->logfile != (char *)0)
         config->logfile = StrDup(optConf->logfile);

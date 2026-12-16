@@ -1136,6 +1136,115 @@ void DefaultItemUds(char *id) {
     ProcessUds(parserDefaultTemp, id);
 }
 
+/* the files CheckFilePerms() has looked at in this read */
+typedef struct checkedFile {
+    char *name;
+    FLAG secrets; /* checked as a file with secrets? */
+    struct checkedFile *next;
+} CHECKEDFILE;
+
+static CHECKEDFILE *checkedFiles = (CHECKEDFILE *)0;
+
+static void DestroyCheckedFiles(void) {
+    CHECKEDFILE *w;
+
+    while ((w = checkedFiles) != (CHECKEDFILE *)0) {
+        checkedFiles = w->next;
+        free(w->name);
+        free(w);
+    }
+}
+
+/* the permissions that all users have on a file: none if one of the
+ * directories above it keeps them out, or if it isn't a regular file
+ */
+static mode_t OthersPerms(const char *name) {
+    struct stat st;
+    char *path, *p;
+    mode_t mode = 0;
+
+    if ((path = realpath(name, (char *)0)) == (char *)0)
+        return 0;
+    if (stat(path, &st) == 0 && S_ISREG(st.st_mode))
+        mode = st.st_mode & (S_IROTH | S_IWOTH);
+    while (mode != 0 && (p = strrchr(path, '/')) != (char *)0 && p != path) {
+        *p = '\000';
+        if (stat(path, &st) != 0 || (st.st_mode & S_IXOTH) == 0)
+            mode = 0;
+    }
+    free(path);
+    return mode;
+}
+
+/* Warn, once per file and read, if all users can change a file, or can
+ * read one that holds secrets (which says what they are, or is null).
+ */
+static void CheckFilePerms(const char *name, const char *secrets) {
+    CHECKEDFILE *w;
+    mode_t mode;
+
+    if (!isMaster || name == (const char *)0)
+        return;
+    for (w = checkedFiles; w != (CHECKEDFILE *)0; w = w->next)
+        if (strcmp(w->name, name) == 0)
+            break;
+    if (w != (CHECKEDFILE *)0 &&
+        (secrets == (const char *)0 || w->secrets == FLAGTRUE))
+        return;
+
+    mode = OthersPerms(name);
+    if (w == (CHECKEDFILE *)0) {
+        if ((w = (CHECKEDFILE *)calloc(1, sizeof(CHECKEDFILE))) ==
+                (CHECKEDFILE *)0 ||
+            (w->name = StrDup(name)) == (char *)0)
+            OutOfMem();
+        w->next = checkedFiles;
+        checkedFiles = w;
+        if (mode & S_IWOTH)
+            Msg("warning: all users can change `%s'", name);
+    }
+    if (secrets != (const char *)0) {
+        w->secrets = FLAGTRUE;
+        if (mode & S_IROTH)
+            Msg("warning: all users can read `%s', which holds %s", name,
+                secrets);
+    }
+}
+
+/* ParseFile() calls this for each configuration file */
+static void CheckConfigPerms(const char *name) {
+    CheckFilePerms(name, (const char *)0);
+}
+
+/* check the password file too, which only holds secrets if it has
+ * encrypted passwords, not just "*passwd*", "*" and the like
+ */
+void CheckPasswdPerms(void) {
+    FILE *fp;
+    static STRING *saveLine = (STRING *)0;
+    char *wholeLine, *pw;
+    int iLine = 0, hashes = 0;
+
+    if (!isMaster || (fp = fopen(config->passwdfile, "r")) == (FILE *)0)
+        return;
+    if (saveLine == (STRING *)0)
+        saveLine = AllocString();
+    BuildString((char *)0, saveLine);
+    while (!hashes &&
+           (wholeLine = ReadLine(fp, saveLine, &iLine)) != (char *)0) {
+        if ((pw = strchr(wholeLine, ':')) == (char *)0)
+            continue;
+        pw = PruneSpace(pw + 1);
+        if (strcmp(pw, "*passwd*") == 0)
+            continue;
+        for (; *pw != '\000' && !hashes; pw++)
+            hashes = isalnum((unsigned char)*pw);
+    }
+    fclose(fp);
+    CheckFilePerms(config->passwdfile,
+                   hashes ? "encrypted passwords" : (const char *)0);
+}
+
 #if HAVE_FREEIPMI
 void ProcessIpmiKG(CONSENT *c, char *id) {
     char s;
@@ -1155,6 +1264,7 @@ void ProcessIpmiKG(CONSENT *c, char *id) {
         }
         return;
     }
+    CheckFilePerms(file, "IPMI passwords or keys");
 
     BuildString((char *)0, t);
 
@@ -1612,6 +1722,9 @@ void DefaultItemParity(char *id) {
 
 #if HAVE_FREEIPMI
 void ProcessPassword(CONSENT *c, char *id) {
+    if ((id != (char *)0) && (*id != '\000'))
+        CheckFilePerms(file, "IPMI passwords or keys");
+
     /* free the existing password */
     if (c->password != (char *)0) {
         free(c->password);
@@ -1638,6 +1751,7 @@ void ProcessPasswordfile(CONSENT *c, char *id) {
     }
 
     c->passwordfile = strdup(id);
+    CheckFilePerms(id, "an IPMI password");
 
     /* Read from file to get the password */
     if ((fp = fopen(id, "r")) == NULL) {
@@ -4756,6 +4870,8 @@ void ReadCfg(char *filename, FILE *fp) {
     InitSubstCallback();
 
     /* ready to read in the data */
+    DestroyCheckedFiles();
+    parseFileCheck = CheckConfigPerms;
     ParseFile(filename, fp, 0);
 }
 
@@ -4851,6 +4967,7 @@ void ReReadCfg(int fd, int msfd) {
             /* gets used on-the-fly */
         }
     }
+    CheckPasswdPerms();
 
     if (optConf->redirect == FLAGUNKNOWN) {
         if (pConfig->redirect == FLAGUNKNOWN)

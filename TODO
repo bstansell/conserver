@@ -83,9 +83,6 @@ Bryan Stansell
 
 - log rotation by date : Tom Pachla <tom.pachla@nlc-bnc.ca>
 
-- strict file permission checks on conserver.passwd/conserver.cf : Erik
-  Sjolund <erik.sjolund@sbc.su.se>
-
 - netgroup support?  : Nikolaos Papavassiliou
   <Nikolaos.Papavassiliou@reuters.com> and Phil Dibowitz <phil@usc.edu>
 
