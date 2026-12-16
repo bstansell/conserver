@@ -9,9 +9,10 @@
 "$CONSERVER" -V 2>&1 | grep -q 'options:.*openssl' ||
     skip "not an OpenSSL build"
 
-# once told to, print more than the socket buffers hold
+# once told to, print more than the socket buffers hold; until then, print
+# something now and then, to show that the client is getting the output
 cat >flood.sh <<'C'
-until [ -f go ]; do sleep 0.2; done
+until [ -f go ]; do echo waiting; sleep 0.2; done
 awk 'BEGIN {
     s = sprintf("%1000s", ""); gsub(/ /, "x", s)
     for (i = 0; i < 20000; i++) print s
@@ -29,8 +30,8 @@ access * { trusted 127.0.0.1; }
 C
 start_server c.cf || return
 
-# attach, then stop reading
-attached() { grep "Enter" slow.out >/dev/null 2>&1; }
+# attach, then stop reading (console says "Enter" before it's attached)
+attached() { grep waiting slow.out >/dev/null 2>&1; }
 finished() { tail -c 500 slow.out | grep 'end of flood' >/dev/null; }
 dropped() { tail -c 500 slow.out | grep 'SSL error' >/dev/null; }
 quit_later() {

@@ -1,11 +1,5 @@
 Various contributions by folks....
 
-    chat
-        Author:   Greg Woods <woods@weird.com>
-	Synopsis: A send/expect program...source code from the NetBSD
-		  distribution and modified by Greg Woods to work
-		  a bit better with conserver
-
     solaris-package
 	Author:   Michael Sullivan <mike@trdlnk.com>
 	Synopsis: Creates a solaris package

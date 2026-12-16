@@ -491,22 +491,14 @@ CONSFILE *GetPort(char *pcToHost, unsigned short sPort) {
     struct hostent *hp = (struct hostent *)0;
     struct sockaddr_in port;
 #endif
-#if HAVE_SETSOCKOPT && !USE_UNIX_DOMAIN_SOCKETS
+#if !USE_UNIX_DOMAIN_SOCKETS
     int one = 1;
 #endif
 
 #if USE_IPV6
-#if HAVE_MEMSET
     memset(&hints, 0, sizeof(hints));
 #else
-    bzero(&hints, sizeof(hints));
-#endif
-#else
-#if HAVE_MEMSET
     memset((void *)(&port), '\000', sizeof(port));
-#else
-    bzero((char *)(&port), sizeof(port));
-#endif
 #endif
 
 #if USE_IPV6
@@ -536,11 +528,9 @@ CONSFILE *GetPort(char *pcToHost, unsigned short sPort) {
          */
         s = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
         if (s != -1) {
-#if HAVE_SETSOCKOPT
             if (setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, (char *)&one,
                            sizeof(one)) < 0)
                 goto fail;
-#endif
             if (connect(s, rp->ai_addr, rp->ai_addrlen) == 0)
                 goto success;
         fail:
@@ -586,13 +576,8 @@ success:
 #endif
     {
         if ((struct hostent *)0 != (hp = gethostbyname(pcToHost))) {
-#if HAVE_MEMCPY
             memcpy((char *)&port.sin_addr.s_addr, (char *)hp->h_addr,
                    hp->h_length);
-#else
-            bcopy((char *)hp->h_addr, (char *)&port.sin_addr.s_addr,
-                  hp->h_length);
-#endif
         } else {
             Error("gethostbyname(%s): %s", pcToHost, hstrerror(h_errno));
             return (CONSFILE *)0;
@@ -620,14 +605,12 @@ success:
         Error("socket(AF_INET,SOCK_STREAM): %s", strerror(errno));
         return (CONSFILE *)0;
     }
-#if HAVE_SETSOCKOPT
     if (setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, (char *)&one, sizeof(one)) <
         0) {
         Error("setsockopt(SO_KEEPALIVE): %s", strerror(errno));
         close(s);
         return (CONSFILE *)0;
     }
-#endif
 
     if (connect(s, (struct sockaddr *)(&port), sizeof(port)) < 0) {
         Error("connect(): %hu@%s: %s", ntohs(port.sin_port), pcToHost,
@@ -728,7 +711,7 @@ char *ReadReply(CONSFILE *fd, FLAG toEOF) {
                     continue;
                 BuildStringN(buf, l, result);
                 nr -= l;
-                MemMove(buf, buf + l, nr);
+                memmove(buf, buf + l, nr);
             }
             BuildStringN(buf, nr, result);
             if (toEOF == FLAGTRUE) /* if toEOF, read until EOF */
@@ -787,15 +770,7 @@ static void ReapVirt(void) {
 
 static sig_atomic_t fSawReapVirt = 0;
 
-#if HAVE_SIGACTION
-static
-#endif
-    void FlagReapVirt(int sig) {
-    fSawReapVirt = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGCHLD, FlagReapVirt);
-#endif
-}
+static void FlagReapVirt(int sig) { fSawReapVirt = 1; }
 
 /* invoke the execcmd command */
 void ExecCmd(void) {
@@ -878,15 +853,11 @@ void ExecCmd(void) {
     close(1);
     close(0);
 
-#if HAVE_SETSID
     iNewGrp = setsid();
     if (-1 == iNewGrp) {
         Error("ExecCmd(): setsid(): %s", strerror(errno));
         iNewGrp = thepid;
     }
-#else
-    iNewGrp = thepid;
-#endif
 
     if (dup(pout[0]) != 0 || dup(pin[1]) != 1) {
         Error("ExecCmd(): fd sync error");
@@ -1212,7 +1183,6 @@ void Interact(CONSFILE *pcf, char *pcMach) {
                             DoExec(pcf);
                         else if (FileSawQuoteSusp(pcf) == FLAGTRUE) {
                             justSuspended = 1;
-#if defined(SIGSTOP)
                             FileWrite(cfstdout, FLAGFALSE, "stop]", 5);
                             C2Cooked();
                             PrintSubst(cfstdout, pcMach, pTerm->detach,
@@ -1223,12 +1193,6 @@ void Interact(CONSFILE *pcf, char *pcMach) {
                             C2Raw();
                             FileWrite(cfstdout, FLAGFALSE,
                                       "[press any character to continue", 32);
-#else
-                            FileWrite(
-                                cfstdout, FLAGFALSE,
-                                "stop not supported -- press any character to continue",
-                                53);
-#endif
                         } else if (FileSawQuoteGoto(pcf) == FLAGTRUE) {
                             gotoConsole = pcf;
                             if (gotoName != (char *)0)
@@ -1259,7 +1223,7 @@ void Interact(CONSFILE *pcf, char *pcMach) {
                 } else
                     FileWrite(cfstdout, FLAGFALSE, acMesg, l);
                 nc -= l;
-                MemMove(acMesg, acMesg + l, nc);
+                memmove(acMesg, acMesg + l, nc);
             }
         } else if (!FileBufEmpty(pcf) && FileCanWrite(pcf, &rmask, &wmask)) {
             CONDDEBUG((1, "Interact(): flushing fd %d", FileFDNum(pcf)));
@@ -1331,24 +1295,10 @@ void CallUp(CONSFILE *pcf, char *pcMaster, char *pcMach, char *pcHow,
         Msg("%s to %s (on %s)", pcHow, pcMach, pcMaster);
     }
 #if !defined(__CYGWIN__)
-#if defined(F_SETOWN)
     if (fcntl(FileFDNum(pcf), F_SETOWN, thepid) == -1) {
         Error("fcntl(F_SETOWN,%lu): %d: %s", (unsigned long)thepid,
               FileFDNum(pcf), strerror(errno));
     }
-#else
-#if defined(SIOCSPGRP)
-    {
-        int iTemp;
-        /* on the HP-UX systems if different
-         */
-        iTemp = -thepid;
-        if (ioctl(FileFDNum(pcf), SIOCSPGRP, &iTemp) == -1) {
-            Error("ioctl(%d,SIOCSPGRP): %s", FileFDNum(pcf), strerror(errno));
-        }
-    }
-#endif
-#endif
 #endif
     SimpleSignal(SIGCHLD, FlagReapVirt);
 
@@ -2391,11 +2341,7 @@ int main(int argc, char **argv) {
 #if defined(TIOCGWINSZ)
     if (interact == FLAGTRUE) {
         int fd;
-#if HAVE_MEMSET
         memset((void *)(&ws), '\000', sizeof(ws));
-#else
-        bzero((char *)(&ws), sizeof(ws));
-#endif
         if ((fd = open("/dev/tty", O_RDONLY)) != -1) {
             ioctl(fd, TIOCGWINSZ, &ws);
         }

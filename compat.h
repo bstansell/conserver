@@ -2,7 +2,18 @@
 
 /* things everything seems to need */
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <unistd.h>
+#include <errno.h>
+#include <limits.h>
+#include <time.h>
+#include <sys/types.h>
 #include <sys/param.h>
+#include <sys/time.h>
+#include <sys/select.h>
+#include <sys/wait.h>
 #include <sys/socket.h>
 #include <sys/file.h>
 #include <sys/stat.h>
@@ -60,108 +71,14 @@
 #endif
 #endif
 
-#if STDC_HEADERS
-#include <string.h>
-#include <stdlib.h>
-#else
-#include <strings.h>
-#ifndef HAVE_STRCHR
-#define strchr index
-#define strrchr rindex
-#endif
-#endif
-#if !HAVE_STRCASECMP && HAVE_STRICMP
-#define strcasecmp stricmp
-#define strncasecmp strnicmp
-#endif
-
-#ifdef HAVE_UNISTD_H
-#include <unistd.h>
-#endif
-
-/* if you do not have fd_set's here is a possible emulation
- */
-#ifdef HAVE_SYS_SELECT_H
-#include <sys/select.h>
-#endif
-
-#ifndef FD_ZERO
-typedef long fd_set;
-
-#define FD_ZERO(a)                                                             \
-    {                                                                          \
-        *(a) = 0;                                                              \
-    }
-#define FD_SET(d, a)                                                           \
-    {                                                                          \
-        *(a) |= (1 << (d));                                                    \
-    }
-#define FD_CLR(d, a)                                                           \
-    {                                                                          \
-        *(a) &= ~(1 << (d));                                                   \
-    }
-#define FD_ISSET(d, a) (*(a) & (1 << (d)))
-#endif
-
 #ifdef HAVE_SYS_IOCTL_H
 #include <sys/ioctl.h>
-#endif
-#ifdef HAVE_SYS_IOCTL_COMPAT_H
-#include <sys/ioctl_compat.h>
 #endif
 
 #include <termios.h>
 
-#ifndef TAB3
-#ifdef OXTABS
-#define TAB3 OXTABS
-#else
-#ifdef XTABS
-#define TAB3 XTABS
-#else
-#define TAB3 0
-#endif
-#endif
-#endif
-
 #ifdef HAVE_STROPTS_H
 #include <stropts.h>
-#endif
-
-#ifdef HAVE_TTYENT_H
-#include <ttyent.h>
-#endif
-
-#ifdef HAVE_SYS_TTOLD_H
-#include <sys/ttold.h>
-#endif
-
-#if HAVE_TYPES_H
-#include <sys/types.h>
-#endif
-
-#if HAVE_SYS_WAIT_H
-#include <sys/wait.h>
-#endif
-#define LO(s) ((unsigned)((s) & 0377))
-#define HI(s) ((unsigned)(((s) >> 8) & 0377))
-#if !defined(WIFEXITED)
-#define WIFEXITED(s) (LO(s) == 0)
-#endif
-#if !defined(WEXITSTATUS)
-#define WEXITSTATUS(s) HI(s)
-#endif
-#if !defined(WIFSIGNALED)
-#define WIFSIGNALED(s) ((LO(s) > 0) && (HI(s) == 0))
-#endif
-#if !defined(WTERMSIG)
-#define WTERMSIG(s) (LO(s) & 0177)
-#endif
-#if !defined(WIFSTOPPED)
-#define WIFSTOPPED(s) ((LO(s) == 0177) && (HI(s) != 0))
-#endif
-#if !defined(WSTOPSIG)
-#define WSTOPSIG(s) HI(s)
 #endif
 
 #if HAVE_SYSEXITS_H
@@ -172,26 +89,8 @@ typedef long fd_set;
 #define EX_TEMPFAIL 75
 #endif
 
-#include <errno.h>
-#if !defined(HAVE_STRERROR)
-extern int errno;
-extern char *sys_errlist[];
-#define strerror(Me) (sys_errlist[Me])
-#endif
-
 #if !HAVE_HSTRERROR
 #define hstrerror(Me) "host lookup error"
-#endif
-
-#if TIME_WITH_SYS_TIME
-#include <sys/time.h>
-#include <time.h>
-#else
-#if HAVE_SYS_TIME_H
-#include <sys/time.h>
-#else
-#include <time.h>
-#endif
 #endif
 
 #if HAVE_SHADOW_H
@@ -202,42 +101,8 @@ extern char *sys_errlist[];
 #include <crypt.h>
 #endif
 
-#ifdef HAVE_HPSECURITY_H
-#include <hpsecurity.h>
-#endif
-
-#ifdef HAVE_PROT_H
-#include <prot.h>
-#endif
-
 #ifdef HAVE_GETOPT_H
 #include <getopt.h>
-#endif
-
-#ifdef HAVE_SYS_VLIMIT_H
-#include <sys/vlimit.h>
-#else
-#include <limits.h>
-#endif
-
-#ifdef HAVE_SYS_RESOURCE_H
-#include <sys/resource.h>
-#endif
-
-#ifdef HAVE_SYS_UIO_H
-#include <sys/uio.h>
-#endif
-
-#ifdef HAVE_SYS_PROC_H
-#include <sys/proc.h>
-#endif
-
-#ifdef HAVE_SYS_AUDIT_H
-#include <sys/audit.h>
-#endif
-
-#ifdef HAVE_USERSEC_H
-#include <usersec.h>
 #endif
 
 #ifdef HAVE_PTY_H
@@ -250,30 +115,6 @@ extern char *sys_errlist[];
 
 #ifdef HAVE_UTIL_H
 #include <util.h>
-#endif
-
-#ifndef NGROUPS_MAX
-#define NGROUPS_MAX 8
-#endif
-
-#ifndef HAVE_GETSID
-#define getsid(Mp) (Mp)
-#endif
-
-#ifndef HAVE_SETSID
-#define setsid() getpid()
-#endif
-
-#ifndef HAVE_SETGROUPS
-#define setgroups(x, y) 0
-#endif
-
-#ifndef HAVE_IN_ADDR_T
-typedef unsigned long in_addr_t;
-#endif
-
-#ifndef HAVE_SOCKLEN_T
-typedef int socklen_t;
 #endif
 
 /*
@@ -310,10 +151,6 @@ typedef int socklen_t;
 #endif
 #ifndef ONLRET
 #define ONLRET 0
-#endif
-
-#ifndef SEEK_SET
-#define SEEK_SET L_SET
 #endif
 
 /* setup a conditional debugging line */

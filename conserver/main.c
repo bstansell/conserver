@@ -298,25 +298,14 @@ void ReopenUnifiedlog(void) {
  */
 static void Daemonize(void) {
     int res;
-#if !HAVE_SETSID
-    int td;
-#endif
 
     Msg("daemonizing");
     SimpleSignal(SIGQUIT, SIG_IGN);
     SimpleSignal(SIGINT, SIG_IGN);
-#if defined(SIGTTOU)
     SimpleSignal(SIGTTOU, SIG_IGN);
-#endif
-#if defined(SIGTTIN)
     SimpleSignal(SIGTTIN, SIG_IGN);
-#endif
-#if defined(SIGTSTP)
     SimpleSignal(SIGTSTP, SIG_IGN);
-#endif
-#if defined(SIGXFSZ)
     SimpleSignal(SIGXFSZ, SIG_IGN);
-#endif
 
     fflush(stdout);
     fflush(stderr);
@@ -338,18 +327,7 @@ static void Daemonize(void) {
      * Maybe this will allow you to start a daemon from rsh,
      * i.e. with no controlling terminal.
      */
-#if HAVE_SETSID
     setsid();
-#else
-    tcsetpgrp(0, getpid());
-
-    /* lose our controlling terminal
-     */
-    if (-1 != (td = open("/dev/tty", O_RDWR, 0600))) {
-        ioctl(td, TIOCNOTTY, (char *)0);
-        close(td);
-    }
-#endif
 }
 
 /* output a long message to the user					(ksb)
@@ -1038,14 +1016,8 @@ int main(int argc, char **argv) {
         Error("open(/dev/null): %s", strerror(errno));
         Bye(EX_OSFILE);
     }
-#if HAVE_SETLINEBUF
-    setlinebuf(stdout);
-    setlinebuf(stderr);
-#endif
-#if HAVE_SETVBUF
     setvbuf(stdout, NULL, _IOLBF, BUFSIZ);
     setvbuf(stderr, NULL, _IOLBF, BUFSIZ);
-#endif
 
     /* Initialize the break list */
     InitBreakList();
@@ -1193,9 +1165,7 @@ int main(int argc, char **argv) {
 
     Msg("%s", MyVersion());
 
-#if HAVE_GETLOGIN
     origuser = getlogin();
-#endif
     curuid = getuid();
 
     if ((struct passwd *)0 != (pwd = getpwuid(curuid)))

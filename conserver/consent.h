@@ -159,25 +159,21 @@ typedef struct consent { /* console information                  */
     FLAG login;      /* allow logins to the console          */
 
     /*** runtime settings ***/
-    CONSFILE *fdlog;    /* the local log file                   */
-    CONSFILE *cofile;   /* the port to talk to machine on       */
-    char *execSlave;    /* pseudo-device slave side             */
-    int execSlaveFD;    /* fd of slave side                     */
-    pid_t ipid;         /* pid of virtual command               */
-    pid_t initpid;      /* pid of initcmd command               */
-    CONSFILE *initfile; /* the command run on init              */
-    pid_t taskpid;      /* pid of task running                  */
-    CONSFILE *taskfile; /* the output from the task (read-only) */
-    STRING *wbuf;       /* write() buffer                       */
-    int wbufIAC;        /* next IAC location in wbuf            */
-    IOSTATE ioState;    /* state of the socket                  */
-    time_t stateTimer;  /* timer for ioState states             */
-    time_t lastWrite;   /* time of last data sent to console    */
-#if HAVE_GETTIMEOFDAY
-    struct timeval lastInit; /* time of last initialization          */
-#else
-    time_t lastInit; /* time of last initialization          */
-#endif
+    CONSFILE *fdlog;          /* the local log file                   */
+    CONSFILE *cofile;         /* the port to talk to machine on       */
+    char *execSlave;          /* pseudo-device slave side             */
+    int execSlaveFD;          /* fd of slave side                     */
+    pid_t ipid;               /* pid of virtual command               */
+    pid_t initpid;            /* pid of initcmd command               */
+    CONSFILE *initfile;       /* the command run on init              */
+    pid_t taskpid;            /* pid of task running                  */
+    CONSFILE *taskfile;       /* the output from the task (read-only) */
+    STRING *wbuf;             /* write() buffer                       */
+    int wbufIAC;              /* next IAC location in wbuf            */
+    IOSTATE ioState;          /* state of the socket                  */
+    time_t stateTimer;        /* timer for ioState states             */
+    time_t lastWrite;         /* time of last data sent to console    */
+    struct timeval lastInit;  /* time of last initialization          */
     unsigned short spincount; /* initialization spin counter          */
 
     /*** state information ***/

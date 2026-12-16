@@ -147,17 +147,10 @@ char *BuildString(const char *str, STRING *msg) {
     GrowString(msg, len);
     /* if msg->used, then len = strlen(), so we need to copy len + 1 to
      * get the NULL which we overwrote with the copy */
-#if HAVE_MEMCPY
     if (msg->used)
         memcpy(msg->string + msg->used - 1, str, len + 1);
     else
         memcpy(msg->string, str, len);
-#else
-    if (msg->used)
-        bcopy(str, msg->string + msg->used - 1, len + 1);
-    else
-        bcopy(str, msg->string, len);
-#endif
     msg->used += len;
     CONDDEBUG((3, "BuildString(): %p added %d chars (%d/%d now)", (void *)msg,
                len, msg->used, msg->allocated));
@@ -181,11 +174,7 @@ char *BuildStringN(const char *str, int n, STRING *msg) {
     else
         len = n + 1;
     GrowString(msg, len);
-#if HAVE_MEMCPY
     memcpy(msg->string + (msg->used ? msg->used - 1 : 0), str, n);
-#else
-    bcopy(str, msg->string + (msg->used ? msg->used - 1 : 0), n);
-#endif
     /* add a NULL */
     msg->string[(msg->used ? msg->used - 1 : 0) + n] = '\000';
     msg->used += len;
@@ -194,31 +183,11 @@ char *BuildStringN(const char *str, int n, STRING *msg) {
     return msg->string;
 }
 
-void *MemMove(void *dest, void *src, size_t n) {
-#if HAVE_MEMMOVE
-    return memmove(dest, src, n);
-#else
-    char *s = src;
-    char *d = dest;
-
-    if (s < d) {
-        /* Moving from low mem to hi mem; start at end.  */
-        for (s += n, d += n; n > 0; --n)
-            *--d = *--s;
-    } else if (s != d) {
-        /* Moving from hi mem to low mem; start at beginning.  */
-        for (; n > 0; --n)
-            *d++ = *s++;
-    }
-    return dest;
-#endif
-}
-
 char *ShiftString(STRING *msg, int n) {
     if (msg == (STRING *)0 || n <= 0 || n > msg->used - 1)
         return (char *)0;
 
-    MemMove(msg->string, msg->string + n, msg->used - n);
+    memmove(msg->string, msg->string + n, msg->used - n);
 
     msg->used -= n;
     return msg->string;
@@ -489,16 +458,12 @@ void Verbose(const char *fmt, ...) {
 }
 
 void SimpleSignal(int sig, void (*disp)(int)) {
-#if HAVE_SIGACTION
     struct sigaction sa;
 
     sa.sa_handler = disp;
     sa.sa_flags = 0;
     sigemptyset(&sa.sa_mask);
     sigaction(sig, &sa, NULL);
-#else
-    signal(sig, disp);
-#endif
 }
 
 /* Switch a newly forked child to uid and gid, as the execrunas, initrunas
@@ -519,13 +484,11 @@ void RunAs(char *who, uid_t uid, gid_t gid) {
         return;
     if (gid == 0)
         gid = getegid();
-#if HAVE_SETGROUPS
     if (setgroups(1, &gid) != 0) {
         Error("[%s] setgroups(%lu): %s", who, (unsigned long)gid,
               strerror(errno));
         exit(EX_OSERR);
     }
-#endif
     if (setgid(gid) != 0) {
         Error("[%s] setgid(%lu): %s", who, (unsigned long)gid, strerror(errno));
         exit(EX_OSERR);
@@ -538,27 +501,7 @@ void RunAs(char *who, uid_t uid, gid_t gid) {
 
 int GetMaxFiles(void) {
     int mf;
-#if HAVE_SYSCONF
     mf = sysconf(_SC_OPEN_MAX);
-#else
-#if HAVE_GETRLIMIT
-    struct rlimit rl;
-
-    getrlimit(RLIMIT_NOFILE, &rl);
-    mf = rl.rlim_cur;
-#else
-#if HAVE_GETDTABLESIZE
-    mf = getdtablesize();
-#else
-#ifndef OPEN_MAX
-#define OPEN_MAX 64
-#endif
-    /* !OPEN_MAX */
-    mf = OPEN_MAX;
-#endif
-    /* HAVE_GETDTABLESIZE */
-#endif /* HAVE_GETRLIMIT */
-#endif /* HAVE_SYSCONF */
 #ifdef FD_SETSIZE
     if (FD_SETSIZE <= mf) {
         mf = (FD_SETSIZE - 1);
@@ -1800,11 +1743,7 @@ void ProbeInterfaces(in_addr_t bindAddr) {
         myAddrs = (struct in_addr *)calloc(2, sizeof(struct in_addr));
         if (myAddrs == (struct in_addr *)0)
             OutOfMem();
-#if HAVE_MEMCPY
         memcpy(&(myAddrs[0].s_addr), &bindAddr, sizeof(in_addr_t));
-#else
-        bcopy(&bindAddr, &(myAddrs[0].s_addr), sizeof(in_addr_t));
-#endif
         Verbose("interface address %s (-M option)", inet_ntoa(myAddrs[0]));
         return;
     }
@@ -1895,13 +1834,8 @@ void ProbeInterfaces(in_addr_t bindAddr) {
             /* make sure the address isn't 0.0.0.0, which is how we
              * signal the end of our list
              */
-            if (
-#if HAVE_MEMCMP
-                memcmp(&(myAddrs[m]), &(sin->sin_addr), sizeof(struct in_addr))
-#else
-                bcmp(&(myAddrs[m]), &(sin->sin_addr), sizeof(struct in_addr))
-#endif
-                == 0)
+            if (memcmp(&(myAddrs[m]), &(sin->sin_addr),
+                       sizeof(struct in_addr)) == 0)
                 continue;
 
 #ifdef SIOCGIFFLAGS
@@ -1915,11 +1849,7 @@ void ProbeInterfaces(in_addr_t bindAddr) {
             CONDDEBUG((1, "ProbeInterfaces(): name=%s addr=%s", ifr.ifr_name,
                        inet_ntoa(sin->sin_addr)));
 
-#if HAVE_MEMCPY
             memcpy(&myAddrs[m], &(sin->sin_addr), sizeof(struct in_addr));
-#else
-            bcopy(&(sin->sin_addr), &myAddrs[m], sizeof(struct in_addr));
-#endif
 
             Verbose("interface address %s (%s)", inet_ntoa(myAddrs[m]),
                     ifr.ifr_name);
@@ -1941,11 +1871,7 @@ void ProbeInterfaces(in_addr_t bindAddr) {
         myAddrs = (struct in_addr *)calloc(2, sizeof(struct in_addr));
         if (myAddrs == (struct in_addr *)0)
             OutOfMem();
-#if HAVE_MEMCPY
         memcpy(&(myAddrs[0].s_addr), &bindAddr, sizeof(in_addr_t));
-#else
-        bcopy(&bindAddr, &(myAddrs[0].s_addr), sizeof(in_addr_t));
-#endif
         Verbose("interface address %s (-M option)", inet_ntoa(myAddrs[0]));
         return;
     }
@@ -1974,11 +1900,7 @@ void ProbeInterfaces(in_addr_t bindAddr) {
     if (myAddrs == (struct in_addr *)0)
         OutOfMem();
     for (count--; count >= 0; count--) {
-#if HAVE_MEMCPY
         memcpy(&(myAddrs[count].s_addr), he->h_addr_list[count], he->h_length);
-#else
-        bcopy(he->h_addr_list[count], &(myAddrs[count].s_addr), he->h_length);
-#endif
         Verbose("interface address %s (hostname address)",
                 inet_ntoa(myAddrs[count]));
     }
@@ -2072,13 +1994,7 @@ static int IsMeLookup(char *id) {
                     len = sizeof(struct in6_addr);
                 }
 
-                if (
-#if HAVE_MEMCMP
-                    memcmp(a, b, len)
-#else
-                    bcmp(a, b, len)
-#endif
-                    == 0) {
+                if (memcmp(a, b, len) == 0) {
                     ret = 1;
                     goto done;
                 }
@@ -2109,13 +2025,7 @@ done:
         for (i = 0; myAddrs != (struct in_addr *)0 &&
                     myAddrs[i].s_addr != (in_addr_t)0;
              i++) {
-            if (
-#if HAVE_MEMCMP
-                memcmp(&(myAddrs[i].s_addr), &addr, sizeof(addr))
-#else
-                bcmp(&(myAddrs[i].s_addr), &addr, sizeof(addr))
-#endif
-                == 0)
+            if (memcmp(&(myAddrs[i].s_addr), &addr, sizeof(addr)) == 0)
                 return 1;
         }
         return 0;
@@ -2137,13 +2047,8 @@ done:
         for (i = 0; myAddrs != (struct in_addr *)0 &&
                     myAddrs[i].s_addr != (in_addr_t)0;
              i++) {
-            if (
-#if HAVE_MEMCMP
-                memcmp(&(myAddrs[i].s_addr), he->h_addr_list[j], he->h_length)
-#else
-                bcmp(&(myAddrs[i].s_addr), he->h_addr_list[j], he->h_length)
-#endif
-                == 0)
+            if (memcmp(&(myAddrs[i].s_addr), he->h_addr_list[j],
+                       he->h_length) == 0)
                 return 1;
         }
     }
@@ -2262,11 +2167,7 @@ char *StrDup(const char *msg) {
     buf = malloc(len);
     if (buf == (char *)0)
         return (char *)0;
-#if HAVE_MEMCPY
     memcpy(buf, msg, len);
-#else
-    bcopy(msg, buf, len);
-#endif
     return buf;
 }
 
@@ -2329,7 +2230,7 @@ int ParseIACBuf(CONSFILE *cfp, void *msg, int *len) {
             l = 1;
         }
         *len = *len - i - 1 + l;
-        MemMove(b, b + i + 1 - l, *len);
+        memmove(b, b + i + 1 - l, *len);
         if (l == 0)
             return 0;
     }
@@ -2340,7 +2241,7 @@ int ParseIACBuf(CONSFILE *cfp, void *msg, int *len) {
 
             if (b[l + 1] == OB_IAC) {
                 --(*len);
-                MemMove(b + l, b + l + 1, *len - l);
+                memmove(b + l, b + l + 1, *len - l);
             } else {
                 return l;
             }
@@ -3115,10 +3016,6 @@ void StrCpy(char *dst, const char *src, unsigned int size) {
 }
 
 void Sleep(useconds_t usec) {
-#ifdef HAVE_NANOSLEEP
     struct timespec ts = {0, usec * 1000};
     nanosleep(&ts, NULL);
-#else
-    usleep(usec);
-#endif
 }

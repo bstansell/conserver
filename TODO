@@ -21,7 +21,6 @@ Bryan Stansell
 
 - alternate (md5) password encryption support in conserver.passwd
     - actually happens if the crypt() call supports it, like under linux
-    - hpux has bigcrypt() also, which we support, so maybe we're covered
 
 - config file examples for various configurations
     - sample conserver.cf has some...but it's not explained well
@@ -51,8 +50,6 @@ Bryan Stansell
       thing here.  you could write a wrapper script of sorts, but it
       really would be nice to have a raw socket and do the right thing.
     - this does work, using the 'initcmd' option, so, all done?
-
-- cyclades ts1000/2000 port : "Moses, Joel" <jmoses@deloitte.com>
 
 - strftime() idea for logfile names : Lars Kellogg-Stedman <lars@larsshack.org>
 

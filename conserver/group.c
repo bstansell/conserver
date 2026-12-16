@@ -718,9 +718,6 @@ int CheckPass(char *pcUser, const char *pcWord, FLAG empty_check) {
     struct passwd *pwd;
     int retval = AUTH_SUCCESS;
     char *pass;
-#if HAVE_ISCOMSEC && HAVE_GETPRPWNAM
-    struct pr_passwd *prpwd;
-#endif
 #if HAVE_GETSPNAM
     struct spwd *spwd;
 #endif
@@ -732,19 +729,6 @@ int CheckPass(char *pcUser, const char *pcWord, FLAG empty_check) {
         goto finished_pass;
     }
     pass = pwd->pw_passwd;
-
-#if HAVE_ISCOMSEC && HAVE_GETPRPWNAM
-    if (iscomsec()) {
-        CONDDEBUG((1, "CheckPass(): trusted password check"));
-        if ((prpwd = getprpwnam(pcUser)) == (struct pr_passwd *)0) {
-            CONDDEBUG((1, "CheckPass(): getprpwnam(%s): %s", pcUser,
-                       strerror(errno)));
-            retval = AUTH_NOUSER;
-            goto finished_pass;
-        }
-        pass = prpwd->ufld.fd_encrypt;
-    }
-#endif
 
 #if HAVE_GETSPNAM
     if ('x' == pass[0] && '\000' == pass[1]) {
@@ -770,12 +754,7 @@ int CheckPass(char *pcUser, const char *pcWord, FLAG empty_check) {
         else
             salt = pass;
 
-#if HAVE_ISCOMSEC && HAVE_BIGCRYPT
-        if (iscomsec())
-            encrypted = bigcrypt(pcWord, salt);
-        else
-#endif
-            encrypted = crypt(pcWord, salt);
+        encrypted = crypt(pcWord, salt);
         /* crypt() returns NULL for a hash it can't use (a locked account's
          * "!" or "*" with libxcrypt on RHEL and others): no match
          */
@@ -787,10 +766,6 @@ int CheckPass(char *pcUser, const char *pcWord, FLAG empty_check) {
 
 finished_pass:
     endpwent();
-#if HAVE_ISCOMSEC && HAVE_GETPRPWNAM
-    if (iscomsec())
-        endprpwent();
-#endif
 #if HAVE_GETSPNAM
     endspent();
 #endif
@@ -802,22 +777,12 @@ finished_pass:
  * and reread the configuration file
  * lucky for us: log file fd's can change async from the group driver!
  */
-static void FlagSawChldHUP(int sig) {
-    fSawChldHUP = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGHUP, FlagSawChldHUP);
-#endif
-}
+static void FlagSawChldHUP(int sig) { fSawChldHUP = 1; }
 
 /* on an USR2 close and re-open log files so lop can trim them		(ksb)
  * lucky for us: log file fd's can change async from the group driver!
  */
-static void FlagSawChldUSR2(int sig) {
-    fSawChldUSR2 = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGUSR2, FlagSawChldUSR2);
-#endif
-}
+static void FlagSawChldUSR2(int sig) { fSawChldUSR2 = 1; }
 
 void ConsoleError(CONSENT *pCE) {
     if (pCE->autoreinit != FLAGTRUE) {
@@ -856,12 +821,7 @@ static void ReOpen(GRPENT *pGE) {
     }
 }
 
-static void FlagReUp(int sig) {
-    fSawReUp = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGUSR1, FlagReUp);
-#endif
-}
+static void FlagReUp(int sig) { fSawReUp = 1; }
 
 static struct delay {
     char *host;
@@ -1222,27 +1182,12 @@ void WriteLog(CONSENT *pCE, char *s, int len) {
     FileWrite(pCE->fdlog, FLAGFALSE, (char *)0, 0);
 }
 
-static void FlagGoAway(int sig) {
-    fSawGoAway = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGTERM, FlagGoAway);
-#endif
-}
+static void FlagGoAway(int sig) { fSawGoAway = 1; }
 
 /* yep, basically the same...ah well, maybe someday */
-static void FlagGoAwayAlso(int sig) {
-    fSawGoAway = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGINT, FlagGoAwayAlso);
-#endif
-}
+static void FlagGoAwayAlso(int sig) { fSawGoAway = 1; }
 
-static void FlagReapVirt(int sig) {
-    fSawReapVirt = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGCHLD, FlagReapVirt);
-#endif
-}
+static void FlagReapVirt(int sig) { fSawReapVirt = 1; }
 
 /* on a TERM we have to cleanup utmp entries (ask ptyd to do it)	(ksb)
  */
@@ -1749,11 +1694,7 @@ static int StartTask(CONSENT *pCE, char *cmd, uid_t uid, gid_t gid) {
 
     close(cofile);
 
-#if HAVE_SETSID
     setsid();
-#else
-    tcsetpgrp(0, getpid());
-#endif
 
     close(1);
     if (dup(execSlaveFD) != 1) {
@@ -3914,7 +3855,7 @@ void DoClientRead(GRPENT *pGE, CONSCLIENT *pCLServing) {
                 }
         }
         nr -= l;
-        MemMove(acIn, acIn + l, nr);
+        memmove(acIn, acIn + l, nr);
     }
 }
 
@@ -4247,18 +4188,12 @@ static void Kiddie(GRPENT *pGE, int sfd) {
      */
     SimpleSignal(SIGQUIT, SIG_IGN);
     SimpleSignal(SIGPIPE, SIG_IGN);
-#if defined(SIGTTOU)
     SimpleSignal(SIGTTOU, SIG_IGN);
-#endif
-#if defined(SIGTTIN)
     SimpleSignal(SIGTTIN, SIG_IGN);
-#endif
 #if defined(SIGPOLL)
     SimpleSignal(SIGPOLL, SIG_IGN);
 #endif
-#if defined(SIGXFSZ)
     SimpleSignal(SIGXFSZ, SIG_IGN);
-#endif
     SimpleSignal(SIGTERM, FlagGoAway);
     SimpleSignal(SIGCHLD, FlagReapVirt);
     SimpleSignal(SIGINT, FlagGoAwayAlso);
@@ -4578,13 +4513,8 @@ static void Kiddie(GRPENT *pGE, int sfd) {
 
                 pCEServing->ioState = ISNORMAL;
                 pCEServing->lastWrite = time((time_t *)0);
-#if HAVE_GETTIMEOFDAY
                 if (gettimeofday(&tv, (void *)0) == 0)
                     pCEServing->lastInit = tv;
-#else
-                if ((tv = time((time_t *)0)) != (time_t)-1)
-                    pCEServing->lastInit = tv;
-#endif
                 if (pCEServing->idletimeout != (time_t)0 &&
                     (timers[T_CIDLE] == (time_t)0 ||
                      timers[T_CIDLE] >
@@ -4858,9 +4788,7 @@ void Spawn(GRPENT *pGE, int msfd) {
     socklen_t so;
     struct sockaddr_in lstn_port;
 #endif
-#if HAVE_SETSOCKOPT
     int sock_opt_true = 1;
-#endif
     unsigned short portInc = 0;
 #else
     struct sockaddr_un lstn_port;
@@ -4869,11 +4797,7 @@ void Spawn(GRPENT *pGE, int msfd) {
 
 #if !USE_IPV6
     /* get a socket for listening */
-#if HAVE_MEMSET
     memset((void *)&lstn_port, 0, sizeof(lstn_port));
-#else
-    bzero((char *)&lstn_port, sizeof(lstn_port));
-#endif
 #endif
 
 #if USE_IPV6
@@ -4883,14 +4807,12 @@ void Spawn(GRPENT *pGE, int msfd) {
             Error("Spawn(): socket(): %s", strerror(errno));
             continue;
         }
-#if HAVE_SETSOCKOPT
         if (setsockopt(sfd, SOL_SOCKET, SO_REUSEADDR, (char *)&sock_opt_true,
                        sizeof(sock_opt_true)) < 0) {
             Error("Spawn(): setsockopt(%u,SO_REUSEADDR): %s", sfd,
                   strerror(errno));
             return;
         }
-#endif
         if (!SetFlags(sfd, O_NONBLOCK, 0))
             return;
         DualStack(sfd, rp);
@@ -4905,12 +4827,7 @@ void Spawn(GRPENT *pGE, int msfd) {
         basePort = (unsigned short)strtol(serv, NULL, 10);
 
         while (bind(sfd, rp->ai_addr, rp->ai_addrlen) < 0) {
-            if (basePort &&
-                (
-#if defined(EADDRINUSE)
-                    (errno == EADDRINUSE) ||
-#endif
-                    (errno == EACCES)) &&
+            if (basePort && ((errno == EADDRINUSE) || (errno == EACCES)) &&
                 ++portInc) {
                 /*
                  * instead of checking for ai_family and modifying
@@ -5012,24 +4929,17 @@ void Spawn(GRPENT *pGE, int msfd) {
         Error("Spawn(): socket(): %s", strerror(errno));
         Bye(EX_OSERR);
     }
-#if HAVE_SETSOCKOPT
     if (setsockopt(sfd, SOL_SOCKET, SO_REUSEADDR, (char *)&sock_opt_true,
                    sizeof(sock_opt_true)) < 0) {
         Error("Spawn(): setsockopt(%u,SO_REUSEADDR): %s", sfd, strerror(errno));
         Bye(EX_OSERR);
     }
-#endif
 
     if (!SetFlags(sfd, O_NONBLOCK, 0))
         Bye(EX_OSERR);
 
     while (bind(sfd, (struct sockaddr *)&lstn_port, sizeof(lstn_port)) < 0) {
-        if (bindBasePort &&
-            (
-#if defined(EADDRINUSE)
-                (errno == EADDRINUSE) ||
-#endif
-                (errno == EACCES)) &&
+        if (bindBasePort && ((errno == EADDRINUSE) || (errno == EACCES)) &&
             ++portInc) {
             lstn_port.sin_port = htons(bindBasePort + portInc);
         } else {

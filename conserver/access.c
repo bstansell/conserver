@@ -358,13 +358,8 @@ common_ret:
             for (a = 0; he->h_addr_list[a] != (char *)0; a++) {
                 CONDDEBUG((1, "AccType(): addr=%s",
                            inet_ntoa(*(struct in_addr *)(he->h_addr_list[a]))));
-                if (
-#if HAVE_MEMCMP
-                    memcmp(&(addr->s_addr), he->h_addr_list[a], he->h_length)
-#else
-                    bcmp(&(addr->s_addr), he->h_addr_list[a], he->h_length)
-#endif
-                    == 0) {
+                if (memcmp(&(addr->s_addr), he->h_addr_list[a], he->h_length) ==
+                    0) {
                     ret = pACtmp->ctrust;
                     goto common_ret;
                 }

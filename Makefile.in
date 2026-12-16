@@ -32,18 +32,6 @@ all:
 		( cd $$n && $(MAKE) $@ $(MAKE_FLAGS) ) || exit 1; \
 	done
 
-autologin:
-	( cd autologin && $(MAKE) $@ $(MAKE_FLAGS) ) || exit 1;
-
-autologin.install:
-	( cd autologin && $(MAKE) install $(MAKE_FLAGS) ) || exit 1;
-
-chat:
-	( cd contrib/chat && $(MAKE) $@ $(MAKE_FLAGS) ) || exit 1;
-
-chat.install:
-	( cd contrib/chat && $(MAKE) install $(MAKE_FLAGS) ) || exit 1;
-
 test:
 	( cd test && ./runtests ) || exit 1
 
@@ -79,4 +67,4 @@ distclean:
 	done
 	rm -f config.cache config.log config.status config.h Makefile
 
-.PHONY: autologin autologin.install clean distclean install install-tests all test
+.PHONY: clean distclean install install-tests all test

@@ -24,7 +24,6 @@ AH_TEMPLATE([USE_EXTENDED_MESSAGES],[Defined if we produce extended messages])
 AH_TEMPLATE([USE_UNIX_DOMAIN_SOCKETS],[Defined if we use Unix domain sockets])
 AH_TEMPLATE([USE_IPV6], [Defined if building with IPv6 support])
 AH_TEMPLATE([UDSDIR], [Directory for Unix domain sockets])
-AH_TEMPLATE([FOR_CYCLADES_TS], [Defined if building for a Cyclades TS])
 AH_TEMPLATE([REQ_SERVER_CERT], [Defined if client requires server SSL certificate])
 AH_TEMPLATE([TRUST_UDS_CRED], [Defined if we trust credentials from UDS client])
 
@@ -278,19 +277,6 @@ AC_ARG_WITH(rpath,
 	esac],
 	[AC_MSG_RESULT(no)])
 
-AC_MSG_CHECKING(whether we are building for a Cyclades TS)
-AC_ARG_WITH(cycladests,
-	AS_HELP_STRING([--with-cycladests],[(deprecated - noop) Build for a Cyclades TS]),
-	[case "$withval" in
-	    yes)
-		AC_DEFINE(FOR_CYCLADES_TS)
-		AC_MSG_RESULT(yes)
-		;;
-	    *)
-		AC_MSG_RESULT(no)
-		;;
-	esac],[AC_MSG_RESULT(no)])
-
 INSTALL_STRIP=-s
 AC_MSG_CHECKING(whether to strip installed binaries)
 AC_ARG_WITH(stripping,
@@ -315,16 +301,6 @@ AC_PROG_MAKE_SET
 
 dnl ### Compiler characteristics. ##################################
 AC_USE_SYSTEM_EXTENSIONS
-AC_C_CONST
-
-dnl AC_CHECK_SIZEOF(long)
-dnl if test "$ac_cv_sizeof_long" -gt 4; then
-dnl     if test "$with_64bit" != "yes"; then
-dnl 	AC_MSG_ERROR([cannot build on >32bit systems (to override use --with-64bit)])
-dnl     else
-dnl 	AC_MSG_WARN([building a 64bit version of conserver - good luck!])
-dnl     fi
-dnl fi
 
 dnl ### Checks for header files. ###################################
 AC_CHECK_INCLUDES_DEFAULT
@@ -336,30 +312,7 @@ if test "$ac_cv_sys_posix_termios" != "yes"; then
     AC_MSG_ERROR([POSIX termios interface required])
 fi
 
-AC_CHECK_HEADERS(unistd.h getopt.h sys/vlimit.h sys/resource.h ttyent.h sys/ttold.h sys/uio.h sys/ioctl_compat.h usersec.h sys/select.h stropts.h sys/audit.h shadow.h sys/time.h crypt.h sysexits.h types.h sys/sockio.h sys/param.h sys/un.h)
-dnl sys/proc.h needs sys/param.h on openbsd, apparently
-AC_CHECK_HEADERS(sys/proc.h, [], [],
-[#if HAVE_SYS_PARAM_H
-#include <sys/param.h>
-#endif
-])
-AC_HEADER_SYS_WAIT
-AC_TYPE_MODE_T
-AC_TYPE_PID_T
-AC_TYPE_SIZE_T
-AC_TYPE_UID_T
-
-AC_CHECK_TYPE([sig_atomic_t],,
-    AC_DEFINE(sig_atomic_t, volatile int,
-	[Define if <signal.h> does not define sig_atomic_t]),
-    [#include <signal.h>])
-
-AC_CHECK_TYPE([in_addr_t],[AC_DEFINE(HAVE_IN_ADDR_T,1,
-	[Defined if in_addr_t exists])],,[$ac_includes_default
-#include <netinet/in.h>])
-AC_CHECK_TYPE([socklen_t],[AC_DEFINE(HAVE_SOCKLEN_T,1,
-	[Defined if socklen_t exists])],,[$ac_includes_default
-#include <sys/socket.h>])
+AC_CHECK_HEADERS(getopt.h stropts.h shadow.h crypt.h sysexits.h sys/sockio.h)
 
 AC_MSG_CHECKING(for sa_len in struct sockaddr)
 AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <sys/types.h>
@@ -373,15 +326,6 @@ AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <sys/types.h>
 dnl ### Host specific checks. ######################################
 AC_CANONICAL_HOST
 
-case "$host" in
-*-*-hpux*)
-    CPPFLAGS="$CPPFLAGS -D_XOPEN_SOURCE_EXTENDED=1"
-    AC_CHECK_LIB(xnet,t_error,,AC_MSG_ERROR([-lxnet needed on HP-UX]))
-    AC_CHECK_LIB(sec,getspnam)
-    AC_CHECK_HEADERS(hpsecurity.h prot.h)
-    AC_CHECK_FUNCS(bigcrypt iscomsec getprpwnam)
-    ;;
-esac
 
 dnl ### Check for libraries. #######################################
 AC_SEARCH_LIBS(socket,socket)
@@ -883,21 +827,11 @@ AC_CHECK_HEADERS(pty.h libutil.h util.h)
 AC_CHECK_LIB(util, openpty)
 AC_CHECK_FUNCS(openpty)
 
-AC_CHECK_FUNCS(getopt strerror getrlimit getsid setsid getuserattr setgroups tcgetpgrp tcsetpgrp tcgetattr tcsetattr tcsendbreak setpgrp getutent setttyent getspnam setlinebuf setvbuf ptsname grantpt unlockpt sigaction setsockopt getdtablesize putenv memset memcpy memcmp memmove sysconf getlogin inet_aton setproctitle gettimeofday strlcpy closefrom nanosleep hstrerror)
-AC_CHECK_FUNC(strcasecmp,
-	[AC_DEFINE(HAVE_STRCASECMP, 1, [Define if strcasecmp is available])],
-	[AC_CHECK_FUNC(stricmp,
-		[AC_DEFINE(HAVE_STRICMP, 1, [Define if stricmp is available])],
-		[AC_MSG_ERROR([strcasecmp or stricmp must be available])])])
-
-dnl    Checks for libbsm functions
-AC_CHECK_HEADERS(bsm/audit.h)
-AC_CHECK_LIB(bsm, getaudit)
-AC_CHECK_FUNCS(getaudit getaudit_addr)
+AC_CHECK_FUNCS(getspnam inet_aton setproctitle strlcpy closefrom hstrerror)
 
 
 dnl ### Create output files. #######################################
-AC_CONFIG_FILES([Makefile conserver/Makefile conserver.cf/Makefile console/Makefile autologin/Makefile contrib/chat/Makefile])
+AC_CONFIG_FILES([Makefile conserver/Makefile conserver.cf/Makefile console/Makefile])
 AC_CONFIG_FILES([conserver/conserver.rc], [chmod +x conserver/conserver.rc])
 AC_CONFIG_FILES([conserver.cf/conserver.cf.man conserver.cf/conserver.passwd.man conserver/conserver.man console/console.man])
 AC_OUTPUT

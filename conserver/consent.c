@@ -53,17 +53,6 @@
 extern char **environ;
 
 BAUD baud[] = {
-#if defined(FOR_CYCLADES_TS)
-    {"0", 0},        {"50", 1},       {"75", 2},       {"110", 3},
-    {"134", 4},      {"150", 5},      {"200", 6},      {"300", 7},
-    {"600", 8},      {"1200", 9},     {"1800", 10},    {"2400", 11},
-    {"4800", 12},    {"9600", 13},    {"14400", 14},   {"19200", 15},
-    {"28800", 16},   {"38400", 17},   {"57600", 18},   {"76800", 19},
-    {"115200", 20},  {"230400", 21},  {"460800", 22},  {"500000", 23},
-    {"576000", 24},  {"921600", 25},  {"1000000", 26}, {"1152000", 27},
-    {"1500000", 28}, {"2000000", 29}, {"2500000", 30}, {"3000000", 31},
-    {"3500000", 32}, {"4000000", 33},
-#else /* FOR_CYCLADES_TS */
 #if defined(B4000000)
     {"4000000", B4000000},
 #endif
@@ -134,7 +123,6 @@ BAUD baud[] = {
 #if defined(B300)
     {"300", B300},
 #endif
-#endif /* FOR_CYCLADES_TS */
 };
 
 /* find a baud rate for the string "9600x" -> B9600			(ksb)
@@ -274,12 +262,10 @@ static int TtyDev(CONSENT *pCE) {
               (unsigned long)termp.c_cflag);
         Debug(2, "TtyDev(): [%s] termp.c_lflag=%lu", pCE->server,
               (unsigned long)termp.c_lflag);
-#if defined(NCCS)
         for (i = 0; i < NCCS; i++) {
             Debug(2, "TtyDev(): [%s] termp.c_cc[%d]=%lu", pCE->server, i,
                   (unsigned long)termp.c_cc[i]);
         }
-#endif
     }
 #if HAVE_STROPTS_H
     /*
@@ -433,15 +419,9 @@ void StartInit(CONSENT *pCE) {
     SimpleSignal(SIGQUIT, SIG_DFL);
     SimpleSignal(SIGINT, SIG_DFL);
     SimpleSignal(SIGPIPE, SIG_DFL);
-#if defined(SIGTTOU)
     SimpleSignal(SIGTTOU, SIG_DFL);
-#endif
-#if defined(SIGTTIN)
     SimpleSignal(SIGTTIN, SIG_DFL);
-#endif
-#if defined(SIGTSTP)
     SimpleSignal(SIGTSTP, SIG_DFL);
-#endif
 #if defined(SIGPOLL)
     SimpleSignal(SIGPOLL, SIG_DFL);
 #endif
@@ -465,15 +445,11 @@ void StartInit(CONSENT *pCE) {
     close(1);
     close(0);
 
-#if HAVE_SETSID
     iNewGrp = setsid();
     if (-1 == iNewGrp) {
         Error("[%s] setsid(): %s", pCE->server, strerror(errno));
         iNewGrp = getpid();
     }
-#else
-    iNewGrp = getpid();
-#endif
 
     if (dup(pout[0]) != 0 || dup(pin[1]) != 1) {
         Error("[%s] StartInit(): fd sync error", pCE->server);
@@ -579,15 +555,9 @@ static int VirtDev(CONSENT *pCE) {
     SimpleSignal(SIGQUIT, SIG_DFL);
     SimpleSignal(SIGINT, SIG_DFL);
     SimpleSignal(SIGPIPE, SIG_DFL);
-#if defined(SIGTTOU)
     SimpleSignal(SIGTTOU, SIG_DFL);
-#endif
-#if defined(SIGTTIN)
     SimpleSignal(SIGTTIN, SIG_DFL);
-#endif
-#if defined(SIGTSTP)
     SimpleSignal(SIGTSTP, SIG_DFL);
-#endif
 #if defined(SIGPOLL)
     SimpleSignal(SIGPOLL, SIG_DFL);
 #endif
@@ -611,15 +581,11 @@ static int VirtDev(CONSENT *pCE) {
     close(1);
     close(0);
 
-#if HAVE_SETSID
     iNewGrp = setsid();
     if (-1 == iNewGrp) {
         Error("[%s] setsid(): %s", pCE->server, strerror(errno));
         iNewGrp = getpid();
     }
-#else
-    iNewGrp = getpid();
-#endif
 
     if (dup(pCE->execSlaveFD) != 0 || dup(pCE->execSlaveFD) != 1) {
         Error("[%s] fd sync error", pCE->server);
@@ -764,7 +730,6 @@ void ConsDown(CONSENT *pCE, FLAG downHard, FLAG force) {
     pCE->sentDoSGA = FLAGFALSE;
 }
 
-#if HAVE_SETSOCKOPT
 /* the largest TCP_KEEPIDLE and TCP_KEEPINTVL Linux accepts (about 9 hours);
  * larger values fail with EINVAL and would leave the system's times in place
  */
@@ -811,7 +776,6 @@ static void SetTcpKeepalive(CONSENT *pCE, int fd) {
               strerror(errno));
 #endif
 }
-#endif
 
 /* set up a console the way it should be for use to work with it	(ksb)
  * also, recover from silo over runs by dropping the line and re-opening
@@ -821,24 +785,14 @@ void ConsInit(CONSENT *pCE) {
     time_t tyme;
     int cofile = -1;
     int ret;
-#if HAVE_GETTIMEOFDAY
     struct timeval tv;
-#else
-    time_t tv;
-#endif
 
     if (pCE->spintimer > 0 && pCE->spinmax > 0) {
-#if HAVE_GETTIMEOFDAY
         if (gettimeofday(&tv, (void *)0) == 0) {
             /* less than pCE->spintimer seconds gone by? */
             if ((tv.tv_sec <= pCE->lastInit.tv_sec + pCE->spintimer - 1) ||
                 (tv.tv_sec == pCE->lastInit.tv_sec + 1 &&
                  tv.tv_usec <= pCE->lastInit.tv_usec)) {
-#else
-        if ((tv = time((time_t *)0)) != (time_t)-1) {
-            /* less than pCE->spintimer seconds gone by? (approx) */
-            if (tv <= pCE->lastInit + pCE->spintimer) {
-#endif
                 pCE->spincount++;
                 if (pCE->spincount >= pCE->spinmax) {
                     pCE->spincount = 0;
@@ -919,17 +873,11 @@ void ConsInit(CONSENT *pCE) {
         struct sockaddr_in port;
         struct hostent *hp;
 #endif /* USE_IPV6 */
-#if HAVE_SETSOCKOPT
         int one = 1;
-#endif
         Sleep(100000); /* Not all terminal servers can keep up */
 
 #if USE_IPV6
-#if HAVE_MEMSET /* XXX memset() is C89!!! */
         memset(&hints, 0, sizeof(hints));
-#else
-        bzero(&hints, sizeof(hints));
-#endif
 
         hints.ai_flags = AI_ADDRCONFIG;
         hints.ai_socktype = SOCK_STREAM;
@@ -955,7 +903,6 @@ void ConsInit(CONSENT *pCE) {
 
             cofile = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
             if (cofile != -1) {
-#if HAVE_SETSOCKOPT
                 if (setsockopt(cofile, SOL_SOCKET, SO_KEEPALIVE, (char *)&one,
                                sizeof(one)) < 0) {
                     Error("[%s] %s:%s setsockopt(%u,SO_KEEPALIVE): %s",
@@ -963,7 +910,6 @@ void ConsInit(CONSENT *pCE) {
                     goto fail;
                 }
                 SetTcpKeepalive(pCE, cofile);
-#endif
                 if (!SetFlags(cofile, O_NONBLOCK, 0))
                     goto fail;
 
@@ -987,12 +933,8 @@ void ConsInit(CONSENT *pCE) {
         return;
     success:
         freeaddrinfo(ai);
-#else /* !USE_IPV6 */
-#if HAVE_MEMSET
+#else  /* !USE_IPV6 */
         memset((void *)&port, 0, sizeof(port));
-#else
-        bzero((char *)&port, sizeof(port));
-#endif
 
         if ((hp = gethostbyname(pCE->host)) == NULL) {
             Error("[%s] gethostbyname(%s): %s: forcing down", pCE->server,
@@ -1000,11 +942,7 @@ void ConsInit(CONSENT *pCE) {
             ConsDown(pCE, FLAGTRUE, FLAGTRUE);
             return;
         }
-#if HAVE_MEMCPY
         memcpy(&port.sin_addr.s_addr, hp->h_addr_list[0], hp->h_length);
-#else
-        bcopy(hp->h_addr_list[0], &port.sin_addr.s_addr, hp->h_length);
-#endif
         port.sin_family = hp->h_addrtype;
         port.sin_port = htons(pCE->netport);
 
@@ -1014,7 +952,6 @@ void ConsInit(CONSENT *pCE) {
             ConsDown(pCE, FLAGTRUE, FLAGTRUE);
             return;
         }
-#if HAVE_SETSOCKOPT
         if (setsockopt(cofile, SOL_SOCKET, SO_KEEPALIVE, (char *)&one,
                        sizeof(one)) < 0) {
             Error("[%s] setsockopt(%u,SO_KEEPALIVE): %s: forcing down",
@@ -1024,7 +961,6 @@ void ConsInit(CONSENT *pCE) {
             return;
         }
         SetTcpKeepalive(pCE, cofile);
-#endif
 
         if (!SetFlags(cofile, O_NONBLOCK, 0)) {
             ConsDown(pCE, FLAGTRUE, FLAGTRUE);
@@ -1066,11 +1002,7 @@ void ConsInit(CONSENT *pCE) {
     case UDS: {
         struct sockaddr_un port;
 
-#if HAVE_MEMSET
         memset((void *)&port, 0, sizeof(port));
-#else
-        bzero((char *)&port, sizeof(port));
-#endif
 
         /* we ensure that pCE->uds exists and fits inside port.sun_path
          * in readcfg.c, so we can just defend ourselves here (which
@@ -1272,13 +1204,8 @@ void ConsInit(CONSENT *pCE) {
         } else
             Msg("[%s] console initializing", pCE->server);
     }
-#if HAVE_GETTIMEOFDAY
     if (gettimeofday(&tv, (void *)0) == 0)
         pCE->lastInit = tv;
-#else
-    if ((tv = time((time_t *)0)) != (time_t)-1)
-        pCE->lastInit = tv;
-#endif
 
     if (pCE->ioState == ISNORMAL)
         StartInit(pCE);
@@ -1299,11 +1226,7 @@ static void UniqResolve(const char *name, UNIQADDRS *ua) {
     int error;
     struct addrinfo hints;
 
-#if HAVE_MEMSET
     memset(&hints, 0, sizeof(hints));
-#else
-    bzero(&hints, sizeof(hints));
-#endif
     hints.ai_flags = AI_ADDRCONFIG;
     hints.ai_socktype = SOCK_STREAM;
 
@@ -1340,13 +1263,7 @@ static int UniqAddrsMatch(UNIQADDRS *ua1, UNIQADDRS *ua2) {
             } else {
                 continue;
             }
-            if (
-#if HAVE_MEMCMP
-                memcmp(a, b, len)
-#else
-                bcmp(a, b, len)
-#endif
-                == 0)
+            if (memcmp(a, b, len) == 0)
                 return 1;
         }
     }
@@ -1393,13 +1310,8 @@ static void UniqResolve(const char *name, UNIQADDRS *ua) {
         (struct in_addr *)0)
         OutOfMem();
     for (ua->count = 0; ua->count < i; ua->count++) {
-#if HAVE_MEMCPY
         memcpy(&(ua->addrs[ua->count]), he->h_addr_list[ua->count],
                he->h_length);
-#else
-        bcopy(he->h_addr_list[ua->count], &(ua->addrs[ua->count]),
-              he->h_length);
-#endif
     }
 }
 
@@ -1415,14 +1327,8 @@ static int UniqAddrsMatch(UNIQADDRS *ua1, UNIQADDRS *ua2) {
 
     for (i = 0; i < ua1->count; i++) {
         for (j = 0; j < ua2->count; j++) {
-            if (
-#if HAVE_MEMCMP
-                memcmp(&(ua1->addrs[i]), &(ua2->addrs[j]),
-                       sizeof(struct in_addr))
-#else
-                bcmp(&(ua1->addrs[i]), &(ua2->addrs[j]), sizeof(struct in_addr))
-#endif
-                == 0)
+            if (memcmp(&(ua1->addrs[i]), &(ua2->addrs[j]),
+                       sizeof(struct in_addr)) == 0)
                 return 1;
         }
     }
