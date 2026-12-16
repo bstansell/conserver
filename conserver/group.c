@@ -1731,11 +1731,7 @@ static int StartTask(CONSENT *pCE, char *cmd, uid_t uid, gid_t gid) {
 
     close(cofile);
 
-#if HAVE_SETSID
     setsid();
-#else
-    tcsetpgrp(0, getpid());
-#endif
 
     close(1);
     if (dup(execSlaveFD) != 1) {
@@ -4229,18 +4225,12 @@ static void Kiddie(GRPENT *pGE, int sfd) {
      */
     SimpleSignal(SIGQUIT, SIG_IGN);
     SimpleSignal(SIGPIPE, SIG_IGN);
-#if defined(SIGTTOU)
     SimpleSignal(SIGTTOU, SIG_IGN);
-#endif
-#if defined(SIGTTIN)
     SimpleSignal(SIGTTIN, SIG_IGN);
-#endif
 #if defined(SIGPOLL)
     SimpleSignal(SIGPOLL, SIG_IGN);
 #endif
-#if defined(SIGXFSZ)
     SimpleSignal(SIGXFSZ, SIG_IGN);
-#endif
     SimpleSignal(SIGTERM, FlagGoAway);
     SimpleSignal(SIGCHLD, FlagReapVirt);
     SimpleSignal(SIGINT, FlagGoAwayAlso);
@@ -4560,13 +4550,8 @@ static void Kiddie(GRPENT *pGE, int sfd) {
 
                 pCEServing->ioState = ISNORMAL;
                 pCEServing->lastWrite = time((time_t *)0);
-#if HAVE_GETTIMEOFDAY
                 if (gettimeofday(&tv, (void *)0) == 0)
                     pCEServing->lastInit = tv;
-#else
-                if ((tv = time((time_t *)0)) != (time_t)-1)
-                    pCEServing->lastInit = tv;
-#endif
                 if (pCEServing->idletimeout != (time_t)0 &&
                     (timers[T_CIDLE] == (time_t)0 ||
                      timers[T_CIDLE] >
@@ -4840,9 +4825,7 @@ void Spawn(GRPENT *pGE, int msfd) {
     socklen_t so;
     struct sockaddr_in lstn_port;
 #endif
-#if HAVE_SETSOCKOPT
     int sock_opt_true = 1;
-#endif
     unsigned short portInc = 0;
 #else
     struct sockaddr_un lstn_port;
@@ -4861,14 +4844,12 @@ void Spawn(GRPENT *pGE, int msfd) {
             Error("Spawn(): socket(): %s", strerror(errno));
             continue;
         }
-#if HAVE_SETSOCKOPT
         if (setsockopt(sfd, SOL_SOCKET, SO_REUSEADDR, (char *)&sock_opt_true,
                        sizeof(sock_opt_true)) < 0) {
             Error("Spawn(): setsockopt(%u,SO_REUSEADDR): %s", sfd,
                   strerror(errno));
             return;
         }
-#endif
         if (!SetFlags(sfd, O_NONBLOCK, 0))
             return;
         DualStack(sfd, rp);
@@ -4885,9 +4866,7 @@ void Spawn(GRPENT *pGE, int msfd) {
         while (bind(sfd, rp->ai_addr, rp->ai_addrlen) < 0) {
             if (basePort &&
                 (
-#if defined(EADDRINUSE)
                     (errno == EADDRINUSE) ||
-#endif
                     (errno == EACCES)) &&
                 ++portInc) {
                 /*
@@ -4990,13 +4969,11 @@ void Spawn(GRPENT *pGE, int msfd) {
         Error("Spawn(): socket(): %s", strerror(errno));
         Bye(EX_OSERR);
     }
-#if HAVE_SETSOCKOPT
     if (setsockopt(sfd, SOL_SOCKET, SO_REUSEADDR, (char *)&sock_opt_true,
                    sizeof(sock_opt_true)) < 0) {
         Error("Spawn(): setsockopt(%u,SO_REUSEADDR): %s", sfd, strerror(errno));
         Bye(EX_OSERR);
     }
-#endif
 
     if (!SetFlags(sfd, O_NONBLOCK, 0))
         Bye(EX_OSERR);
@@ -5004,9 +4981,7 @@ void Spawn(GRPENT *pGE, int msfd) {
     while (bind(sfd, (struct sockaddr *)&lstn_port, sizeof(lstn_port)) < 0) {
         if (bindBasePort &&
             (
-#if defined(EADDRINUSE)
                 (errno == EADDRINUSE) ||
-#endif
                 (errno == EACCES)) &&
             ++portInc) {
             lstn_port.sin_port = htons(bindBasePort + portInc);

@@ -484,13 +484,11 @@ void RunAs(char *who, uid_t uid, gid_t gid) {
         return;
     if (gid == 0)
         gid = getegid();
-#if HAVE_SETGROUPS
     if (setgroups(1, &gid) != 0) {
         Error("[%s] setgroups(%lu): %s", who, (unsigned long)gid,
               strerror(errno));
         exit(EX_OSERR);
     }
-#endif
     if (setgid(gid) != 0) {
         Error("[%s] setgid(%lu): %s", who, (unsigned long)gid, strerror(errno));
         exit(EX_OSERR);
@@ -503,27 +501,7 @@ void RunAs(char *who, uid_t uid, gid_t gid) {
 
 int GetMaxFiles(void) {
     int mf;
-#if HAVE_SYSCONF
     mf = sysconf(_SC_OPEN_MAX);
-#else
-#if HAVE_GETRLIMIT
-    struct rlimit rl;
-
-    getrlimit(RLIMIT_NOFILE, &rl);
-    mf = rl.rlim_cur;
-#else
-#if HAVE_GETDTABLESIZE
-    mf = getdtablesize();
-#else
-#ifndef OPEN_MAX
-#define OPEN_MAX 64
-#endif
-    /* !OPEN_MAX */
-    mf = OPEN_MAX;
-#endif
-    /* HAVE_GETDTABLESIZE */
-#endif /* HAVE_GETRLIMIT */
-#endif /* HAVE_SYSCONF */
 #ifdef FD_SETSIZE
     if (FD_SETSIZE <= mf) {
         mf = (FD_SETSIZE - 1);
@@ -3044,10 +3022,6 @@ void StrCpy(char *dst, const char *src, unsigned int size) {
 }
 
 void Sleep(useconds_t usec) {
-#ifdef HAVE_NANOSLEEP
     struct timespec ts = {0, usec * 1000};
     nanosleep(&ts, NULL);
-#else
-    usleep(usec);
-#endif
 }

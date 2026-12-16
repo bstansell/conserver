@@ -635,9 +635,7 @@ void Master(void) {
 #else
     struct sockaddr_in master_port;
 #endif
-#if HAVE_SETSOCKOPT
     int sock_opt_true = 1;
-#endif
 #else
     struct sockaddr_un master_port;
     static STRING *portPath = (STRING *)0;
@@ -649,18 +647,12 @@ void Master(void) {
     /* set up signal handler */
     SimpleSignal(SIGPIPE, SIG_IGN);
     SimpleSignal(SIGQUIT, SIG_IGN);
-#if defined(SIGTTOU)
     SimpleSignal(SIGTTOU, SIG_IGN);
-#endif
-#if defined(SIGTTIN)
     SimpleSignal(SIGTTIN, SIG_IGN);
-#endif
 #if defined(SIGPOLL)
     SimpleSignal(SIGPOLL, SIG_IGN);
 #endif
-#if defined(SIGXFSZ)
     SimpleSignal(SIGXFSZ, SIG_IGN);
-#endif
     SimpleSignal(SIGCHLD, FlagSawCHLD);
     SimpleSignal(SIGTERM, FlagQuitIt);
     SimpleSignal(SIGUSR1, FlagSawUSR1);
@@ -689,11 +681,9 @@ void Master(void) {
             0)
             continue;
 
-#if HAVE_SETSOCKOPT
         if (setsockopt(msfd, SOL_SOCKET, SO_REUSEADDR, (char *)&sock_opt_true,
                        sizeof(sock_opt_true)) < 0)
             goto fail;
-#endif
         if (!SetFlags(msfd, O_NONBLOCK, 0))
             goto fail;
         DualStack(msfd, rp);
@@ -756,14 +746,12 @@ void Master(void) {
         Error("Master(): socket(AF_INET,SOCK_STREAM): %s", strerror(errno));
         return;
     }
-#if HAVE_SETSOCKOPT
     if (setsockopt(msfd, SOL_SOCKET, SO_REUSEADDR, (char *)&sock_opt_true,
                    sizeof(sock_opt_true)) < 0) {
         Error("Master(): setsockopt(%u,SO_REUSEADDR): %s", msfd,
               strerror(errno));
         return;
     }
-#endif
 
     if (!SetFlags(msfd, O_NONBLOCK, 0))
         return;

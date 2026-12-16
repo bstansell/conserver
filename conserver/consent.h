@@ -173,11 +173,7 @@ typedef struct consent { /* console information                  */
     IOSTATE ioState;    /* state of the socket                  */
     time_t stateTimer;  /* timer for ioState states             */
     time_t lastWrite;   /* time of last data sent to console    */
-#if HAVE_GETTIMEOFDAY
     struct timeval lastInit; /* time of last initialization          */
-#else
-    time_t lastInit; /* time of last initialization          */
-#endif
     unsigned short spincount; /* initialization spin counter          */
 
     /*** state information ***/

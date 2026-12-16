@@ -274,12 +274,10 @@ static int TtyDev(CONSENT *pCE) {
               (unsigned long)termp.c_cflag);
         Debug(2, "TtyDev(): [%s] termp.c_lflag=%lu", pCE->server,
               (unsigned long)termp.c_lflag);
-#if defined(NCCS)
         for (i = 0; i < NCCS; i++) {
             Debug(2, "TtyDev(): [%s] termp.c_cc[%d]=%lu", pCE->server, i,
                   (unsigned long)termp.c_cc[i]);
         }
-#endif
     }
 #if HAVE_STROPTS_H
     /*
@@ -433,15 +431,9 @@ void StartInit(CONSENT *pCE) {
     SimpleSignal(SIGQUIT, SIG_DFL);
     SimpleSignal(SIGINT, SIG_DFL);
     SimpleSignal(SIGPIPE, SIG_DFL);
-#if defined(SIGTTOU)
     SimpleSignal(SIGTTOU, SIG_DFL);
-#endif
-#if defined(SIGTTIN)
     SimpleSignal(SIGTTIN, SIG_DFL);
-#endif
-#if defined(SIGTSTP)
     SimpleSignal(SIGTSTP, SIG_DFL);
-#endif
 #if defined(SIGPOLL)
     SimpleSignal(SIGPOLL, SIG_DFL);
 #endif
@@ -465,15 +457,11 @@ void StartInit(CONSENT *pCE) {
     close(1);
     close(0);
 
-#if HAVE_SETSID
     iNewGrp = setsid();
     if (-1 == iNewGrp) {
         Error("[%s] setsid(): %s", pCE->server, strerror(errno));
         iNewGrp = getpid();
     }
-#else
-    iNewGrp = getpid();
-#endif
 
     if (dup(pout[0]) != 0 || dup(pin[1]) != 1) {
         Error("[%s] StartInit(): fd sync error", pCE->server);
@@ -579,15 +567,9 @@ static int VirtDev(CONSENT *pCE) {
     SimpleSignal(SIGQUIT, SIG_DFL);
     SimpleSignal(SIGINT, SIG_DFL);
     SimpleSignal(SIGPIPE, SIG_DFL);
-#if defined(SIGTTOU)
     SimpleSignal(SIGTTOU, SIG_DFL);
-#endif
-#if defined(SIGTTIN)
     SimpleSignal(SIGTTIN, SIG_DFL);
-#endif
-#if defined(SIGTSTP)
     SimpleSignal(SIGTSTP, SIG_DFL);
-#endif
 #if defined(SIGPOLL)
     SimpleSignal(SIGPOLL, SIG_DFL);
 #endif
@@ -611,15 +593,11 @@ static int VirtDev(CONSENT *pCE) {
     close(1);
     close(0);
 
-#if HAVE_SETSID
     iNewGrp = setsid();
     if (-1 == iNewGrp) {
         Error("[%s] setsid(): %s", pCE->server, strerror(errno));
         iNewGrp = getpid();
     }
-#else
-    iNewGrp = getpid();
-#endif
 
     if (dup(pCE->execSlaveFD) != 0 || dup(pCE->execSlaveFD) != 1) {
         Error("[%s] fd sync error", pCE->server);
@@ -764,7 +742,6 @@ void ConsDown(CONSENT *pCE, FLAG downHard, FLAG force) {
     pCE->sentDoSGA = FLAGFALSE;
 }
 
-#if HAVE_SETSOCKOPT
 /* the largest TCP_KEEPIDLE and TCP_KEEPINTVL Linux accepts (about 9 hours);
  * larger values fail with EINVAL and would leave the system's times in place
  */
@@ -811,7 +788,6 @@ static void SetTcpKeepalive(CONSENT *pCE, int fd) {
               strerror(errno));
 #endif
 }
-#endif
 
 /* set up a console the way it should be for use to work with it	(ksb)
  * also, recover from silo over runs by dropping the line and re-opening
@@ -821,24 +797,14 @@ void ConsInit(CONSENT *pCE) {
     time_t tyme;
     int cofile = -1;
     int ret;
-#if HAVE_GETTIMEOFDAY
     struct timeval tv;
-#else
-    time_t tv;
-#endif
 
     if (pCE->spintimer > 0 && pCE->spinmax > 0) {
-#if HAVE_GETTIMEOFDAY
         if (gettimeofday(&tv, (void *)0) == 0) {
             /* less than pCE->spintimer seconds gone by? */
             if ((tv.tv_sec <= pCE->lastInit.tv_sec + pCE->spintimer - 1) ||
                 (tv.tv_sec == pCE->lastInit.tv_sec + 1 &&
                  tv.tv_usec <= pCE->lastInit.tv_usec)) {
-#else
-        if ((tv = time((time_t *)0)) != (time_t)-1) {
-            /* less than pCE->spintimer seconds gone by? (approx) */
-            if (tv <= pCE->lastInit + pCE->spintimer) {
-#endif
                 pCE->spincount++;
                 if (pCE->spincount >= pCE->spinmax) {
                     pCE->spincount = 0;
@@ -919,9 +885,7 @@ void ConsInit(CONSENT *pCE) {
         struct sockaddr_in port;
         struct hostent *hp;
 #endif /* USE_IPV6 */
-#if HAVE_SETSOCKOPT
         int one = 1;
-#endif
         Sleep(100000); /* Not all terminal servers can keep up */
 
 #if USE_IPV6
@@ -951,7 +915,6 @@ void ConsInit(CONSENT *pCE) {
 
             cofile = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
             if (cofile != -1) {
-#if HAVE_SETSOCKOPT
                 if (setsockopt(cofile, SOL_SOCKET, SO_KEEPALIVE, (char *)&one,
                                sizeof(one)) < 0) {
                     Error("[%s] %s:%s setsockopt(%u,SO_KEEPALIVE): %s",
@@ -959,7 +922,6 @@ void ConsInit(CONSENT *pCE) {
                     goto fail;
                 }
                 SetTcpKeepalive(pCE, cofile);
-#endif
                 if (!SetFlags(cofile, O_NONBLOCK, 0))
                     goto fail;
 
@@ -1002,7 +964,6 @@ void ConsInit(CONSENT *pCE) {
             ConsDown(pCE, FLAGTRUE, FLAGTRUE);
             return;
         }
-#if HAVE_SETSOCKOPT
         if (setsockopt(cofile, SOL_SOCKET, SO_KEEPALIVE, (char *)&one,
                        sizeof(one)) < 0) {
             Error("[%s] setsockopt(%u,SO_KEEPALIVE): %s: forcing down",
@@ -1012,7 +973,6 @@ void ConsInit(CONSENT *pCE) {
             return;
         }
         SetTcpKeepalive(pCE, cofile);
-#endif
 
         if (!SetFlags(cofile, O_NONBLOCK, 0)) {
             ConsDown(pCE, FLAGTRUE, FLAGTRUE);
@@ -1256,13 +1216,8 @@ void ConsInit(CONSENT *pCE) {
         } else
             Msg("[%s] console initializing", pCE->server);
     }
-#if HAVE_GETTIMEOFDAY
     if (gettimeofday(&tv, (void *)0) == 0)
         pCE->lastInit = tv;
-#else
-    if ((tv = time((time_t *)0)) != (time_t)-1)
-        pCE->lastInit = tv;
-#endif
 
     if (pCE->ioState == ISNORMAL)
         StartInit(pCE);
