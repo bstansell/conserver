@@ -9,14 +9,19 @@ console sh {
 }
 access * { trusted 127.0.0.1; }
 C
+# with a real terminal type, shells print escape sequences around the prompt
+# and before a command's output
+TERM=xterm; export TERM
 start_server c.cf || return
 
 # the prompt is the only line in sh.log without a newline
 prompted() { [ -n "`tail -c 1 sh.log 2>/dev/null`" ]; }
 wait_for 10 prompted || echo "no prompt"
 
-# the typed line is echoed after the prompt; only the output starts a line
-named() { grep '^name=' sh.log >/dev/null 2>&1; }
+# the answer, which may follow escape sequences on its line (such as bash's
+# for bracketed paste); the echo of the typed line has "$0" instead
+answer() { tr -d '\r' <sh.log | sed -n 's/.*name=\([^$]*\)\.$/\1/p'; }
+named() { [ -n "`answer`" ]; }
 typing() {
     sleep 1
     printf 'echo "name=$0."\r'
@@ -27,7 +32,7 @@ con_from typing sh >/dev/null
 
 shell=`awk -F: '$1 == "root" { print $7; exit }' /etc/passwd`
 want="-`basename "${shell:-/bin/sh}"`"
-got=`grep '^name=' sh.log | tr -d '\r' | sed -e 's/^name=//' -e 's/\.$//'`
+got=`answer`
 if [ "$got" = "$want" ]; then
     echo "named - and root's shell's file name"
 else
