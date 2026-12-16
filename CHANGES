@@ -5,6 +5,9 @@ version 8.4.3 (unreleased):
         - Fix "make test" failing in the shellname test when run from a terminal where root's
           shell prints escape sequences before a command's output, as bash 5.1 and later do
           (reported by Lukáš Zaoral @lzaoral)
+        - The help text for ^Ecd and ^Eco now shows they undo each other: "close
+          console and log (down)" and "(re)open console and log (up)"
+          (suggested by dann frazier @dannf)
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,

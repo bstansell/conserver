@@ -870,7 +870,8 @@ send broadcast message to all users on this console
 toggle flow control (don't do this)
 .TP
 .B d
-down the current console
+close the current console and its log file, marking it down
+(\fBo\fP brings it back up)
 .TP
 .BI e cc
 change the escape sequence to the next two characters
@@ -903,8 +904,8 @@ display the "message of the day"
 write a note to the logfile
 .TP
 .B o
-close (if open) and reopen the line (to clear errors (silo overflows))
-and the log file
+close (if open) and reopen the current console and its log file,
+bringing it up (undoes \fBd\fP, and clears errors such as silo overflows)
 .TP
 .B p
 playback the last lines of output (60 unless changed with

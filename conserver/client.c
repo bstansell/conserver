@@ -367,7 +367,7 @@ static HELP aHLTable[] = {
     {WHEN_ALWAYS, "a       attach read/write"},
     {WHEN_ALWAYS, "b       send broadcast message"},
     {WHEN_ATTACH, "c       toggle flow control"},
-    {WHEN_ATTACH, "d       down a console"},
+    {WHEN_ATTACH, "d       close console and log (down)"},
     {WHEN_ALWAYS, "e       change escape sequence"},
     {WHEN_ALWAYS, "f       force attach read/write"},
     {WHEN_ALWAYS, "g       group info"},
@@ -378,7 +378,7 @@ static HELP aHLTable[] = {
     {WHEN_ATTACH, "l1-9a-z send specific break sequence"},
     {WHEN_ALWAYS, "m       display message of the day"},
     {WHEN_ALWAYS, "n       write a note to the logfile"},
-    {WHEN_ATTACH, "o       (re)open the tty and log file"},
+    {WHEN_ATTACH, "o       (re)open console and log (up)"},
     {WHEN_ALWAYS, "p"}, /* HelpUser() adds the text */
     {WHEN_ALWAYS, "P       set number of playback lines"},
     {WHEN_ALWAYS, "r"}, /* HelpUser() adds the text */
