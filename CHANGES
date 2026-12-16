@@ -8,6 +8,8 @@ version 8.4.3 (unreleased):
         - The help text for ^Ecd and ^Eco now shows they undo each other: "close
           console and log (down)" and "(re)open console and log (up)"
           (suggested by dann frazier @dannf)
+        - #include now accepts wildcards, such as "#include /etc/conserver.d/*.cf", and
+          reads the files that match, sorted by name (suggested by @vanrein)
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,

@@ -116,9 +116,22 @@ It is of the form:
 Any whitespace around
 .I filename
 is ignored, but whitespace embedded inside is preserved.
-Everything in
+None of the normal parser quoting applies to
+.IR filename ,
+but it can have the shell wildcards `\f3*\fP', `\f3?\fP' and `\f3[\fP...\f3]\fP',
+such as
+.BR "#include /etc/conserver.d/*.cf" ,
+to include every file that matches, sorted by name.
+As in the shell, `\f3*\fP' doesn't match names that start with a dot.
+It's not an error if no files match (the
+.B \-v
+command-line flag shows a message).
+A file whose name is exactly
 .I filename
-is taken literally, so none of the normal parser quoting applies.
+is used instead of any that match.
+Each file is read as if its text were in place of the ``#include'' line,
+so a block or value that isn't finished at the end of one file continues
+in the next.
 Any comment that begins with ``#include'' followed by whitespace is an
 include statement, even if it doesn't start the line (but not in the
 middle of a value), so put it on a line of its own.
