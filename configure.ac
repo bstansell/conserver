@@ -17,7 +17,6 @@ AH_TEMPLATE([HAVE_OPENSSL], [have openssl support])
 AH_TEMPLATE([HAVE_GSSAPI], [have gss-api support])
 AH_TEMPLATE([HAVE_FREEIPMI], [have freeipmi support])
 AH_TEMPLATE([STRIP_REALM], [retry username without @REALM with gss-api authentication])
-AH_TEMPLATE([HAVE_DMALLOC], [have dmalloc support])
 AH_TEMPLATE([HAVE_SA_LEN],[Defined if sa_len member exists in struct sockaddr])
 AH_TEMPLATE([TRUST_REVERSE_DNS],[Defined if we trust reverse DNS])
 AH_TEMPLATE([USE_EXTENDED_MESSAGES],[Defined if we produce extended messages])
@@ -47,19 +46,6 @@ AC_SUBST(CONSERVER_DATE, m4_esyscmd_s([./gen-version date]))
 
 
 dnl ### Custom settings. ############################################
-dnl AC_MSG_CHECKING(whether to allow 64bit compilation)
-dnl AC_ARG_WITH(64bit,
-dnl 	AS_HELP_STRING([--with-64bit],[Allow 64bit compilation]),
-dnl 		[case "$withval" in
-dnl 		    yes)
-dnl 			with_64bit=yes
-dnl 			;;
-dnl 		    *)
-dnl 			with_64bit=no
-dnl 			;;
-dnl 		esac], [with_64bit=no])
-dnl AC_MSG_RESULT($with_64bit)
-
 AC_MSG_CHECKING(for port number specification)
 AC_ARG_WITH(port,
 	AS_HELP_STRING([--with-port=PORT],[Specify port number @<:@conserver@:>@]),
@@ -680,84 +666,7 @@ AC_ARG_WITH(freeipmi,
     fi]
 )
 
-cons_with_dmalloc="NO"
-AC_ARG_WITH(dmalloc,
-    AS_HELP_STRING([--with-dmalloc@<:@=PATH@:>@],
-	[Compile in dmalloc support]),
-    [if test "$withval" != "no"; then
-	if test "$withval" != "yes"; then
-	    DMALLOCCPPFLAGS="-I$withval/include"
-	    if test "$use_dash_r" != "yes"; then
-		DMALLOCLDFLAGS="-L$withval/lib"
-	    else
-		DMALLOCLDFLAGS="-L$withval/lib -R$withval/lib"
-	    fi
-	else
-	    DMALLOCCPPFLAGS=""
-	    DMALLOCLDFLAGS=""
-	fi
-
-	oCPPFLAGS="$CPPFLAGS"
-	oLDFLAGS="$LDFLAGS"
-	oLIBS="$LIBS"
-	have_dmalloc=no
-
-	CPPFLAGS="$CPPFLAGS $DMALLOCCPPFLAGS"
-	LDFLAGS="$LDFLAGS $DMALLOCLDFLAGS"
-
-	AC_CHECK_HEADER([dmalloc.h],
-	    [LIBS="$LIBS -ldmalloc"
-	    AC_MSG_CHECKING(for dmalloc libraries -ldmalloc)
-	    AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <dmalloc.h>
-		]], [[dmalloc_debug(0)]])],
-		[AC_MSG_RESULT(yes)
-		cons_with_dmalloc="YES"
-		AC_DEFINE(HAVE_DMALLOC)
-		have_dmalloc=yes],
-		[AC_MSG_RESULT(no)])],)
-
-	if test $have_dmalloc = no; then
-	    LIBS="$oLIBS"
-	    CPPFLAGS="$oCPPFLAGS"
-	    LDFLAGS="$oLDFLAGS"
-	fi
-    fi]
-)
-
-
 dnl ### Check for needed functions. ################################
-
-dnl dnl The following basically stollen from the less-358 distribution, but
-dnl dnl modified for my own purposes
-dnl AC_MSG_CHECKING(for POSIX regex)
-dnl AC_ARG_WITH(regex,
-dnl     AS_HELP_STRING([--with-regex],[Use regular expressions in conserver.passwd]),
-dnl 	[if test "$withval" = yes; then
-dnl 	    AC_RUN_IFELSE([AC_LANG_SOURCE([[
-dnl 		#include <sys/types.h>
-dnl 		#include <regex.h>
-dnl 		main() { regex_t r; regmatch_t rm; char *text = "xabcy";
-dnl 		if (regcomp(&r, "abc", 0)) exit(1);
-dnl 		if (regexec(&r, text, 1, &rm, 0)) exit(1);
-dnl 		if (rm.rm_so != 1) exit(1); /* check for correct offset */
-dnl 		exit(0); }
-dnl 	    ]])],[have_posix_regex=yes],[have_posix_regex=no],[have_posix_regex=unknown])
-dnl 	    if test $have_posix_regex = yes; then
-dnl 	      AC_MSG_RESULT(yes)
-dnl 	      AC_DEFINE(HAVE_POSIX_REGCOMP)
-dnl 	    elif test $have_posix_regex = unknown; then
-dnl 		AC_LINK_IFELSE([AC_LANG_PROGRAM([[
-dnl 		    #include <sys/types.h>
-dnl 		    #include <regex.h>]], [[
-dnl 		regex_t *r; regfree(r);]])],[
-dnl 		AC_MSG_RESULT(yes)
-dnl 		AC_DEFINE(HAVE_POSIX_REGCOMP)],[])
-dnl 	    else
-dnl 	      AC_MSG_RESULT(no)
-dnl 	    fi
-dnl 	else
-dnl 	    AC_MSG_RESULT(no)
-dnl 	fi],[AC_MSG_RESULT(no)])
 
 cons_with_pam="NO"
 AC_MSG_CHECKING(for PAM support)
@@ -851,7 +760,6 @@ echo "             FreeIPMI (--with-freeipmi)  : $cons_with_freeipmi"
 if [ $cons_with_gssapi = "YES" ]; then
 echo "         strip @REALM (--with-striprealm): $cons_strip_realm"
 fi
-echo "              dmalloc (--with-dmalloc)   : $cons_with_dmalloc"
 echo "          PAM support (--with-pam)       : $cons_with_pam"
 echo "         IPv6 support (--with-ipv6)      : $cons_with_ipv6"
 echo ""

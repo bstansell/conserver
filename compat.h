@@ -53,22 +53,8 @@
 #if !defined(DEFREPLAY)
 #define DEFREPLAY 20
 #endif
-#if !defined(PLAYBACK)
+#if !defined(DEFPLAYBACK)
 #define DEFPLAYBACK 60
-#endif
-
-/* For legacy compile-time setting of the port...
- */
-#if !defined(DEFPORT)
-#if defined(SERVICENAME)
-#define DEFPORT SERVICENAME
-#else
-#if defined(PORTNUMBER)
-#define DEFPORT PORTNUMBER
-#else
-#define DEFPORT "conserver"
-#endif
-#endif
 #endif
 
 #ifdef HAVE_SYS_IOCTL_H
@@ -161,10 +147,6 @@
         debugLineNo = __LINE__;                                                \
         Debug line;                                                            \
     }
-#endif
-
-#if HAVE_DMALLOC
-#include <dmalloc.h>
 #endif
 
 #if HAVE_FREEIPMI

@@ -115,9 +115,6 @@ void Replay(CONSENT *pCE, CONSFILE *fdOut, unsigned short back) {
     struct stat stLog;
     int ln;
     int was_mark = 0;
-#if HAVE_DMALLOC && DMALLOC_MARK_REPLAY
-    unsigned long dmallocMarkReplay = 0;
-#endif
 
     if (pCE != (CONSENT *)0 && pCE->logfile != (char *)0)
         fdLog = FileOpen(pCE->logfile, O_RDONLY, 0644);
@@ -126,9 +123,6 @@ void Replay(CONSENT *pCE, CONSFILE *fdOut, unsigned short back) {
         FileWrite(fdOut, FLAGFALSE, "[no log file on this console]\r\n", -1);
         return;
     }
-#if HAVE_DMALLOC && DMALLOC_MARK_REPLAY
-    dmallocMarkReplay = dmalloc_mark();
-#endif
 
     /* find the size of the file
      */
@@ -339,11 +333,6 @@ common_exit:
         free(buf);
     if (fdLog != (CONSFILE *)0)
         FileClose(&fdLog);
-
-#if HAVE_DMALLOC && DMALLOC_MARK_REPLAY
-    CONDDEBUG((1, "Replay(): dmalloc / MarkReplay"));
-    dmalloc_log_changed(dmallocMarkReplay, 1, 0, 1);
-#endif
 }
 
 /* these bit tell us which parts of the Truth to tell the client	(ksb)

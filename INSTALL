@@ -179,19 +179,9 @@ Detailed Instructions
         --with-striprealm       retry username without @REALM with gss-api
                                 authentication
         --with-freeipmi[=PATH]  Compile in FreeIPMI support
-        --with-dmalloc[=PATH]   Compile in dmalloc support
         --with-pam              Enable PAM support
         --with-ipv6             (experimental) Use IPv6 for client/server
                                 communication
-
-      Not surprisingly, some match the old conserver/cons.h items...here
-      they are for reference:
-
-        PORT or SERVICE         - Socket used to communicate
-        HOST                    - Hostname of console server
-        CONFIG                  - Config file path
-        PASSWD_FILE             - Password file path
-        MAXMEMB                 - Number of consoles per child process
 
       A couple of notes.  First, --with-libwrap will add tcp_wrappers
       lookups to all socket connections in the server.  --with-openssl
@@ -200,8 +190,7 @@ Detailed Instructions
       unix domain sockets for their communication, eliminating the
       tcp communication they normally do (which means --with-master and
       --with-port are not used, and it can't be combined with
-      --with-ipv6).  --with-dmalloc should only be used to
-      do memory allocation debugging and not used in production.
+      --with-ipv6).
 
     - Run './configure'.  This will detect system specific
       information.  The --prefix option will redirect where things are

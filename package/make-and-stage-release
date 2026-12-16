@@ -2,11 +2,6 @@
 
 set -e
 
-case $(sed --help 2>&1) in
-    *GNU*) sed_i () { sed -i "$@"; };;
-    *) sed_i () { sed -i '' "$@"; };;
-esac
-
 # leave out owners and, on macOS, ._ files and extended attributes, which
 # GNU tar warns about on every file
 case $(tar --version 2>&1) in
@@ -62,8 +57,6 @@ if [ ! -f ../conserver-$ver.tar.gz ] || $local; then
 	# leave out what is only for the git repo, GitHub and development
 	rm -rf package dev AGENTS.md CLAUDE.md autom4te.cache _config.yml \
 	    .github .gitignore .git-blame-ignore-revs .clang-format contrib/.clang-format
-	sed_i -e "/^%define ver/s| ver.*| ver $ver|" contrib/redhat-rpm/conserver.spec
-	sed_i -e "/^VERSION=/s|.*|VERSION=\"$ver\"|" contrib/solaris-package/pkginfo
     )
     $local && exit
     echo "Creating ../conserver-$ver.tar.gz"

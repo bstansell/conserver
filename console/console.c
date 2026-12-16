@@ -319,9 +319,6 @@ static void Version(void) {
     static STRING *acA1 = (STRING *)0;
     static STRING *acA2 = (STRING *)0;
     char *optionlist[] = {
-#if HAVE_DMALLOC
-        "dmalloc",
-#endif
 #if USE_LIBWRAP
         "libwrap",
 #endif
@@ -365,21 +362,6 @@ static void Version(void) {
         }
     }
     Msg("options: %s", acA1->string);
-#if HAVE_DMALLOC
-    BuildString((char *)0, acA1);
-    BuildStringChar('0' + DMALLOC_VERSION_MAJOR, acA1);
-    BuildStringChar('.', acA1);
-    BuildStringChar('0' + DMALLOC_VERSION_MINOR, acA1);
-    BuildStringChar('.', acA1);
-    BuildStringChar('0' + DMALLOC_VERSION_PATCH, acA1);
-#if defined(DMALLOC_VERSION_BETA)
-    if (DMALLOC_VERSION_BETA != 0) {
-        BuildString("-b", acA1);
-        BuildStringChar('0' + DMALLOC_VERSION_BETA, acA1);
-    }
-#endif
-    Msg("dmalloc version: %s", acA1->string);
-#endif
 #if HAVE_OPENSSL
     Msg("openssl version: %s", OPENSSL_VERSION_TEXT);
 #endif

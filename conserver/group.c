@@ -82,10 +82,6 @@ static sig_atomic_t fSawChldHUP = 0, fSawReUp = 0, fSawGoAway = 0,
 /* timers */
 time_t timers[T_MAX];
 
-#if HAVE_DMALLOC && DMALLOC_MARK_CLIENT_CONNECTION
-static unsigned long dmallocMarkClientConnection = 0;
-#endif
-
 void SendIWaitClientsMsg(CONSENT *pCE, const char *message) {
     CONSCLIENT *pCL;
 
@@ -284,10 +280,6 @@ void DisconnectClient(GRPENT *pGE, CONSCLIENT *pCL, const char *message,
      */
     pCL->pCLnext = pGE->pCLfree;
     pGE->pCLfree = pCL;
-#if HAVE_DMALLOC && DMALLOC_MARK_CLIENT_CONNECTION
-    CONDDEBUG((1, "DisconnectClient(): dmalloc / MarkClientConnection"));
-    dmalloc_log_changed(dmallocMarkClientConnection, 1, 0, 1);
-#endif
 }
 
 int DisconnectCertainClients(GRPENT *pGE, char *admin, char *who) {
@@ -4661,17 +4653,10 @@ static void Kiddie(GRPENT *pGE, int sfd) {
 
         /* accept new connections and deal with them
          */
-#if HAVE_DMALLOC && DMALLOC_MARK_CLIENT_CONNECTION
-        dmallocMarkClientConnection = dmalloc_mark();
-#endif
         so = sizeof(INADDR_STYPE);
         fd = accept(sfd, (struct sockaddr *)&pGE->pCLfree->cnct_port, &so);
         if (fd < 0) {
             Error("Kiddie(): accept(): %s", strerror(errno));
-#if HAVE_DMALLOC && DMALLOC_MARK_CLIENT_CONNECTION
-            CONDDEBUG((1, "Kiddie(): dmalloc / MarkClientConnection"));
-            dmalloc_log_changed(dmallocMarkClientConnection, 1, 0, 1);
-#endif
             continue;
         }
 
@@ -4684,10 +4669,6 @@ static void Kiddie(GRPENT *pGE, int sfd) {
         if ((CONSFILE *)0 == pGE->pCLfree->fd) {
             Error("Kiddie(): FileOpenFD(): %s", strerror(errno));
             close(fd);
-#if HAVE_DMALLOC && DMALLOC_MARK_CLIENT_CONNECTION
-            CONDDEBUG((1, "Kiddie(): dmalloc / MarkClientConnection"));
-            dmalloc_log_changed(dmallocMarkClientConnection, 1, 0, 1);
-#endif
             continue;
         }
 

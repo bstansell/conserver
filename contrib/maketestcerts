@@ -12,44 +12,43 @@
 # at rootcert.pem instead of populating the global repository
 #
 
-[ -f rootreq.pem -a -f rootkey.pem ] || cat <<EOD | openssl req -newkey rsa:1024 -sha1 -keyout rootkey.pem -out rootreq.pem -nodes
-US
-California
-Folsom
-conserver.com
-Conserver CA
-conserver.com
+# The certificates are good for a year.  Files that exist are kept, so
+# remove them to make new ones.
+#
 
+umask 077	# the keys have no passphrase
+set -e
 
+subject="/C=US/ST=California/L=Folsom/O=conserver.com"
 
-EOD
-[ -f rootcert.pem ] || openssl x509 -req -in rootreq.pem -sha1 -extensions v3_ca -signkey rootkey.pem -out rootcert.pem
-[ -f root.pem ] || cat rootcert.pem rootkey.pem > root.pem
+# makereq <name> <common name>
+makereq() {
+    [ -f $1req.pem ] && [ -f $1key.pem ] ||
+	openssl req -newkey rsa:2048 -sha256 -nodes -subj "$subject/CN=$2" \
+	    -keyout $1key.pem -out $1req.pem
+}
 
-[ -f serverreq.pem -a -f serverkey.pem ] || cat <<EOD | openssl req -newkey rsa:1024 -sha1 -keyout serverkey.pem -out serverreq.pem -nodes
-US
-California
-Folsom
-conserver.com
-conserver
-conserver
+# makecert <name> <common name>
+makecert() {
+    makereq $1 $2
+    if [ ! -f $1cert.pem ]; then
+	echo "basicConstraints=CA:FALSE" >$1ext.cnf
+	openssl x509 -req -in $1req.pem -sha256 -days 365 -extfile $1ext.cnf \
+	    -CA rootcert.pem -CAkey rootkey.pem -CAcreateserial -out $1cert.pem
+	rm $1ext.cnf
+    fi
+    [ -f $1.pem ] || cat $1cert.pem $1key.pem rootcert.pem >$1.pem
+}
 
+makereq root "Conserver CA"
+if [ ! -f rootcert.pem ]; then
+    echo "basicConstraints=critical,CA:TRUE" >rootext.cnf
+    openssl x509 -req -in rootreq.pem -sha256 -days 365 -extfile rootext.cnf \
+	-signkey rootkey.pem -out rootcert.pem
+    rm rootext.cnf
+    chmod 644 rootcert.pem	# everyone needs this one, and it has no key
+fi
+[ -f root.pem ] || cat rootcert.pem rootkey.pem >root.pem
 
-
-EOD
-[ -f servercert.pem ] || openssl x509 -req -in serverreq.pem -sha1 -extensions usr_cert -CA root.pem -CAkey root.pem -CAcreateserial -out servercert.pem
-[ -f server.pem ] || cat servercert.pem serverkey.pem rootcert.pem > server.pem
-
-[ -f clientreq.pem -a -f clientkey.pem ] || cat <<EOD | openssl req -newkey rsa:1024 -sha1 -keyout clientkey.pem -out clientreq.pem -nodes
-US
-California
-Folsom
-conserver.com
-console
-console
-
-
-
-EOD
-[ -f clientcert.pem ] || openssl x509 -req -in clientreq.pem -sha1 -extensions usr_cert -CA root.pem -CAkey root.pem -CAcreateserial -out clientcert.pem
-[ -f client.pem ] || cat clientcert.pem clientkey.pem rootcert.pem > client.pem
+makecert server conserver
+makecert client console

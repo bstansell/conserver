@@ -93,10 +93,6 @@ CONFIG defConfig = {(STRING *)0,
 
 CONSFILE *unifiedlog = (CONSFILE *)0;
 
-#if HAVE_DMALLOC && DMALLOC_MARK_MAIN
-unsigned long dmallocMarkMain = 0;
-#endif
-
 #if HAVE_OPENSSL
 SSL_CTX *ctx = (SSL_CTX *)0;
 
@@ -394,9 +390,6 @@ static void Version(void) {
     static STRING *acA2 = (STRING *)0;
     int i;
     char *optionlist[] = {
-#if HAVE_DMALLOC
-        "dmalloc",
-#endif
 #if HAVE_FREEIPMI
         "freeipmi",
 #endif
@@ -454,21 +447,6 @@ static void Version(void) {
         }
     }
     Msg("options: %s", acA1->string);
-#if HAVE_DMALLOC
-    BuildString((char *)0, acA1);
-    BuildStringChar('0' + DMALLOC_VERSION_MAJOR, acA1);
-    BuildStringChar('.', acA1);
-    BuildStringChar('0' + DMALLOC_VERSION_MINOR, acA1);
-    BuildStringChar('.', acA1);
-    BuildStringChar('0' + DMALLOC_VERSION_PATCH, acA1);
-#if defined(DMALLOC_VERSION_BETA)
-    if (DMALLOC_VERSION_BETA != 0) {
-        BuildString("-b", acA1);
-        BuildStringChar('0' + DMALLOC_VERSION_BETA, acA1);
-    }
-#endif
-    Msg("dmalloc version: %s", acA1->string);
-#endif
 #if HAVE_FREEIPMI
     BuildString((char *)0, acA1);
     BuildStringChar('0' + LIBIPMICONSOLE_VERSION_MAJOR, acA1);
@@ -677,10 +655,6 @@ void DumpDataStructures(void) {
         tmpString = AllocString();
 #endif
 
-#if HAVE_DMALLOC && DMALLOC_MARK_MAIN
-    CONDDEBUG((1, "DumpDataStructures(): dmalloc / MarkMain"));
-    dmalloc_log_changed(dmallocMarkMain, 1, 0, 1);
-#endif
 #define EMPTYSTR(x) x == (char *)0 ? "(null)" : x
 #define FLAGSTR(x) x == FLAGTRUE ? "true" : (x == FLAGFALSE ? "false" : "unset")
     if (!fDebug)
@@ -890,9 +864,6 @@ int VerifyEmptyDirectory(char *d) {
     struct stat dstat;
     DIR *dir;
     struct dirent *de;
-#if 0 /* See below */
-    STRING *path = (STRING *)0;
-#endif
     int retval = 0;
 
     while (1) {
@@ -914,7 +885,7 @@ int VerifyEmptyDirectory(char *d) {
         return -1;
     }
 
-    /* now make sure it's empty...erase anything you see, etc */
+    /* now make sure it's empty */
     if ((dir = opendir(d)) == (DIR *)0) {
         Error("opendir(%s): %s", d, strerror(errno));
         return -1;
@@ -923,44 +894,14 @@ int VerifyEmptyDirectory(char *d) {
     while ((de = readdir(dir)) != (struct dirent *)0) {
         if ((strcmp(de->d_name, ".") == 0) || (strcmp(de->d_name, "..") == 0))
             continue;
-        /* we're going to just let the user deal with non-empty directories */
+        /* let the user deal with non-empty directories.  erasing what's there
+         * is too extreme: pointed at /etc by a typo, for example, and running
+         * as root, we'd destroy the password database, config files, etc.
+         */
         Error("non-empty directory `%s'", d);
         retval = -1;
         break;
-/* this is probably too extreme.  if someone happens to point conserver
- * at /etc, for example, it could (if running as root) nuke the password
- * database, config files, etc.  too many important files could be
- * shredded with a small typo.
- */
-#if 0
-	if (path == (STRING *)0)
-	    path = AllocString();
-	BuildStringPrint(path, "%s/%s", d, de->d_name);
-	if (stat(path->string, &dstat) == -1) {
-	    Error("stat(%s): %s", path->string, strerror(errno));
-	    retval = -1;
-	    break;
-	}
-	if (S_ISDIR(dstat.st_mode)) {
-	    if (rmdir(path->string) != 0) {
-		Error("rmdir(%s): %s", path->string, strerror(errno));
-		retval = -1;
-		break;
-	    }
-	} else {
-	    if (unlink(path->string) != 0) {
-		Error("unlink(%s): %s", path->string, strerror(errno));
-		retval = -1;
-		break;
-	    }
-	}
-#endif
     }
-
-#if 0 /* See above */
-    if (path != (STRING *)0)
-	DestroyString(path);
-#endif
 
     /* free dir data structure */
     closedir(dir);
@@ -1484,10 +1425,6 @@ int main(int argc, char **argv) {
         config->setproctitle = pConfig->setproctitle;
     else
         config->setproctitle = defConfig.setproctitle;
-#endif
-
-#if HAVE_DMALLOC && DMALLOC_MARK_MAIN
-    dmallocMarkMain = dmalloc_mark();
 #endif
 
     if (pGroups == (GRPENT *)0 && pRCList == (REMOTE *)0) {
