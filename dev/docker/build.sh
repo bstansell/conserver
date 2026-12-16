@@ -52,7 +52,7 @@ case $variant in
     asan)        CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
 		     $conf ;;
     ipv6-asan)   CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
-		     $conf --with-ipv6 --with-freeipmi ;;
+		     $conf --with-ipv6 --with-openssl --with-freeipmi ;;
     ipv6-revdns-asan)
 		 CFLAGS=$asan LDFLAGS=-fsanitize=address LIBS=-lcrypt \
 		     $conf --with-ipv6 --with-trustrevdns ;;

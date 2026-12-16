@@ -42,8 +42,8 @@ jobs:
           - name: freeipmi
             configure: --with-freeipmi
           - name: ipv6-asan
-            # FreeIPMI too: nothing else runs its code under ASan
-            configure: --with-ipv6 --with-freeipmi
+            # OpenSSL and FreeIPMI too: nothing else runs their code under ASan
+            configure: --with-ipv6 --with-openssl --with-freeipmi
             cflags: -g -O1 -fsanitize=address -fno-omit-frame-pointer
             ldflags: -fsanitize=address
             # without this, configure finds ASan's crypt() interceptor
