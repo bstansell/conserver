@@ -55,9 +55,10 @@ done
 # passwd entry in the image, so give console a login name
 user="--user $(id -u):$(id -g) -e USER=dev -e LOGNAME=dev -e HOME=/tmp"
 
+# build every time: it's cached, and a changed Dockerfile takes effect
 for i in $images; do
-    docker image inspect conserver-dev:$i >/dev/null 2>&1 ||
-	docker build -q -t conserver-dev:$i -f "$docker_dir/Dockerfile.$i" "$docker_dir"
+    docker build -q -t conserver-dev:$i -f "$docker_dir/Dockerfile.$i" \
+	"$docker_dir" >/dev/null || { echo "building image $i failed" >&2; exit 1; }
 done
 
 work=$(mktemp -d "${CONSERVER_DOCKER_WORK:-${TMPDIR:-/tmp}}/conserver-docker.XXXXXX")

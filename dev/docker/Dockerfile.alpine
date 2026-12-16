@@ -3,5 +3,5 @@
 FROM alpine:3.23
 RUN apk add --no-cache \
       build-base autoconf automake libtool linux-headers iproute2 \
-      libressl-dev linux-pam-dev krb5-dev shadow setpriv
+      libressl-dev linux-pam-dev krb5-dev freeipmi-dev shadow setpriv
 WORKDIR /src
