@@ -17,6 +17,8 @@ version 8.4.2 (unreleased):
           need aligned memory access, such as sparc64 (Stuart Henderson @sthen)
         - SSL: when a client read slowly, the server forgot how much of the waiting output
           it had sent, and could send the same output over and over
+        - SSL: show the end of a large burst of output (or pass on the end of a large paste)
+          right away, not when more data arrives
 
 version 8.4.1 (December 14, 2026):
         - SECURITY: text typed in a logfile note (^Ecn) was used as a printf-style format, so

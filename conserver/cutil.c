@@ -1156,6 +1156,17 @@ int FileWrite(CONSFILE *cfp, FLAG bufferonly, const char *buf, int len) {
     return retval;
 }
 
+/* true if data from an earlier read is still waiting inside OpenSSL.  select()
+ * can't see it, so don't let select() block while this is true.
+ */
+int FileReadPending(CONSFILE *cfp) {
+#if HAVE_OPENSSL
+    if (cfp != (CONSFILE *)0 && cfp->ftype == SSLSocket)
+        return SSL_pending(cfp->ssl) > 0;
+#endif
+    return 0;
+}
+
 int FileCanRead(CONSFILE *cfp, fd_set *prfd, fd_set *pwfd) {
 #if HAVE_OPENSSL
     int fdout;
@@ -1170,6 +1181,9 @@ int FileCanRead(CONSFILE *cfp, fd_set *prfd, fd_set *pwfd) {
     else
         fdout = cfp->fd;
 #endif
+
+    if (FileReadPending(cfp))
+        return 1;
 
     return (
         (FD_ISSET(cfp->fd, prfd)
