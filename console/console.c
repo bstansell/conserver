@@ -770,9 +770,7 @@ static void ReapVirt(void) {
 
 static sig_atomic_t fSawReapVirt = 0;
 
-static void FlagReapVirt(int sig) {
-    fSawReapVirt = 1;
-}
+static void FlagReapVirt(int sig) { fSawReapVirt = 1; }
 
 /* invoke the execcmd command */
 void ExecCmd(void) {

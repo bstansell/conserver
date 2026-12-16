@@ -933,7 +933,7 @@ void ConsInit(CONSENT *pCE) {
         return;
     success:
         freeaddrinfo(ai);
-#else /* !USE_IPV6 */
+#else  /* !USE_IPV6 */
         memset((void *)&port, 0, sizeof(port));
 
         if ((hp = gethostbyname(pCE->host)) == NULL) {
@@ -1263,9 +1263,7 @@ static int UniqAddrsMatch(UNIQADDRS *ua1, UNIQADDRS *ua2) {
             } else {
                 continue;
             }
-            if (
-                memcmp(a, b, len)
-                == 0)
+            if (memcmp(a, b, len) == 0)
                 return 1;
         }
     }
@@ -1329,10 +1327,8 @@ static int UniqAddrsMatch(UNIQADDRS *ua1, UNIQADDRS *ua2) {
 
     for (i = 0; i < ua1->count; i++) {
         for (j = 0; j < ua2->count; j++) {
-            if (
-                memcmp(&(ua1->addrs[i]), &(ua2->addrs[j]),
-                       sizeof(struct in_addr))
-                == 0)
+            if (memcmp(&(ua1->addrs[i]), &(ua2->addrs[j]),
+                       sizeof(struct in_addr)) == 0)
                 return 1;
         }
     }

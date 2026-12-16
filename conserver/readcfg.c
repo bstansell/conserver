@@ -2931,10 +2931,8 @@ void ConsoleAdd(CONSENT *c) {
             }
             if (pCEmatch->ipmikg->used != 0 &&
                 c->ipmikg->used == pCEmatch->ipmikg->used) {
-                if (
-                    memcmp(pCEmatch->ipmikg->string, c->ipmikg->string,
-                           c->ipmikg->used) != 0
-                ) {
+                if (memcmp(pCEmatch->ipmikg->string, c->ipmikg->string,
+                           c->ipmikg->used) != 0) {
                     BuildString((char *)0, pCEmatch->ipmikg);
                     BuildStringN(c->ipmikg->string, c->ipmikg->used - 1,
                                  pCEmatch->ipmikg);

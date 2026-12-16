@@ -44,9 +44,7 @@ CONSCLIENT *pCLmall = (CONSCLIENT *)0;
 static unsigned long dmallocMarkClientConnection = 0;
 #endif
 
-static void FlagSawCHLD(int sig) {
-    fSawCHLD = 1;
-}
+static void FlagSawCHLD(int sig) { fSawCHLD = 1; }
 
 /* check all the kids and respawn as needed.				(fine)
  * Called when master process receives SIGCHLD
@@ -112,28 +110,18 @@ static void FixKids(int msfd) {
 /* kill all the kids and exit.
  * Called when master process receives SIGTERM
  */
-static void FlagQuitIt(int arg) {
-    fSawQuit = 1;
-}
+static void FlagQuitIt(int arg) { fSawQuit = 1; }
 
 /* yes, this is basically the same as FlagQuitIt but we *may*
  * want to do something special on SIGINT at some point.
  */
-static void FlagSawINT(int arg) {
-    fSawQuit = 1;
-}
+static void FlagSawINT(int arg) { fSawQuit = 1; }
 
-static void FlagSawHUP(int arg) {
-    fSawHUP = 1;
-}
+static void FlagSawHUP(int arg) { fSawHUP = 1; }
 
-static void FlagSawUSR2(int arg) {
-    fSawUSR2 = 1;
-}
+static void FlagSawUSR2(int arg) { fSawUSR2 = 1; }
 
-static void FlagSawUSR1(int arg) {
-    fSawUSR1 = 1;
-}
+static void FlagSawUSR1(int arg) { fSawUSR1 = 1; }
 
 /* Signal all the kids...
  */

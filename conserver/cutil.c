@@ -1834,9 +1834,8 @@ void ProbeInterfaces(in_addr_t bindAddr) {
             /* make sure the address isn't 0.0.0.0, which is how we
              * signal the end of our list
              */
-            if (
-                memcmp(&(myAddrs[m]), &(sin->sin_addr), sizeof(struct in_addr))
-                == 0)
+            if (memcmp(&(myAddrs[m]), &(sin->sin_addr),
+                       sizeof(struct in_addr)) == 0)
                 continue;
 
 #ifdef SIOCGIFFLAGS
@@ -1995,9 +1994,7 @@ static int IsMeLookup(char *id) {
                     len = sizeof(struct in6_addr);
                 }
 
-                if (
-                    memcmp(a, b, len)
-                    == 0) {
+                if (memcmp(a, b, len) == 0) {
                     ret = 1;
                     goto done;
                 }
@@ -2028,9 +2025,7 @@ done:
         for (i = 0; myAddrs != (struct in_addr *)0 &&
                     myAddrs[i].s_addr != (in_addr_t)0;
              i++) {
-            if (
-                memcmp(&(myAddrs[i].s_addr), &addr, sizeof(addr))
-                == 0)
+            if (memcmp(&(myAddrs[i].s_addr), &addr, sizeof(addr)) == 0)
                 return 1;
         }
         return 0;
@@ -2052,9 +2047,8 @@ done:
         for (i = 0; myAddrs != (struct in_addr *)0 &&
                     myAddrs[i].s_addr != (in_addr_t)0;
              i++) {
-            if (
-                memcmp(&(myAddrs[i].s_addr), he->h_addr_list[j], he->h_length)
-                == 0)
+            if (memcmp(&(myAddrs[i].s_addr), he->h_addr_list[j],
+                       he->h_length) == 0)
                 return 1;
         }
     }

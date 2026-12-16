@@ -730,7 +730,6 @@ int CheckPass(char *pcUser, const char *pcWord, FLAG empty_check) {
     }
     pass = pwd->pw_passwd;
 
-
 #if HAVE_GETSPNAM
     if ('x' == pass[0] && '\000' == pass[1]) {
         CONDDEBUG((1, "CheckPass(): shadow password check"));
@@ -778,16 +777,12 @@ finished_pass:
  * and reread the configuration file
  * lucky for us: log file fd's can change async from the group driver!
  */
-static void FlagSawChldHUP(int sig) {
-    fSawChldHUP = 1;
-}
+static void FlagSawChldHUP(int sig) { fSawChldHUP = 1; }
 
 /* on an USR2 close and re-open log files so lop can trim them		(ksb)
  * lucky for us: log file fd's can change async from the group driver!
  */
-static void FlagSawChldUSR2(int sig) {
-    fSawChldUSR2 = 1;
-}
+static void FlagSawChldUSR2(int sig) { fSawChldUSR2 = 1; }
 
 void ConsoleError(CONSENT *pCE) {
     if (pCE->autoreinit != FLAGTRUE) {
@@ -826,9 +821,7 @@ static void ReOpen(GRPENT *pGE) {
     }
 }
 
-static void FlagReUp(int sig) {
-    fSawReUp = 1;
-}
+static void FlagReUp(int sig) { fSawReUp = 1; }
 
 static struct delay {
     char *host;
@@ -1189,18 +1182,12 @@ void WriteLog(CONSENT *pCE, char *s, int len) {
     FileWrite(pCE->fdlog, FLAGFALSE, (char *)0, 0);
 }
 
-static void FlagGoAway(int sig) {
-    fSawGoAway = 1;
-}
+static void FlagGoAway(int sig) { fSawGoAway = 1; }
 
 /* yep, basically the same...ah well, maybe someday */
-static void FlagGoAwayAlso(int sig) {
-    fSawGoAway = 1;
-}
+static void FlagGoAwayAlso(int sig) { fSawGoAway = 1; }
 
-static void FlagReapVirt(int sig) {
-    fSawReapVirt = 1;
-}
+static void FlagReapVirt(int sig) { fSawReapVirt = 1; }
 
 /* on a TERM we have to cleanup utmp entries (ask ptyd to do it)	(ksb)
  */
@@ -4840,10 +4827,7 @@ void Spawn(GRPENT *pGE, int msfd) {
         basePort = (unsigned short)strtol(serv, NULL, 10);
 
         while (bind(sfd, rp->ai_addr, rp->ai_addrlen) < 0) {
-            if (basePort &&
-                (
-                    (errno == EADDRINUSE) ||
-                    (errno == EACCES)) &&
+            if (basePort && ((errno == EADDRINUSE) || (errno == EACCES)) &&
                 ++portInc) {
                 /*
                  * instead of checking for ai_family and modifying
@@ -4955,10 +4939,7 @@ void Spawn(GRPENT *pGE, int msfd) {
         Bye(EX_OSERR);
 
     while (bind(sfd, (struct sockaddr *)&lstn_port, sizeof(lstn_port)) < 0) {
-        if (bindBasePort &&
-            (
-                (errno == EADDRINUSE) ||
-                (errno == EACCES)) &&
+        if (bindBasePort && ((errno == EADDRINUSE) || (errno == EACCES)) &&
             ++portInc) {
             lstn_port.sin_port = htons(bindBasePort + portInc);
         } else {

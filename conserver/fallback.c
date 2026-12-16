@@ -66,8 +66,8 @@ static int GetPseudoTTY(STRING *slave, int *slaveFD) {
     sigset_t oldmask, newmask;
     int c;
     /* clone list and idea stolen from xemacs distribution */
-    static char *clones[] = {"/dev/ptmx",      /* Various systems */
-                             "/dev/ptc",       /* AIX */
+    static char *clones[] = {"/dev/ptmx", /* Various systems */
+                             "/dev/ptc",  /* AIX */
                              (char *)0};
 
     /* try to find the pty allocator */
