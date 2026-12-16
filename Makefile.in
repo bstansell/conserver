@@ -32,12 +32,6 @@ all:
 		( cd $$n && $(MAKE) $@ $(MAKE_FLAGS) ) || exit 1; \
 	done
 
-chat:
-	( cd contrib/chat && $(MAKE) $@ $(MAKE_FLAGS) ) || exit 1;
-
-chat.install:
-	( cd contrib/chat && $(MAKE) install $(MAKE_FLAGS) ) || exit 1;
-
 test:
 	( cd test && ./runtests ) || exit 1
 

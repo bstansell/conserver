@@ -12,7 +12,7 @@ version 8.4.3 (unreleased):
           reads the files that match, sorted by name (suggested by @vanrein)
         - Builds without IPv6: say why a hostname lookup failed, such as "Unknown host",
           not always "host lookup error"
-        - Remove autologin, which wasn't built by default or maintained
+        - Remove autologin and contrib/chat, which weren't built by default or maintained
         - Remove support for HP-UX
         - Remove the deprecated --with-cycladests configure option
 
