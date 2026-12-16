@@ -4869,11 +4869,7 @@ void Spawn(GRPENT *pGE, int msfd) {
 
 #if !USE_IPV6
     /* get a socket for listening */
-#if HAVE_MEMSET
     memset((void *)&lstn_port, 0, sizeof(lstn_port));
-#else
-    bzero((char *)&lstn_port, sizeof(lstn_port));
-#endif
 #endif
 
 #if USE_IPV6

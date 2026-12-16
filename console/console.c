@@ -496,17 +496,9 @@ CONSFILE *GetPort(char *pcToHost, unsigned short sPort) {
 #endif
 
 #if USE_IPV6
-#if HAVE_MEMSET
     memset(&hints, 0, sizeof(hints));
 #else
-    bzero(&hints, sizeof(hints));
-#endif
-#else
-#if HAVE_MEMSET
     memset((void *)(&port), '\000', sizeof(port));
-#else
-    bzero((char *)(&port), sizeof(port));
-#endif
 #endif
 
 #if USE_IPV6
@@ -586,13 +578,8 @@ success:
 #endif
     {
         if ((struct hostent *)0 != (hp = gethostbyname(pcToHost))) {
-#if HAVE_MEMCPY
             memcpy((char *)&port.sin_addr.s_addr, (char *)hp->h_addr,
                    hp->h_length);
-#else
-            bcopy((char *)hp->h_addr, (char *)&port.sin_addr.s_addr,
-                  hp->h_length);
-#endif
         } else {
             Error("gethostbyname(%s): %s", pcToHost, hstrerror(h_errno));
             return (CONSFILE *)0;
@@ -2391,11 +2378,7 @@ int main(int argc, char **argv) {
 #if defined(TIOCGWINSZ)
     if (interact == FLAGTRUE) {
         int fd;
-#if HAVE_MEMSET
         memset((void *)(&ws), '\000', sizeof(ws));
-#else
-        bzero((char *)(&ws), sizeof(ws));
-#endif
         if ((fd = open("/dev/tty", O_RDONLY)) != -1) {
             ioctl(fd, TIOCGWINSZ, &ws);
         }

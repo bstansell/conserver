@@ -925,11 +925,7 @@ void ConsInit(CONSENT *pCE) {
         Sleep(100000); /* Not all terminal servers can keep up */
 
 #if USE_IPV6
-#if HAVE_MEMSET /* XXX memset() is C89!!! */
         memset(&hints, 0, sizeof(hints));
-#else
-        bzero(&hints, sizeof(hints));
-#endif
 
         hints.ai_flags = AI_ADDRCONFIG;
         hints.ai_socktype = SOCK_STREAM;
@@ -988,11 +984,7 @@ void ConsInit(CONSENT *pCE) {
     success:
         freeaddrinfo(ai);
 #else /* !USE_IPV6 */
-#if HAVE_MEMSET
         memset((void *)&port, 0, sizeof(port));
-#else
-        bzero((char *)&port, sizeof(port));
-#endif
 
         if ((hp = gethostbyname(pCE->host)) == NULL) {
             Error("[%s] gethostbyname(%s): %s: forcing down", pCE->server,
@@ -1000,11 +992,7 @@ void ConsInit(CONSENT *pCE) {
             ConsDown(pCE, FLAGTRUE, FLAGTRUE);
             return;
         }
-#if HAVE_MEMCPY
         memcpy(&port.sin_addr.s_addr, hp->h_addr_list[0], hp->h_length);
-#else
-        bcopy(hp->h_addr_list[0], &port.sin_addr.s_addr, hp->h_length);
-#endif
         port.sin_family = hp->h_addrtype;
         port.sin_port = htons(pCE->netport);
 
@@ -1066,11 +1054,7 @@ void ConsInit(CONSENT *pCE) {
     case UDS: {
         struct sockaddr_un port;
 
-#if HAVE_MEMSET
         memset((void *)&port, 0, sizeof(port));
-#else
-        bzero((char *)&port, sizeof(port));
-#endif
 
         /* we ensure that pCE->uds exists and fits inside port.sun_path
          * in readcfg.c, so we can just defend ourselves here (which
@@ -1299,11 +1283,7 @@ static void UniqResolve(const char *name, UNIQADDRS *ua) {
     int error;
     struct addrinfo hints;
 
-#if HAVE_MEMSET
     memset(&hints, 0, sizeof(hints));
-#else
-    bzero(&hints, sizeof(hints));
-#endif
     hints.ai_flags = AI_ADDRCONFIG;
     hints.ai_socktype = SOCK_STREAM;
 
@@ -1341,11 +1321,7 @@ static int UniqAddrsMatch(UNIQADDRS *ua1, UNIQADDRS *ua2) {
                 continue;
             }
             if (
-#if HAVE_MEMCMP
                 memcmp(a, b, len)
-#else
-                bcmp(a, b, len)
-#endif
                 == 0)
                 return 1;
         }
@@ -1393,13 +1369,8 @@ static void UniqResolve(const char *name, UNIQADDRS *ua) {
         (struct in_addr *)0)
         OutOfMem();
     for (ua->count = 0; ua->count < i; ua->count++) {
-#if HAVE_MEMCPY
         memcpy(&(ua->addrs[ua->count]), he->h_addr_list[ua->count],
                he->h_length);
-#else
-        bcopy(he->h_addr_list[ua->count], &(ua->addrs[ua->count]),
-              he->h_length);
-#endif
     }
 }
 
@@ -1416,12 +1387,8 @@ static int UniqAddrsMatch(UNIQADDRS *ua1, UNIQADDRS *ua2) {
     for (i = 0; i < ua1->count; i++) {
         for (j = 0; j < ua2->count; j++) {
             if (
-#if HAVE_MEMCMP
                 memcmp(&(ua1->addrs[i]), &(ua2->addrs[j]),
                        sizeof(struct in_addr))
-#else
-                bcmp(&(ua1->addrs[i]), &(ua2->addrs[j]), sizeof(struct in_addr))
-#endif
                 == 0)
                 return 1;
         }

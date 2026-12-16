@@ -698,11 +698,7 @@ void Master(void) {
     /* set up port for master to listen on
      */
 #if !USE_IPV6
-#if HAVE_MEMSET
     memset((void *)&master_port, 0, sizeof(master_port));
-#else
-    bzero((char *)&master_port, sizeof(master_port));
-#endif
 #endif
 
 #if USE_IPV6

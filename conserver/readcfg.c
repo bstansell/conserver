@@ -864,11 +864,7 @@ int substTokenCount[255];
 int SubstTokenCount(char c) { return substTokenCount[(unsigned)c]; }
 
 void ZeroSubstTokenCount(void) {
-#if HAVE_MEMSET
     memset((void *)&substTokenCount, 0, sizeof(substTokenCount));
-#else
-    bzero((char *)&substTokenCount, sizeof(substTokenCount));
-#endif
 }
 
 int SubstValue(char c, char **s, int *i) {
@@ -2936,13 +2932,8 @@ void ConsoleAdd(CONSENT *c) {
             if (pCEmatch->ipmikg->used != 0 &&
                 c->ipmikg->used == pCEmatch->ipmikg->used) {
                 if (
-#if HAVE_MEMCMP
                     memcmp(pCEmatch->ipmikg->string, c->ipmikg->string,
                            c->ipmikg->used) != 0
-#else
-                    bcmp(pCEmatch->ipmikg->string, c->ipmikg->string,
-                         c->ipmikg->used) != 0
-#endif
                 ) {
                     BuildString((char *)0, pCEmatch->ipmikg);
                     BuildStringN(c->ipmikg->string, c->ipmikg->used - 1,
