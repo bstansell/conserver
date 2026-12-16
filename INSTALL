@@ -223,10 +223,6 @@ Detailed Instructions
       LIBEXECDIR/conserver/tests/runtests on that system.  It needs
       no compiler there.  (DESTDIR works for both, as usual.)
 
-    - If you'd like to build the autologin application, you'll need to
-      run 'make autologin'.  If you'd like it installed, use 'make
-      autologin.install'.
-
     - Now that the binaries are in place, we need to set up the
       configuration files and such.
 

@@ -128,10 +128,6 @@ typedef long fd_set;
 #include <stropts.h>
 #endif
 
-#ifdef HAVE_TTYENT_H
-#include <ttyent.h>
-#endif
-
 #ifdef HAVE_SYS_TTOLD_H
 #include <sys/ttold.h>
 #endif
@@ -230,14 +226,6 @@ extern char *sys_errlist[];
 
 #ifdef HAVE_SYS_PROC_H
 #include <sys/proc.h>
-#endif
-
-#ifdef HAVE_SYS_AUDIT_H
-#include <sys/audit.h>
-#endif
-
-#ifdef HAVE_USERSEC_H
-#include <usersec.h>
 #endif
 
 #ifdef HAVE_PTY_H
