@@ -1736,7 +1736,7 @@ char *PruneSpace(char *string) {
 void ProbeInterfaces(in_addr_t bindAddr) {
 #ifdef SIOCGIFCONF
     struct ifconf ifc;
-    struct ifreq *ifr;
+    struct ifreq ifr;
 #ifdef SIOCGIFFLAGS
     struct ifreq ifrcopy;
 #endif
@@ -1804,7 +1804,7 @@ void ProbeInterfaces(in_addr_t bindAddr) {
      * than loop through looking for valid interfaces that are up
      * twice, huh?
      */
-    count = ifc.ifc_len / sizeof(*ifr);
+    count = ifc.ifc_len / sizeof(ifr);
     CONDDEBUG((1, "ProbeInterfaces(): ifc_len==%d max_count==%d", ifc.ifc_len,
                count));
 
@@ -1823,21 +1823,24 @@ void ProbeInterfaces(in_addr_t bindAddr) {
 
     for (m = r = 0; r < ifc.ifc_len;) {
         struct sockaddr *sa;
-        ifr = (struct ifreq *)&ifc.ifc_buf[r];
-        sa = (struct sockaddr *)&ifr->ifr_addr;
         /* don't use less than a ifreq sized chunk */
-        if ((ifc.ifc_len - r) < (int)sizeof(*ifr))
+        if ((ifc.ifc_len - r) < (int)sizeof(ifr))
             break;
+        /* copy it, as it may not be aligned: records vary in length
+         * where there's an sa_len
+         */
+        memcpy(&ifr, &ifc.ifc_buf[r], sizeof(ifr));
+        sa = (struct sockaddr *)&ifr.ifr_addr;
 #ifdef HAVE_SA_LEN
 #ifdef __FreeBSD__
-        if (sa->sa_len > sizeof(ifr->ifr_addr))
+        if (sa->sa_len > sizeof(ifr.ifr_addr))
 #else
-        if (sa->sa_len > sizeof(ifr->ifr_ifru))
+        if (sa->sa_len > sizeof(ifr.ifr_ifru))
 #endif
-            r += sizeof(ifr->ifr_name) + sa->sa_len;
+            r += sizeof(ifr.ifr_name) + sa->sa_len;
         else
 #endif
-            r += sizeof(*ifr);
+            r += sizeof(ifr);
 
         if (sa->sa_family == AF_INET) {
             struct sockaddr_in *sin = (struct sockaddr_in *)sa;
@@ -1856,13 +1859,13 @@ void ProbeInterfaces(in_addr_t bindAddr) {
 
 #ifdef SIOCGIFFLAGS
             /* make sure the interface is up */
-            ifrcopy = *ifr;
+            ifrcopy = ifr;
             if ((ioctl(sock, SIOCGIFFLAGS, &ifrcopy) == 0) &&
                 ((ifrcopy.ifr_flags & IFF_UP) == 0))
                 continue;
 #endif
 
-            CONDDEBUG((1, "ProbeInterfaces(): name=%s addr=%s", ifr->ifr_name,
+            CONDDEBUG((1, "ProbeInterfaces(): name=%s addr=%s", ifr.ifr_name,
                        inet_ntoa(sin->sin_addr)));
 
 #if HAVE_MEMCPY
@@ -1872,7 +1875,7 @@ void ProbeInterfaces(in_addr_t bindAddr) {
 #endif
 
             Verbose("interface address %s (%s)", inet_ntoa(myAddrs[m]),
-                    ifr->ifr_name);
+                    ifr.ifr_name);
             m++;
         }
     }

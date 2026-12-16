@@ -13,6 +13,8 @@ version 8.4.2 (unreleased):
         - --with-freeipmi builds: a reload no longer resets an IPMI console whose ipmikg
           hasn't changed; it compared the key with the wrong memory, so it found a change
           almost every time
+        - Builds without IPv6: fix conserver and console crashing at startup on CPUs that
+          need aligned memory access, such as sparc64 (Stuart Henderson @sthen)
 
 version 8.4.1 (December 14, 2026):
         - SECURITY: text typed in a logfile note (^Ecn) was used as a printf-style format, so
