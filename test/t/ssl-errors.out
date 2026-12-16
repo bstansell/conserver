@@ -1,3 +1,4 @@
 bad handshakes: 1
 the slow client got the end of the output
 lines: 20000
+SSL errors without a reason: 0

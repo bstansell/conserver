@@ -2,7 +2,9 @@
 # disconnect another client served by the same process.  OpenSSL keeps old
 # errors in a per-process list, and one left there makes a client that's
 # merely slow to read look like it failed.  That client must also get all
-# of the output once, without waiting for more.
+# of the output once, without waiting for more.  And the "SSL error" messages
+# must say why; the reasons themselves vary with the library, so only their
+# presence is checked.
 
 "$CONSERVER" -V 2>&1 | grep -q 'options:.*openssl' ||
     skip "not an OpenSSL build"
@@ -71,3 +73,6 @@ touch quit
 watch=$!
 wait $slow 2>/dev/null
 kill $watch 2>/dev/null
+
+echo "SSL errors without a reason: `grep 'SSL error on fd' server.log |
+    grep -vc 'SSL error on fd [0-9]*: .'`"
