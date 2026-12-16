@@ -1,13 +1,5 @@
 Various contributions by folks....
 
-    solaris-package
-	Author:   Michael Sullivan <mike@trdlnk.com>
-	Synopsis: Creates a solaris package
-
-    redhat-rpm
-	Author:   Paul Heinlein <heinlein@measurecast.com>
-	Synopsis: Files for a Redhat-tuned RPM
-
     maketestcerts
 	Author:   Bryan Stansell <bryan@conserver.com>
 	Synopsis: Silly script I used to create test SSL certs

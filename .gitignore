@@ -1,7 +1,6 @@
 *.[ch]~
 
 Makefile
-!contrib/solaris-package/Makefile
 /autom4te.cache
 /config.guess
 /config.h

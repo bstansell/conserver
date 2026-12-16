@@ -1,9 +1,0 @@
-PKG="conserver"
-NAME="Console server and client"
-CATEGORY="system"
-VERSION=
-DESC="Console server and client"
-CLASSES=none
-ARCH=sparc
-VENDOR="conserver.com"
-BASEDIR=/opt

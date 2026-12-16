@@ -17,6 +17,8 @@ version 8.4.3 (unreleased):
         - Remove the deprecated --with-cycladests configure option
         - Error messages from several processes no longer mix in the log on systems with musl,
           such as Alpine
+        - Remove the Solaris and Red Hat packaging files from contrib, which were badly
+          out of date
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,
