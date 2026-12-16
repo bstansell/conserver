@@ -1220,11 +1220,14 @@ void DefaultItemIpmiKG(char *id) {
 }
 
 void ProcessUsername(CONSENT *c, char *id) {
-    if ((id == (char *)0) || (*id == '\000')) {
+    /* free the existing username */
+    if (c->username != (char *)0) {
+        free(c->username);
         c->username = (char *)0;
-        return;
     }
-    c->username = strdup(id);
+    if ((id != (char *)0) && (*id != '\000')) {
+        c->username = strdup(id);
+    }
 }
 
 void DefaultItemUsername(char *id) {
@@ -2934,10 +2937,10 @@ void ConsoleAdd(CONSENT *c) {
                 c->ipmikg->used == pCEmatch->ipmikg->used) {
                 if (
 #if HAVE_MEMCMP
-                    memcmp(pCEmatch->ipmikg->string, c->ipmikg,
+                    memcmp(pCEmatch->ipmikg->string, c->ipmikg->string,
                            c->ipmikg->used) != 0
 #else
-                    bcmp(pCEmatch->ipmikg->string, c->ipmikg,
+                    bcmp(pCEmatch->ipmikg->string, c->ipmikg->string,
                          c->ipmikg->used) != 0
 #endif
                 ) {

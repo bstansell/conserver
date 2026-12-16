@@ -1,0 +1,32 @@
+#!/bin/sh
+# configure-strict [configure options]: run ./configure, then fail if a
+# --with-* option it was given shows NO in its Feature Summary.  configure
+# skips a feature it can't build without an error, so a CI job or Docker
+# variant would otherwise pass without building what it's named for.
+
+out=`mktemp "${TMPDIR:-/tmp}/configure.XXXXXX"` || exit 1
+trap 'rm -f "$out"' 0
+./configure "$@" >"$out" 2>&1
+status=$?
+cat "$out"
+[ $status -eq 0 ] || exit $status
+
+missing=
+for opt in "$@"; do
+    case $opt in
+	--with-*=no) continue ;;
+	--with-*) name=${opt%%=*} ;;
+	*) continue ;;
+    esac
+    # options without a summary line (e.g. --with-port) aren't checked
+    line=`grep -F "($name)" "$out"` || continue
+    case $line in
+	*": YES") ;;
+	*) missing="$missing $name" ;;
+    esac
+done
+if [ -n "$missing" ]; then
+    echo "configure-strict: not built, though asked for:$missing (see config.log)" >&2
+    exit 1
+fi
+exit 0

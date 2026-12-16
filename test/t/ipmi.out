@@ -1,0 +1,12 @@
+-- logged: INFO: [i1] on 127.0.0.1
+-- console -u while connecting
+ i1 down <none>
+-- attached while connecting
+[`i1' -- console is connecting]
+[Enter `^Ec?' for help]
+[disconnect]
+-- after the timeout
+ERROR: [i1] connect timeout: forcing down
+tried again
+-- reload, nothing changed: reset 0 time(s)
+-- reload, new ipmikg: reset 1 time(s)

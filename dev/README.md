@@ -17,12 +17,15 @@ Building
 - Options that can't be supported on the system (for example
   `--with-trust-uds-cred` without `SO_PEERCRED`) are skipped without an
   error.  Check the Feature Summary at the end of configure's output to
-  see what actually got enabled.
+  see what actually got enabled.  `dev/configure-strict`, which CI and
+  the Docker builds use, runs configure and fails instead when a
+  `--with-*` option it was given shows `NO` there.
 - `--with-uds` and `--with-ipv6` can't be combined.
 - CI (`.github/workflows/ci.yml`) builds and runs `make test` on Ubuntu
-  24.04 (default, ipv6, uds, pam-openssl, gssapi, and ipv6 with ASan) and
-  Alpine 3.23 (the same but ASan, with LibreSSL for the TLS build), and
-  checks formatting.  The FreeBSD 14 and 15 builds are slow, so they run
+  24.04 (default, ipv6, uds, pam-openssl, gssapi, freeipmi, and ipv6 and
+  freeipmi with ASan) and Alpine 3.23 (the same but ASan, with LibreSSL
+  for the TLS build), and checks formatting.  The FreeBSD 14 and 15
+  builds (default, uds, pam-openssl, gssapi, freeipmi) are slow, so they run
   only on master after a merge, or when the workflow is started by hand
   (`gh workflow run ci.yml --ref <branch>`).  Code and scripts must work
   with BSD tools as well as GNU ones (`sed -i`, `date`, `tar`, and so on).
@@ -57,10 +60,11 @@ container and all at once:
 - Images: `ubuntu24` (Ubuntu 24.04), `rocky9` (Rocky Linux 9) and
   `alpine` (Alpine 3.23: musl, busybox as root's shell, and LibreSSL, so
   `pam-openssl` builds with LibreSSL), built from `dev/docker/Dockerfile.*`
-  on first use as `conserver-dev:<name>`.
-  Run `docker rmi conserver-dev:<name>` after changing a Dockerfile.
-- Variants: `default`, `ipv6`, `uds`, `pam-openssl`, `gssapi`, `revdns`
-  (`--with-trustrevdns`), `asan`, `ipv6-asan`, `ipv6-revdns-asan`, and
+  as `conserver-dev:<name>` at the start of every run (Docker's cache
+  makes that quick when the Dockerfile hasn't changed).
+- Variants: `default`, `ipv6`, `uds`, `pam-openssl`, `gssapi`, `freeipmi`,
+  `revdns` (`--with-trustrevdns`), `asan`, `ipv6-asan` (with FreeIPMI too),
+  `ipv6-revdns-asan`, and
   `distro` (Rocky only: the distro's RPM build flags, with hardening).
   Alpine has no ASan, so no `asan` variants there.
   The configure options for each are in `dev/docker/build.sh`.
@@ -77,8 +81,8 @@ container and all at once:
   NULL.
 - Run a variant that matches what you changed: an IPv6 build for anything
   touching addresses or access lists, `pam-openssl` or `gssapi` for
-  authentication, and an ASan build for anything with memory or string
-  handling.
+  authentication, `freeipmi` for IPMI consoles, and an ASan build for
+  anything with memory or string handling.
 - When a sanitizer reports a problem (a leak, an overflow, undefined
   behavior), fix it in the code, even when it's outside what you
   changed or seems harmless.  Don't change a test, a config or the
