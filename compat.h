@@ -53,7 +53,7 @@
 #if !defined(DEFREPLAY)
 #define DEFREPLAY 20
 #endif
-#if !defined(PLAYBACK)
+#if !defined(DEFPLAYBACK)
 #define DEFPLAYBACK 60
 #endif
 
