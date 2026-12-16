@@ -4465,6 +4465,17 @@ static void Kiddie(GRPENT *pGE, int sfd) {
             tvp = &tv;
         } else /* no timeout */
             tvp = (struct timeval *)0;
+
+        /* don't wait if we already hold input from a client */
+        for (pCLServing = pGE->pCLall; pCLServing != (CONSCLIENT *)0;
+             pCLServing = pCLServing->pCLscan) {
+            if (pCLServing->ioState == ISNORMAL &&
+                FileReadPending(pCLServing->fd)) {
+                tv.tv_sec = tv.tv_usec = 0;
+                tvp = &tv;
+                break;
+            }
+        }
         if (tvp == (struct timeval *)0) {
             CONDDEBUG((1, "Kiddie(): no select timeout"));
         } else {

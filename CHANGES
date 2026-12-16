@@ -15,6 +15,14 @@ version 8.4.2 (unreleased):
           almost every time
         - Builds without IPv6: fix conserver and console crashing at startup on CPUs that
           need aligned memory access, such as sparc64 (Stuart Henderson @sthen)
+        - SSL: when a client read slowly, the server forgot how much of the waiting output
+          it had sent, and could send the same output over and over
+        - SSL: show the end of a large burst of output (or pass on the end of a large paste)
+          right away, not when more data arrives
+        - SSL: one client's failed connection could disconnect other clients of the same
+          server process, which then reported "FileRead(): SSL error on fd 3"
+        - "SSL error on fd" messages now end with the reason, such as "Connection reset by
+          peer"
 
 version 8.4.1 (December 14, 2026):
         - SECURITY: text typed in a logfile note (^Ecn) was used as a printf-style format, so

@@ -1107,6 +1107,7 @@ void Interact(CONSFILE *pcf, char *pcMach) {
     fd_set rmask, wmask;
     int justSuspended = 0;
     static char acMesg[8192];
+    struct timeval tv;
 
     /* if this is true, it means we successfully moved to a new console
      * so we need to close the old one.
@@ -1155,8 +1156,9 @@ void Interact(CONSFILE *pcf, char *pcMach) {
          */
         rmask = rinit;
         wmask = winit;
-        if (-1 ==
-            select(maxfd, &rmask, &wmask, (fd_set *)0, (struct timeval *)0)) {
+        tv.tv_sec = tv.tv_usec = 0;
+        if (-1 == select(maxfd, &rmask, &wmask, (fd_set *)0,
+                         FileReadPending(pcf) ? &tv : (struct timeval *)0)) {
             if (errno != EINTR) {
                 Error("Master(): select(): %s", strerror(errno));
                 break;

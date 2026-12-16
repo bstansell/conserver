@@ -838,9 +838,40 @@ int FileClose(CONSFILE **pcfp) {
     return retval;
 }
 
+#if HAVE_OPENSSL
+/* SSL_get_error() looks at the process's list of past SSL errors, so one left
+ * by another connection can make this one look like it failed.  Call this
+ * before each SSL operation whose result goes to SSL_get_error().
+ */
+static void ClearSSLErrors(void) {
+    ERR_clear_error();
+    errno = 0;
+}
+
+/* why an SSL operation failed: pass what SSL_get_error() returned, and errno
+ * from right after the operation
+ */
+static const char *SSLErrorString(int sslerr, int err) {
+    unsigned long e = ERR_get_error();
+    const char *reason;
+
+    if (sslerr == SSL_ERROR_SYSCALL && err != 0)
+        return strerror(err);
+    /* before OpenSSL 3, a connection that just ends leaves no error */
+    if (e == 0)
+        return "connection closed unexpectedly";
+    if ((reason = ERR_reason_error_string(e)) != (const char *)0)
+        return reason;
+    return "unknown error";
+}
+#endif
+
 /* returns: -1 on error or eof, >= 0 for valid reads */
 int FileRead(CONSFILE *cfp, void *buf, int len) {
     int retval = -1;
+#if HAVE_OPENSSL
+    int sslerr, err;
+#endif
 
     if (cfp->errored == FLAGTRUE)
         return -1;
@@ -881,8 +912,10 @@ int FileRead(CONSFILE *cfp, void *buf, int len) {
             if (cfp->wbuf->used <= 1)
                 FD_CLR(cfp->fd, &winit);
         }
+        ClearSSLErrors();
         retval = SSL_read(cfp->ssl, buf, len);
-        switch (SSL_get_error(cfp->ssl, retval)) {
+        err = errno;
+        switch (sslerr = SSL_get_error(cfp->ssl, retval)) {
         case SSL_ERROR_NONE:
             break;
         case SSL_ERROR_WANT_READ:
@@ -894,7 +927,8 @@ int FileRead(CONSFILE *cfp, void *buf, int len) {
             retval = 0;
             break;
         default:
-            Error("FileRead(): SSL error on fd %d", cfp->fd);
+            Error("FileRead(): SSL error on fd %d: %s", cfp->fd,
+                  SSLErrorString(sslerr, err));
             /* fall through */
         case SSL_ERROR_ZERO_RETURN:
             retval = -1;
@@ -955,6 +989,9 @@ int FileWrite(CONSFILE *cfp, FLAG bufferonly, const char *buf, int len) {
     int len_out = 0;
     int retval = 0;
     int fdout = 0;
+#if HAVE_OPENSSL
+    int sslerr, err;
+#endif
 
     if (cfp->ftype == simplePipe)
         fdout = cfp->fdout;
@@ -1073,19 +1110,22 @@ int FileWrite(CONSFILE *cfp, FLAG bufferonly, const char *buf, int len) {
              * so the while() loop is a noop.  but, just in case i
              * read something wrong, we treat SSL_write like write().
              */
+            ClearSSLErrors();
             retval = SSL_write(cfp->ssl, buf, len);
-            switch (SSL_get_error(cfp->ssl, retval)) {
+            err = errno;
+            switch (sslerr = SSL_get_error(cfp->ssl, retval)) {
             case SSL_ERROR_NONE:
                 break;
             case SSL_ERROR_WANT_READ:
                 cfp->waitForRead = FLAGTRUE;
-                retval = len_out = 0;
+                retval = 0; /* keep len_out: that much was sent */
                 break;
             case SSL_ERROR_WANT_WRITE:
-                retval = len_out = 0;
+                retval = 0;
                 break;
             default:
-                Error("FileWrite(): SSL error on fd %d", cfp->fd);
+                Error("FileWrite(): SSL error on fd %d: %s", cfp->fd,
+                      SSLErrorString(sslerr, err));
                 /* fall through */
             case SSL_ERROR_ZERO_RETURN:
                 retval = -1;
@@ -1156,6 +1196,17 @@ int FileWrite(CONSFILE *cfp, FLAG bufferonly, const char *buf, int len) {
     return retval;
 }
 
+/* true if data from an earlier read is still waiting inside OpenSSL.  select()
+ * can't see it, so don't let select() block while this is true.
+ */
+int FileReadPending(CONSFILE *cfp) {
+#if HAVE_OPENSSL
+    if (cfp != (CONSFILE *)0 && cfp->ftype == SSLSocket)
+        return SSL_pending(cfp->ssl) > 0;
+#endif
+    return 0;
+}
+
 int FileCanRead(CONSFILE *cfp, fd_set *prfd, fd_set *pwfd) {
 #if HAVE_OPENSSL
     int fdout;
@@ -1170,6 +1221,9 @@ int FileCanRead(CONSFILE *cfp, fd_set *prfd, fd_set *pwfd) {
     else
         fdout = cfp->fd;
 #endif
+
+    if (FileReadPending(cfp))
+        return 1;
 
     return (
         (FD_ISSET(cfp->fd, prfd)
@@ -1618,7 +1672,8 @@ int FileCanSSLAccept(CONSFILE *cfp, fd_set *prfd, fd_set *pwfd) {
 
 /* return -1 on error, 0 for "wait" state, 1 for success */
 int FileSSLAccept(CONSFILE *cfp) {
-    int retval;
+    int retval, sslerr, err;
+
     if (cfp->waitForWrite == FLAGTRUE) {
         cfp->waitForWrite = FLAGFALSE;
         if (cfp->wbuf->used <= 1)
@@ -1627,8 +1682,10 @@ int FileSSLAccept(CONSFILE *cfp) {
     cfp->waitForRead = FLAGFALSE;
 
     CONDDEBUG((1, "FileSSLAccept(): about to SSL_accept() for fd %d", cfp->fd));
+    ClearSSLErrors();
     retval = SSL_accept(cfp->ssl);
-    switch (SSL_get_error(cfp->ssl, retval)) {
+    err = errno;
+    switch (sslerr = SSL_get_error(cfp->ssl, retval)) {
     case SSL_ERROR_NONE:
         break;
     case SSL_ERROR_WANT_READ:
@@ -1639,7 +1696,8 @@ int FileSSLAccept(CONSFILE *cfp) {
         FD_SET(cfp->fd, &winit);
         return 0;
     default:
-        Error("FileSSLAccept(): SSL error on fd %d", cfp->fd);
+        Error("FileSSLAccept(): SSL error on fd %d: %s", cfp->fd,
+              SSLErrorString(sslerr, err));
         /* fall through */
     case SSL_ERROR_ZERO_RETURN:
         SSL_free(cfp->ssl);

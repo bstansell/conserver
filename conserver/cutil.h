@@ -209,6 +209,7 @@ extern void DestroyDataStructures(void);
 extern int IsMe(char *);
 extern void IsMeFlush(void);
 extern char *PruneSpace(char *);
+extern int FileReadPending(CONSFILE *);
 extern int FileCanRead(CONSFILE *, fd_set *, fd_set *);
 extern int FileCanWrite(CONSFILE *, fd_set *, fd_set *);
 extern int FileBufEmpty(CONSFILE *);
