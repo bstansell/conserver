@@ -7,6 +7,7 @@
 #include <compat.h>
 
 #include <cutil.h>
+#include <limits.h>
 #include <time.h>
 #include <version.h>
 #include <grp.h>
@@ -83,20 +84,37 @@ const char *StrTime(time_t *ltime) {
 
 #define STRING_ALLOC_SIZE 64
 
+/* make room to add len bytes to msg, plus at least one spare.  Grow by at
+ * least half the current size: with fixed steps, a large string built from
+ * small pieces is copied over and over wherever realloc() has to move it.
+ */
+static void GrowString(STRING *msg, int len) {
+    int need, size;
+
+    if (len >= INT_MAX - STRING_ALLOC_SIZE - msg->used)
+        OutOfMem();
+    need = msg->used + len;
+    if (need < msg->allocated)
+        return;
+
+    if (msg->allocated <= (INT_MAX - STRING_ALLOC_SIZE) / 3 * 2 &&
+        need < msg->allocated + msg->allocated / 2)
+        need = msg->allocated + msg->allocated / 2;
+    size = (need / STRING_ALLOC_SIZE + 1) * STRING_ALLOC_SIZE;
+
+    if (0 == msg->allocated)
+        msg->string = (char *)calloc(1, size);
+    else
+        msg->string = (char *)realloc(msg->string, size);
+    CONDDEBUG(
+        (3, "GrowString(): %p tried allocating %d bytes", (void *)msg, size));
+    if (msg->string == (char *)0)
+        OutOfMem();
+    msg->allocated = size;
+}
+
 char *BuildStringChar(const char ch, STRING *msg) {
-    if (msg->used + 1 >= msg->allocated) {
-        if (0 == msg->allocated) {
-            msg->allocated = STRING_ALLOC_SIZE * sizeof(char);
-            msg->string = (char *)calloc(1, msg->allocated);
-        } else {
-            msg->allocated += STRING_ALLOC_SIZE * sizeof(char);
-            msg->string = (char *)realloc(msg->string, msg->allocated);
-        }
-        CONDDEBUG((3, "BuildStringChar(): %p tried allocating %d bytes",
-                   (void *)msg, msg->allocated));
-        if (msg->string == (char *)0)
-            OutOfMem();
-    }
+    GrowString(msg, 1);
     if (msg->used) {
         msg->string[msg->used - 1] = ch;   /* overwrite NULL and */
         msg->string[msg->used++] = '\000'; /* increment by one */
@@ -125,22 +143,7 @@ char *BuildString(const char *str, STRING *msg) {
         len = strlen(str);
     else
         len = strlen(str) + 1;
-    if (msg->used + len >= msg->allocated) {
-        if (0 == msg->allocated) {
-            msg->allocated = (len / STRING_ALLOC_SIZE + 1) * STRING_ALLOC_SIZE *
-                             sizeof(char);
-            msg->string = (char *)calloc(1, msg->allocated);
-        } else {
-            msg->allocated +=
-                ((msg->used + len - msg->allocated) / STRING_ALLOC_SIZE + 1) *
-                STRING_ALLOC_SIZE * sizeof(char);
-            msg->string = (char *)realloc(msg->string, msg->allocated);
-        }
-        CONDDEBUG((3, "BuildString(): %p tried allocating %d bytes",
-                   (void *)msg, msg->allocated));
-        if (msg->string == (char *)0)
-            OutOfMem();
-    }
+    GrowString(msg, len);
     /* if msg->used, then len = strlen(), so we need to copy len + 1 to
      * get the NULL which we overwrote with the copy */
 #if HAVE_MEMCPY
@@ -176,22 +179,7 @@ char *BuildStringN(const char *str, int n, STRING *msg) {
         len = n;
     else
         len = n + 1;
-    if (msg->used + len >= msg->allocated) {
-        if (0 == msg->allocated) {
-            msg->allocated = (len / STRING_ALLOC_SIZE + 1) * STRING_ALLOC_SIZE *
-                             sizeof(char);
-            msg->string = (char *)calloc(1, msg->allocated);
-        } else {
-            msg->allocated +=
-                ((msg->used + len - msg->allocated) / STRING_ALLOC_SIZE + 1) *
-                STRING_ALLOC_SIZE * sizeof(char);
-            msg->string = (char *)realloc(msg->string, msg->allocated);
-        }
-        CONDDEBUG((3, "BuildStringN(): %p tried allocating %d bytes",
-                   (void *)msg, msg->allocated));
-        if (msg->string == (char *)0)
-            OutOfMem();
-    }
+    GrowString(msg, len);
 #if HAVE_MEMCPY
     memcpy(msg->string + (msg->used ? msg->used - 1 : 0), str, n);
 #else
