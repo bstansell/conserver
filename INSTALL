@@ -184,15 +184,6 @@ Detailed Instructions
         --with-ipv6             (experimental) Use IPv6 for client/server
                                 communication
 
-      Not surprisingly, some match the old conserver/cons.h items...here
-      they are for reference:
-
-        PORT or SERVICE         - Socket used to communicate
-        HOST                    - Hostname of console server
-        CONFIG                  - Config file path
-        PASSWD_FILE             - Password file path
-        MAXMEMB                 - Number of consoles per child process
-
       A couple of notes.  First, --with-libwrap will add tcp_wrappers
       lookups to all socket connections in the server.  --with-openssl
       will add encryption between the client and server when you connect

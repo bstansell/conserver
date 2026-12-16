@@ -890,9 +890,6 @@ int VerifyEmptyDirectory(char *d) {
     struct stat dstat;
     DIR *dir;
     struct dirent *de;
-#if 0 /* See below */
-    STRING *path = (STRING *)0;
-#endif
     int retval = 0;
 
     while (1) {
@@ -914,7 +911,7 @@ int VerifyEmptyDirectory(char *d) {
         return -1;
     }
 
-    /* now make sure it's empty...erase anything you see, etc */
+    /* now make sure it's empty */
     if ((dir = opendir(d)) == (DIR *)0) {
         Error("opendir(%s): %s", d, strerror(errno));
         return -1;
@@ -923,44 +920,14 @@ int VerifyEmptyDirectory(char *d) {
     while ((de = readdir(dir)) != (struct dirent *)0) {
         if ((strcmp(de->d_name, ".") == 0) || (strcmp(de->d_name, "..") == 0))
             continue;
-        /* we're going to just let the user deal with non-empty directories */
+        /* let the user deal with non-empty directories.  erasing what's there
+         * is too extreme: pointed at /etc by a typo, for example, and running
+         * as root, we'd destroy the password database, config files, etc.
+         */
         Error("non-empty directory `%s'", d);
         retval = -1;
         break;
-/* this is probably too extreme.  if someone happens to point conserver
- * at /etc, for example, it could (if running as root) nuke the password
- * database, config files, etc.  too many important files could be
- * shredded with a small typo.
- */
-#if 0
-	if (path == (STRING *)0)
-	    path = AllocString();
-	BuildStringPrint(path, "%s/%s", d, de->d_name);
-	if (stat(path->string, &dstat) == -1) {
-	    Error("stat(%s): %s", path->string, strerror(errno));
-	    retval = -1;
-	    break;
-	}
-	if (S_ISDIR(dstat.st_mode)) {
-	    if (rmdir(path->string) != 0) {
-		Error("rmdir(%s): %s", path->string, strerror(errno));
-		retval = -1;
-		break;
-	    }
-	} else {
-	    if (unlink(path->string) != 0) {
-		Error("unlink(%s): %s", path->string, strerror(errno));
-		retval = -1;
-		break;
-	    }
-	}
-#endif
     }
-
-#if 0 /* See above */
-    if (path != (STRING *)0)
-	DestroyString(path);
-#endif
 
     /* free dir data structure */
     closedir(dir);

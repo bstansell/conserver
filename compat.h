@@ -57,20 +57,6 @@
 #define DEFPLAYBACK 60
 #endif
 
-/* For legacy compile-time setting of the port...
- */
-#if !defined(DEFPORT)
-#if defined(SERVICENAME)
-#define DEFPORT SERVICENAME
-#else
-#if defined(PORTNUMBER)
-#define DEFPORT PORTNUMBER
-#else
-#define DEFPORT "conserver"
-#endif
-#endif
-#endif
-
 #ifdef HAVE_SYS_IOCTL_H
 #include <sys/ioctl.h>
 #endif

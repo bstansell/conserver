@@ -47,19 +47,6 @@ AC_SUBST(CONSERVER_DATE, m4_esyscmd_s([./gen-version date]))
 
 
 dnl ### Custom settings. ############################################
-dnl AC_MSG_CHECKING(whether to allow 64bit compilation)
-dnl AC_ARG_WITH(64bit,
-dnl 	AS_HELP_STRING([--with-64bit],[Allow 64bit compilation]),
-dnl 		[case "$withval" in
-dnl 		    yes)
-dnl 			with_64bit=yes
-dnl 			;;
-dnl 		    *)
-dnl 			with_64bit=no
-dnl 			;;
-dnl 		esac], [with_64bit=no])
-dnl AC_MSG_RESULT($with_64bit)
-
 AC_MSG_CHECKING(for port number specification)
 AC_ARG_WITH(port,
 	AS_HELP_STRING([--with-port=PORT],[Specify port number @<:@conserver@:>@]),
@@ -726,38 +713,6 @@ AC_ARG_WITH(dmalloc,
 
 
 dnl ### Check for needed functions. ################################
-
-dnl dnl The following basically stollen from the less-358 distribution, but
-dnl dnl modified for my own purposes
-dnl AC_MSG_CHECKING(for POSIX regex)
-dnl AC_ARG_WITH(regex,
-dnl     AS_HELP_STRING([--with-regex],[Use regular expressions in conserver.passwd]),
-dnl 	[if test "$withval" = yes; then
-dnl 	    AC_RUN_IFELSE([AC_LANG_SOURCE([[
-dnl 		#include <sys/types.h>
-dnl 		#include <regex.h>
-dnl 		main() { regex_t r; regmatch_t rm; char *text = "xabcy";
-dnl 		if (regcomp(&r, "abc", 0)) exit(1);
-dnl 		if (regexec(&r, text, 1, &rm, 0)) exit(1);
-dnl 		if (rm.rm_so != 1) exit(1); /* check for correct offset */
-dnl 		exit(0); }
-dnl 	    ]])],[have_posix_regex=yes],[have_posix_regex=no],[have_posix_regex=unknown])
-dnl 	    if test $have_posix_regex = yes; then
-dnl 	      AC_MSG_RESULT(yes)
-dnl 	      AC_DEFINE(HAVE_POSIX_REGCOMP)
-dnl 	    elif test $have_posix_regex = unknown; then
-dnl 		AC_LINK_IFELSE([AC_LANG_PROGRAM([[
-dnl 		    #include <sys/types.h>
-dnl 		    #include <regex.h>]], [[
-dnl 		regex_t *r; regfree(r);]])],[
-dnl 		AC_MSG_RESULT(yes)
-dnl 		AC_DEFINE(HAVE_POSIX_REGCOMP)],[])
-dnl 	    else
-dnl 	      AC_MSG_RESULT(no)
-dnl 	    fi
-dnl 	else
-dnl 	    AC_MSG_RESULT(no)
-dnl 	fi],[AC_MSG_RESULT(no)])
 
 cons_with_pam="NO"
 AC_MSG_CHECKING(for PAM support)
