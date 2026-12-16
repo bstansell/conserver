@@ -179,11 +179,7 @@ extern char *sys_errlist[];
 #define strerror(Me) (sys_errlist[Me])
 #endif
 
-#if HAVE_H_ERRLIST
-extern int h_errno;
-extern char *h_errlist[];
-#define hstrerror(Me) (h_errlist[Me])
-#else
+#if !HAVE_HSTRERROR
 #define hstrerror(Me) "host lookup error"
 #endif
 

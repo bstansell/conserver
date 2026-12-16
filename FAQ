@@ -12,7 +12,7 @@ The FAQ answers the following questions:
     4) How can I tell what compile-time defaults were used?
     5) What does "getservbyname(conserver) failed" mean (or something
        close to that)?
-    6) What does "console: gethostbyname(console): host lookup error"
+    6) What does "console: gethostbyname(console): Unknown host"
        mean (or something close to that)?
     7) How do I set up a local serial port for no parity?
     8) Is "Conserver" a trademark or registered trademark?
@@ -70,15 +70,16 @@ The FAQ answers the following questions:
     port option in console.cf.  You can also build in a different
     default with --with-port=<num>.
 
- 6) What does "console: gethostbyname(console): host lookup error"
+ 6) What does "console: gethostbyname(console): Unknown host"
     mean (or something close to that)?
 
     Unless told otherwise, the console command uses the hostname
     "console" (what's inside the parentheses) as the master conserver
-    host, and that name doesn't resolve.  Builds with --with-ipv6 say
-    "getaddrinfo(console): Name or service not known" instead.  Either
-    add a DNS alias of "console" for your conserver host (my usual
-    suggestion), or name the host with console's -M option or the
+    host, and that name doesn't resolve.  Version 8.4.2 and earlier say
+    "host lookup error", whatever the reason, and builds with
+    --with-ipv6 say "getaddrinfo(console): Name or service not known".
+    Either add a DNS alias of "console" for your conserver host (my
+    usual suggestion), or name the host with console's -M option or the
     master option in console.cf.  You can also build in a different
     default with --with-master=<name>.
 
