@@ -3914,7 +3914,7 @@ void DoClientRead(GRPENT *pGE, CONSCLIENT *pCLServing) {
                 }
         }
         nr -= l;
-        MemMove(acIn, acIn + l, nr);
+        memmove(acIn, acIn + l, nr);
     }
 }
 

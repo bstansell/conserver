@@ -183,15 +183,11 @@ char *BuildStringN(const char *str, int n, STRING *msg) {
     return msg->string;
 }
 
-void *MemMove(void *dest, void *src, size_t n) {
-    return memmove(dest, src, n);
-}
-
 char *ShiftString(STRING *msg, int n) {
     if (msg == (STRING *)0 || n <= 0 || n > msg->used - 1)
         return (char *)0;
 
-    MemMove(msg->string, msg->string + n, msg->used - n);
+    memmove(msg->string, msg->string + n, msg->used - n);
 
     msg->used -= n;
     return msg->string;
@@ -2266,7 +2262,7 @@ int ParseIACBuf(CONSFILE *cfp, void *msg, int *len) {
             l = 1;
         }
         *len = *len - i - 1 + l;
-        MemMove(b, b + i + 1 - l, *len);
+        memmove(b, b + i + 1 - l, *len);
         if (l == 0)
             return 0;
     }
@@ -2277,7 +2273,7 @@ int ParseIACBuf(CONSFILE *cfp, void *msg, int *len) {
 
             if (b[l + 1] == OB_IAC) {
                 --(*len);
-                MemMove(b + l, b + l + 1, *len - l);
+                memmove(b + l, b + l + 1, *len - l);
             } else {
                 return l;
             }

@@ -219,7 +219,6 @@ extern void DualStack(int, struct addrinfo *);
 #endif
 extern char *StrDup(const char *);
 extern int ParseIACBuf(CONSFILE *, void *, int *);
-extern void *MemMove(void *, void *, size_t);
 extern char *StringChar(STRING *, int, char);
 extern void ParseFile(const char *, FILE *, int);
 #if !USE_IPV6

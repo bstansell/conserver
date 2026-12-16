@@ -715,7 +715,7 @@ char *ReadReply(CONSFILE *fd, FLAG toEOF) {
                     continue;
                 BuildStringN(buf, l, result);
                 nr -= l;
-                MemMove(buf, buf + l, nr);
+                memmove(buf, buf + l, nr);
             }
             BuildStringN(buf, nr, result);
             if (toEOF == FLAGTRUE) /* if toEOF, read until EOF */
@@ -1246,7 +1246,7 @@ void Interact(CONSFILE *pcf, char *pcMach) {
                 } else
                     FileWrite(cfstdout, FLAGFALSE, acMesg, l);
                 nc -= l;
-                MemMove(acMesg, acMesg + l, nc);
+                memmove(acMesg, acMesg + l, nc);
             }
         } else if (!FileBufEmpty(pcf) && FileCanWrite(pcf, &rmask, &wmask)) {
             CONDDEBUG((1, "Interact(): flushing fd %d", FileFDNum(pcf)));

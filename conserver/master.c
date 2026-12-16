@@ -636,7 +636,7 @@ void DoNormalRead(CONSCLIENT *pCLServing) {
             BuildString((char *)0, pCLServing->accmd);
         }
         nr -= l;
-        MemMove(acIn, acIn + l, nr);
+        memmove(acIn, acIn + l, nr);
     }
 }
 
