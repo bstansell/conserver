@@ -1,7 +1,7 @@
                                 CHANGES
                                 =======
 
-version 8.4.2 (unreleased):
+version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,
           such as "-bash", not "-shell".  Busybox shells (Alpine, embedded systems) now
           start at all, and zsh, or a /bin/sh that is bash or ksh, now runs in the mode it
