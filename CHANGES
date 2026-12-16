@@ -15,6 +15,8 @@ version 8.4.2 (unreleased):
           almost every time
         - Builds without IPv6: fix conserver and console crashing at startup on CPUs that
           need aligned memory access, such as sparc64 (Stuart Henderson @sthen)
+        - SSL: when a client read slowly, the server forgot how much of the waiting output
+          it had sent, and could send the same output over and over
 
 version 8.4.1 (December 14, 2026):
         - SECURITY: text typed in a logfile note (^Ecn) was used as a printf-style format, so

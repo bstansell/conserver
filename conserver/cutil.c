@@ -1079,10 +1079,10 @@ int FileWrite(CONSFILE *cfp, FLAG bufferonly, const char *buf, int len) {
                 break;
             case SSL_ERROR_WANT_READ:
                 cfp->waitForRead = FLAGTRUE;
-                retval = len_out = 0;
+                retval = 0; /* keep len_out: that much was sent */
                 break;
             case SSL_ERROR_WANT_WRITE:
-                retval = len_out = 0;
+                retval = 0;
                 break;
             default:
                 Error("FileWrite(): SSL error on fd %d", cfp->fd);
