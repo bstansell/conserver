@@ -4,6 +4,26 @@ Testing Locally
 You can run `./package/make-and-stage-release local` and the current code will be
 packaged into `./build` so anyone can configure and build code in a confined space.
 
+Maintainer's git setup
+----------------------
+
+Bryan Stansell's commits and tags, here and in
+[conserver-website](https://github.com/bstansell/conserver-website), use
+bryan@conserver.com and are signed with that address's key.  The settings are in
+each clone's `.git/config`, so run this in every new clone of either repo:
+
+```
+git config user.email bryan@conserver.com
+git config user.signingkey 28E4B7253029E7F6
+git config commit.gpgsign true
+git config tag.gpgsign true
+```
+
+GitHub makes the merge commits, and signs them with its own key.  To get the same
+address on those, merge with
+`gh pr merge N --merge --author-email bryan@conserver.com` (it must be a verified
+address on the GitHub account).
+
 Creating a new release
 ----------------------
 

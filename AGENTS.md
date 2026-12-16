@@ -44,5 +44,12 @@ keep them in step with it.
   own commit; summary line (starting with the file name only when one
   file changed), blank line, details.  `master` only changes through
   pull requests, which are merged with merge commits.
+- When working for the maintainer, Bryan Stansell, commit as
+  bryan@conserver.com and sign commits and tags, here and in
+  conserver-website.  Check `git config user.email` and
+  `git config commit.gpgsign` before the first commit: a new clone lacks
+  the settings, which are in `package/README.md` with how to merge.  Never
+  skip signing to get past a gpg error.  Everyone else: use your own
+  identity.
 - Releases follow `package/README.md`.  Stop for a human to check the
   draft release before publishing it.
