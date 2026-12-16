@@ -324,7 +324,7 @@ void StopInit(CONSENT *pCE) {
 
 #if HAVE_FREEIPMI
 ipmiconsole_ctx_t IpmiSOLCreate(CONSENT *pCE) {
-    ipmiconsole_ctx_t ctx;
+    ipmiconsole_ctx_t ipmictx;
     struct ipmiconsole_ipmi_config ipmi;
     struct ipmiconsole_protocol_config protocol;
     struct ipmiconsole_engine_config engine;
@@ -357,9 +357,9 @@ ipmiconsole_ctx_t IpmiSOLCreate(CONSENT *pCE) {
     engine.behavior_flags = 0;
     engine.debug_flags = 0;
 
-    ctx = ipmiconsole_ctx_create(pCE->host, &ipmi, &protocol, &engine);
+    ipmictx = ipmiconsole_ctx_create(pCE->host, &ipmi, &protocol, &engine);
 
-    return ctx;
+    return ipmictx;
 }
 #endif
 
