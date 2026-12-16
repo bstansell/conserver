@@ -7,6 +7,8 @@ version 8.4.2 (unreleased):
           start at all, and zsh, or a /bin/sh that is bash or ksh, now runs in the mode it
           does when root logs in: zsh as zsh rather than emulating sh, and that /bin/sh in
           its POSIX mode
+        - Builds without IPv6: fix conserver and console crashing at startup on CPUs that
+          need aligned memory access, such as sparc64 (Stuart Henderson @sthen)
 
 version 8.4.1 (December 14, 2026):
         - SECURITY: text typed in a logfile note (^Ecn) was used as a printf-style format, so

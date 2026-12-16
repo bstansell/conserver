@@ -1823,11 +1823,14 @@ void ProbeInterfaces(in_addr_t bindAddr) {
 
     for (m = r = 0; r < ifc.ifc_len;) {
         struct sockaddr *sa;
-        memcpy(&ifr, &ifc.ifc_buf[r], sizeof(ifr));
-        sa = (struct sockaddr *)&ifr.ifr_addr;
         /* don't use less than a ifreq sized chunk */
         if ((ifc.ifc_len - r) < (int)sizeof(ifr))
             break;
+        /* copy it, as it may not be aligned: records vary in length
+         * where there's an sa_len
+         */
+        memcpy(&ifr, &ifc.ifc_buf[r], sizeof(ifr));
+        sa = (struct sockaddr *)&ifr.ifr_addr;
 #ifdef HAVE_SA_LEN
 #ifdef __FreeBSD__
         if (sa->sa_len > sizeof(ifr.ifr_addr))
@@ -1856,7 +1859,7 @@ void ProbeInterfaces(in_addr_t bindAddr) {
 
 #ifdef SIOCGIFFLAGS
             /* make sure the interface is up */
-            memcpy(&ifrcopy, &ifr, sizeof(ifrcopy));
+            ifrcopy = ifr;
             if ((ioctl(sock, SIOCGIFFLAGS, &ifrcopy) == 0) &&
                 ((ifrcopy.ifr_flags & IFF_UP) == 0))
                 continue;
