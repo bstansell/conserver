@@ -7,6 +7,7 @@
 #include <compat.h>
 
 #include <cutil.h>
+#include <glob.h>
 #include <limits.h>
 #include <time.h>
 #include <version.h>
@@ -2544,6 +2545,54 @@ GetWord(FILE *fp, int *pLine, short spaceok, STRING *word) {
     return DONE;
 }
 
+static void IncludeFile(const char *filename, int level) {
+    FILE *fp;
+
+    if ((FILE *)0 == (fp = fopen(filename, "r"))) {
+        if (isMaster)
+            Error("ParseFile(): fopen(%s): %s", filename, strerror(errno));
+        return;
+    }
+    ParseFile(filename, fp, level);
+    fclose(fp);
+}
+
+/* glob() calls this when it can't read a directory */
+static int GlobError(const char *path, int err) {
+    /* one that isn't there just has no matching files */
+    if (isMaster && err != ENOENT && err != ENOTDIR)
+        Error("ParseFile(): glob(%s): %s", path, strerror(err));
+    return 0; /* carry on */
+}
+
+/* handle an #include, where name can have wildcards */
+static void IncludeFiles(const char *name, int level) {
+    glob_t found;
+    size_t i;
+    int ret;
+
+    /* a file with exactly that name comes first, wildcards or not */
+    if (strpbrk(name, "*?[") == (char *)0 || access(name, F_OK) == 0) {
+        IncludeFile(name, level);
+        return;
+    }
+
+    /* sorted by name, and without dot files (unless asked for) */
+    memset(&found, 0, sizeof(found));
+    ret = glob(name, 0, GlobError, &found);
+    if (ret == 0) {
+        for (i = 0; i < (size_t)found.gl_pathc; i++)
+            IncludeFile(found.gl_pathv[i], level);
+    } else if (ret == GLOB_NOMATCH) {
+        if (isMaster)
+            Verbose("no files match #include %s [%s:%d]", name, file, line);
+    } else if (isMaster) {
+        Error("ParseFile(): glob(%s): %s", name,
+              ret == GLOB_NOSPACE ? "out of memory" : "read error");
+    }
+    globfree(&found);
+}
+
 void ParseFile(const char *filename, FILE *fp, int level) {
     /* things that should be used between recursions */
     static STATES state = START;
@@ -2581,25 +2630,16 @@ void ParseFile(const char *filename, FILE *fp, int level) {
 
     while ((token = GetWord(fp, &nextline, spaceok, word)) != DONE) {
         if (token == INCLUDE) {
-            FILE *lfp;
-            if ((FILE *)0 == (lfp = fopen(word->string, "r"))) {
-                if (isMaster)
-                    Error("ParseFile(): fopen(%s): %s", word->string,
-                          strerror(errno));
-            } else {
-                char *fname;
-                const char *sfile;
-                int sline;
-                /* word gets destroyed, so save the name */
-                fname = StrDup(word->string);
-                sfile = file;
-                sline = line;
-                ParseFile(fname, lfp, level + 1);
-                fclose(lfp);
-                free(fname);
-                file = sfile;
-                line = sline;
-            }
+            const char *sfile = file;
+            int sline = line;
+            /* word gets destroyed, so save the name */
+            char *name = StrDup(word->string);
+            if (name == (char *)0)
+                OutOfMem();
+            IncludeFiles(name, level + 1);
+            free(name);
+            file = sfile;
+            line = sline;
         } else {
             switch (state) {
             case START:

@@ -1,0 +1,49 @@
+== * matches in name order, without dot files
+{twenty:localhost::|:/bin/cat}
+{nine:localhost::|:/bin/cat}
+{upper:localhost::|:/bin/cat}
+terminated
+== ? matches one character
+{nine:localhost::|:/bin/cat}
+{upper:localhost::|:/bin/cat}
+terminated
+== [] matches a set
+{twenty:localhost::|:/bin/cat}
+{upper:localhost::|:/bin/cat}
+terminated
+== wildcards in a directory name
+{twenty:localhost::|:/bin/cat}
+{nine:localhost::|:/bin/cat}
+{upper:localhost::|:/bin/cat}
+terminated
+== parsing goes on after the #include
+{twenty:localhost::|:/bin/cat}
+{nine:localhost::|:/bin/cat}
+{upper:localhost::|:/bin/cat}
+{after:localhost::|:/bin/cat}
+terminated
+== no match isn't an error
+{c:localhost::|:/bin/cat}
+terminated
+== a missing file without wildcards still is
+ERROR: ParseFile(): fopen(missing.cf): No such file or directory
+{c:localhost::|:/bin/cat}
+terminated
+== with -v, no match gives a message
+INFO: no files match #include empty.d/*.cf [c.cf:2]
+== a file with exactly that name comes first
+{exact:localhost::|:/bin/cat}
+terminated
+== errors name the file, and the rest are read
+ERROR: ParseFile(): fopen(bad.d/2.cf): No such file or directory
+ERROR: invalid keyword 'frobnicate' [bad.d/3.cf:1]
+ERROR: invalid keyword 'yes' [bad.d/3.cf:1]
+ERROR: premature token ';' [bad.d/3.cf:1]
+ERROR: invalid keyword 'nonsense' [c.cf:2]
+{bad:localhost::|:/bin/cat}
+{last:localhost::|:/bin/cat}
+terminated
+== a file that includes itself stops
+ERROR: ParseFile(): nesting too deep, not parsing `loop.d/1.cf'
+{c:localhost::|:/bin/cat}
+terminated
