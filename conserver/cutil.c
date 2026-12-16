@@ -838,6 +838,16 @@ int FileClose(CONSFILE **pcfp) {
     return retval;
 }
 
+#if HAVE_OPENSSL
+/* SSL_get_error() looks at the process's list of past SSL errors, so one left
+ * by another connection can make this one look like it failed.  Call this
+ * before each SSL operation whose result goes to SSL_get_error().
+ */
+static void ClearSSLErrors(void) {
+    ERR_clear_error();
+}
+#endif
+
 /* returns: -1 on error or eof, >= 0 for valid reads */
 int FileRead(CONSFILE *cfp, void *buf, int len) {
     int retval = -1;
@@ -881,6 +891,7 @@ int FileRead(CONSFILE *cfp, void *buf, int len) {
             if (cfp->wbuf->used <= 1)
                 FD_CLR(cfp->fd, &winit);
         }
+        ClearSSLErrors();
         retval = SSL_read(cfp->ssl, buf, len);
         switch (SSL_get_error(cfp->ssl, retval)) {
         case SSL_ERROR_NONE:
@@ -1073,6 +1084,7 @@ int FileWrite(CONSFILE *cfp, FLAG bufferonly, const char *buf, int len) {
              * so the while() loop is a noop.  but, just in case i
              * read something wrong, we treat SSL_write like write().
              */
+            ClearSSLErrors();
             retval = SSL_write(cfp->ssl, buf, len);
             switch (SSL_get_error(cfp->ssl, retval)) {
             case SSL_ERROR_NONE:
@@ -1641,6 +1653,7 @@ int FileSSLAccept(CONSFILE *cfp) {
     cfp->waitForRead = FLAGFALSE;
 
     CONDDEBUG((1, "FileSSLAccept(): about to SSL_accept() for fd %d", cfp->fd));
+    ClearSSLErrors();
     retval = SSL_accept(cfp->ssl);
     switch (SSL_get_error(cfp->ssl, retval)) {
     case SSL_ERROR_NONE:
