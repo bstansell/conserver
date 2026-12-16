@@ -978,6 +978,7 @@ int VerifyEmptyDirectory(char *d) {
  * exit happy
  */
 int main(int argc, char **argv) {
+    static char errbuf[BUFSIZ]; /* static, as it's used until exit */
     int i;
     FILE *fpConfig = (FILE *)0;
     static char acOpts[] = "7a:b:c:C:dDEFhiL:m:M:noO:p:P:RSTuU:Vv";
@@ -1016,8 +1017,12 @@ int main(int argc, char **argv) {
         Error("open(/dev/null): %s", strerror(errno));
         Bye(EX_OSFILE);
     }
+    /* write whole lines, so that those of several processes don't mix.
+     * stderr needs a buffer of ours: musl has none for it, and ignores
+     * _IOLBF without one
+     */
     setvbuf(stdout, NULL, _IOLBF, BUFSIZ);
-    setvbuf(stderr, NULL, _IOLBF, BUFSIZ);
+    setvbuf(stderr, errbuf, _IOLBF, sizeof(errbuf));
 
     /* Initialize the break list */
     InitBreakList();
