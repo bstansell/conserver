@@ -6,13 +6,13 @@
 [help]
  .       disconnect                     ;       move to another console
  a       attach read/write              b       send broadcast message
- c       toggle flow control            d       down a console
+ c       toggle flow control            d       close console and log (down)
  e       change escape sequence         f       force attach read/write
  g       group info                     i       information dump
  L       toggle logging on/off          l?      break sequence list
  l0      send break per config file     l1-9a-z send specific break sequence
  m       display message of the day     n       write a note to the logfile
- o       (re)open the tty and log file  p       playback the last 60 lines
+ o       (re)open console and log (up)  p       playback the last 60 lines
  P       set number of playback lines   r       replay the last 20 lines
  R       set number of replay lines     s       spy mode (read only)
  u       show host status               v       show version info
@@ -51,13 +51,13 @@
 [help]
  .       disconnect                     ;       move to another console
  a       attach read/write              b       send broadcast message
- c       toggle flow control            d       down a console
+ c       toggle flow control            d       close console and log (down)
  e       change escape sequence         f       force attach read/write
  g       group info                     i       information dump
  L       toggle logging on/off          l?      break sequence list
  l0      send break per config file     l1-9a-z send specific break sequence
  m       display message of the day     n       write a note to the logfile
- o       (re)open the tty and log file  p       playback the last 60 lines
+ o       (re)open console and log (up)  p       playback the last 60 lines
  P       set number of playback lines   r       replay the last 20 lines
  R       set number of replay lines     s       spy mode (read only)
  u       show host status               v       show version info
