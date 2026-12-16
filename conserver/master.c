@@ -40,9 +40,6 @@ static sig_atomic_t fSawQuit = 0, fSawHUP = 0, fSawUSR2 = 0, fSawUSR1 = 0,
                     fSawCHLD = 0;
 CONSCLIENT *pCLmfree = (CONSCLIENT *)0;
 CONSCLIENT *pCLmall = (CONSCLIENT *)0;
-#if HAVE_DMALLOC && DMALLOC_MARK_CLIENT_CONNECTION
-static unsigned long dmallocMarkClientConnection = 0;
-#endif
 
 static void FlagSawCHLD(int sig) { fSawCHLD = 1; }
 
@@ -300,10 +297,6 @@ void DropMasterClient(CONSCLIENT *pCLServing, FLAG force) {
     pCLmfree = pCLServing;
 
     /* we didn't touch pCLServing->pCLscan so the loop works */
-#if HAVE_DMALLOC && DMALLOC_MARK_CLIENT_CONNECTION
-    CONDDEBUG((1, "Master(): dmalloc / MarkClientConnection"));
-    dmalloc_log_changed(dmallocMarkClientConnection, 1, 0, 1);
-#endif
 }
 
 void DoNormalRead(CONSCLIENT *pCLServing) {
@@ -876,9 +869,6 @@ void Master(void) {
 
         /* accept new connections and deal with them
          */
-#if HAVE_DMALLOC && DMALLOC_MARK_CLIENT_CONNECTION
-        dmallocMarkClientConnection = dmalloc_mark();
-#endif
 
 #if !USE_IPV6
         so = sizeof(struct sockaddr_in);
@@ -890,10 +880,6 @@ void Master(void) {
         }
         if (cfd < 0) {
             Error("Master(): accept(%u): %s", msfd, strerror(errno));
-#if HAVE_DMALLOC && DMALLOC_MARK_CLIENT_CONNECTION
-            CONDDEBUG((1, "Master(): dmalloc / MarkClientConnection"));
-            dmalloc_log_changed(dmallocMarkClientConnection, 1, 0, 1);
-#endif
             continue;
         }
 
@@ -906,10 +892,6 @@ void Master(void) {
 
         if ((CONSFILE *)0 == pCLmfree->fd) {
             Error("Master(): FileOpenFD(%u): %s", cfd, strerror(errno));
-#if HAVE_DMALLOC && DMALLOC_MARK_CLIENT_CONNECTION
-            CONDDEBUG((1, "Master(): dmalloc / MarkClientConnection"));
-            dmalloc_log_changed(dmallocMarkClientConnection, 1, 0, 1);
-#endif
             continue;
         }
 

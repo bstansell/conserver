@@ -4714,13 +4714,7 @@ SECTION sections[] = {
 
 void ReadCfg(char *filename, FILE *fp) {
     int i;
-#if HAVE_DMALLOC && DMALLOC_MARK_READCFG
-    unsigned long dmallocMarkReadCfg = 0;
-#endif
 
-#if HAVE_DMALLOC && DMALLOC_MARK_READCFG
-    dmallocMarkReadCfg = dmalloc_mark();
-#endif
     isStartup = (pGroups == (GRPENT *)0 && pRCList == (REMOTE *)0);
 
     /* IsMe() caches are only good for one read: pick up any interface
@@ -4763,11 +4757,6 @@ void ReadCfg(char *filename, FILE *fp) {
 
     /* ready to read in the data */
     ParseFile(filename, fp, 0);
-
-#if HAVE_DMALLOC && DMALLOC_MARK_READCFG
-    CONDDEBUG((1, "ReadCfg(): dmalloc / MarkReadCfg"));
-    dmalloc_log_changed(dmallocMarkReadCfg, 1, 0, 1);
-#endif
 }
 
 void ReReadCfg(int fd, int msfd) {

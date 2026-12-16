@@ -19,6 +19,7 @@ version 8.4.3 (unreleased):
           such as Alpine
         - Remove the Solaris and Red Hat packaging files from contrib, which were badly
           out of date
+        - Remove the --with-dmalloc configure option
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,

@@ -93,10 +93,6 @@ CONFIG defConfig = {(STRING *)0,
 
 CONSFILE *unifiedlog = (CONSFILE *)0;
 
-#if HAVE_DMALLOC && DMALLOC_MARK_MAIN
-unsigned long dmallocMarkMain = 0;
-#endif
-
 #if HAVE_OPENSSL
 SSL_CTX *ctx = (SSL_CTX *)0;
 
@@ -394,9 +390,6 @@ static void Version(void) {
     static STRING *acA2 = (STRING *)0;
     int i;
     char *optionlist[] = {
-#if HAVE_DMALLOC
-        "dmalloc",
-#endif
 #if HAVE_FREEIPMI
         "freeipmi",
 #endif
@@ -454,21 +447,6 @@ static void Version(void) {
         }
     }
     Msg("options: %s", acA1->string);
-#if HAVE_DMALLOC
-    BuildString((char *)0, acA1);
-    BuildStringChar('0' + DMALLOC_VERSION_MAJOR, acA1);
-    BuildStringChar('.', acA1);
-    BuildStringChar('0' + DMALLOC_VERSION_MINOR, acA1);
-    BuildStringChar('.', acA1);
-    BuildStringChar('0' + DMALLOC_VERSION_PATCH, acA1);
-#if defined(DMALLOC_VERSION_BETA)
-    if (DMALLOC_VERSION_BETA != 0) {
-        BuildString("-b", acA1);
-        BuildStringChar('0' + DMALLOC_VERSION_BETA, acA1);
-    }
-#endif
-    Msg("dmalloc version: %s", acA1->string);
-#endif
 #if HAVE_FREEIPMI
     BuildString((char *)0, acA1);
     BuildStringChar('0' + LIBIPMICONSOLE_VERSION_MAJOR, acA1);
@@ -677,10 +655,6 @@ void DumpDataStructures(void) {
         tmpString = AllocString();
 #endif
 
-#if HAVE_DMALLOC && DMALLOC_MARK_MAIN
-    CONDDEBUG((1, "DumpDataStructures(): dmalloc / MarkMain"));
-    dmalloc_log_changed(dmallocMarkMain, 1, 0, 1);
-#endif
 #define EMPTYSTR(x) x == (char *)0 ? "(null)" : x
 #define FLAGSTR(x) x == FLAGTRUE ? "true" : (x == FLAGFALSE ? "false" : "unset")
     if (!fDebug)
@@ -1451,10 +1425,6 @@ int main(int argc, char **argv) {
         config->setproctitle = pConfig->setproctitle;
     else
         config->setproctitle = defConfig.setproctitle;
-#endif
-
-#if HAVE_DMALLOC && DMALLOC_MARK_MAIN
-    dmallocMarkMain = dmalloc_mark();
 #endif
 
     if (pGroups == (GRPENT *)0 && pRCList == (REMOTE *)0) {

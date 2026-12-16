@@ -17,7 +17,6 @@ AH_TEMPLATE([HAVE_OPENSSL], [have openssl support])
 AH_TEMPLATE([HAVE_GSSAPI], [have gss-api support])
 AH_TEMPLATE([HAVE_FREEIPMI], [have freeipmi support])
 AH_TEMPLATE([STRIP_REALM], [retry username without @REALM with gss-api authentication])
-AH_TEMPLATE([HAVE_DMALLOC], [have dmalloc support])
 AH_TEMPLATE([HAVE_SA_LEN],[Defined if sa_len member exists in struct sockaddr])
 AH_TEMPLATE([TRUST_REVERSE_DNS],[Defined if we trust reverse DNS])
 AH_TEMPLATE([USE_EXTENDED_MESSAGES],[Defined if we produce extended messages])
@@ -667,51 +666,6 @@ AC_ARG_WITH(freeipmi,
     fi]
 )
 
-cons_with_dmalloc="NO"
-AC_ARG_WITH(dmalloc,
-    AS_HELP_STRING([--with-dmalloc@<:@=PATH@:>@],
-	[Compile in dmalloc support]),
-    [if test "$withval" != "no"; then
-	if test "$withval" != "yes"; then
-	    DMALLOCCPPFLAGS="-I$withval/include"
-	    if test "$use_dash_r" != "yes"; then
-		DMALLOCLDFLAGS="-L$withval/lib"
-	    else
-		DMALLOCLDFLAGS="-L$withval/lib -R$withval/lib"
-	    fi
-	else
-	    DMALLOCCPPFLAGS=""
-	    DMALLOCLDFLAGS=""
-	fi
-
-	oCPPFLAGS="$CPPFLAGS"
-	oLDFLAGS="$LDFLAGS"
-	oLIBS="$LIBS"
-	have_dmalloc=no
-
-	CPPFLAGS="$CPPFLAGS $DMALLOCCPPFLAGS"
-	LDFLAGS="$LDFLAGS $DMALLOCLDFLAGS"
-
-	AC_CHECK_HEADER([dmalloc.h],
-	    [LIBS="$LIBS -ldmalloc"
-	    AC_MSG_CHECKING(for dmalloc libraries -ldmalloc)
-	    AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <dmalloc.h>
-		]], [[dmalloc_debug(0)]])],
-		[AC_MSG_RESULT(yes)
-		cons_with_dmalloc="YES"
-		AC_DEFINE(HAVE_DMALLOC)
-		have_dmalloc=yes],
-		[AC_MSG_RESULT(no)])],)
-
-	if test $have_dmalloc = no; then
-	    LIBS="$oLIBS"
-	    CPPFLAGS="$oCPPFLAGS"
-	    LDFLAGS="$oLDFLAGS"
-	fi
-    fi]
-)
-
-
 dnl ### Check for needed functions. ################################
 
 cons_with_pam="NO"
@@ -806,7 +760,6 @@ echo "             FreeIPMI (--with-freeipmi)  : $cons_with_freeipmi"
 if [ $cons_with_gssapi = "YES" ]; then
 echo "         strip @REALM (--with-striprealm): $cons_strip_realm"
 fi
-echo "              dmalloc (--with-dmalloc)   : $cons_with_dmalloc"
 echo "          PAM support (--with-pam)       : $cons_with_pam"
 echo "         IPv6 support (--with-ipv6)      : $cons_with_ipv6"
 echo ""
