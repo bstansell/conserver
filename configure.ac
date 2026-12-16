@@ -24,7 +24,6 @@ AH_TEMPLATE([USE_EXTENDED_MESSAGES],[Defined if we produce extended messages])
 AH_TEMPLATE([USE_UNIX_DOMAIN_SOCKETS],[Defined if we use Unix domain sockets])
 AH_TEMPLATE([USE_IPV6], [Defined if building with IPv6 support])
 AH_TEMPLATE([UDSDIR], [Directory for Unix domain sockets])
-AH_TEMPLATE([FOR_CYCLADES_TS], [Defined if building for a Cyclades TS])
 AH_TEMPLATE([REQ_SERVER_CERT], [Defined if client requires server SSL certificate])
 AH_TEMPLATE([TRUST_UDS_CRED], [Defined if we trust credentials from UDS client])
 
@@ -277,19 +276,6 @@ AC_ARG_WITH(rpath,
 		;;
 	esac],
 	[AC_MSG_RESULT(no)])
-
-AC_MSG_CHECKING(whether we are building for a Cyclades TS)
-AC_ARG_WITH(cycladests,
-	AS_HELP_STRING([--with-cycladests],[(deprecated - noop) Build for a Cyclades TS]),
-	[case "$withval" in
-	    yes)
-		AC_DEFINE(FOR_CYCLADES_TS)
-		AC_MSG_RESULT(yes)
-		;;
-	    *)
-		AC_MSG_RESULT(no)
-		;;
-	esac],[AC_MSG_RESULT(no)])
 
 INSTALL_STRIP=-s
 AC_MSG_CHECKING(whether to strip installed binaries)

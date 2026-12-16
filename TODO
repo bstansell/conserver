@@ -51,8 +51,6 @@ Bryan Stansell
       really would be nice to have a raw socket and do the right thing.
     - this does work, using the 'initcmd' option, so, all done?
 
-- cyclades ts1000/2000 port : "Moses, Joel" <jmoses@deloitte.com>
-
 - strftime() idea for logfile names : Lars Kellogg-Stedman <lars@larsshack.org>
 
 - 9600baud log replay?

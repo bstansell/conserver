@@ -14,6 +14,7 @@ version 8.4.3 (unreleased):
           not always "host lookup error"
         - Remove autologin, which wasn't built by default or maintained
         - Remove support for HP-UX
+        - Remove the deprecated --with-cycladests configure option
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,
