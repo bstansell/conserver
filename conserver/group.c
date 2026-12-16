@@ -718,9 +718,6 @@ int CheckPass(char *pcUser, const char *pcWord, FLAG empty_check) {
     struct passwd *pwd;
     int retval = AUTH_SUCCESS;
     char *pass;
-#if HAVE_ISCOMSEC && HAVE_GETPRPWNAM
-    struct pr_passwd *prpwd;
-#endif
 #if HAVE_GETSPNAM
     struct spwd *spwd;
 #endif
@@ -733,18 +730,6 @@ int CheckPass(char *pcUser, const char *pcWord, FLAG empty_check) {
     }
     pass = pwd->pw_passwd;
 
-#if HAVE_ISCOMSEC && HAVE_GETPRPWNAM
-    if (iscomsec()) {
-        CONDDEBUG((1, "CheckPass(): trusted password check"));
-        if ((prpwd = getprpwnam(pcUser)) == (struct pr_passwd *)0) {
-            CONDDEBUG((1, "CheckPass(): getprpwnam(%s): %s", pcUser,
-                       strerror(errno)));
-            retval = AUTH_NOUSER;
-            goto finished_pass;
-        }
-        pass = prpwd->ufld.fd_encrypt;
-    }
-#endif
 
 #if HAVE_GETSPNAM
     if ('x' == pass[0] && '\000' == pass[1]) {
@@ -770,12 +755,7 @@ int CheckPass(char *pcUser, const char *pcWord, FLAG empty_check) {
         else
             salt = pass;
 
-#if HAVE_ISCOMSEC && HAVE_BIGCRYPT
-        if (iscomsec())
-            encrypted = bigcrypt(pcWord, salt);
-        else
-#endif
-            encrypted = crypt(pcWord, salt);
+        encrypted = crypt(pcWord, salt);
         /* crypt() returns NULL for a hash it can't use (a locked account's
          * "!" or "*" with libxcrypt on RHEL and others): no match
          */
@@ -787,10 +767,6 @@ int CheckPass(char *pcUser, const char *pcWord, FLAG empty_check) {
 
 finished_pass:
     endpwent();
-#if HAVE_ISCOMSEC && HAVE_GETPRPWNAM
-    if (iscomsec())
-        endprpwent();
-#endif
 #if HAVE_GETSPNAM
     endspent();
 #endif

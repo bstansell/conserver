@@ -13,6 +13,7 @@ version 8.4.3 (unreleased):
         - Builds without IPv6: say why a hostname lookup failed, such as "Unknown host",
           not always "host lookup error"
         - Remove autologin, which wasn't built by default or maintained
+        - Remove support for HP-UX
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,

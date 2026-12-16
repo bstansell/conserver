@@ -67,7 +67,6 @@ static int GetPseudoTTY(STRING *slave, int *slaveFD) {
     int c;
     /* clone list and idea stolen from xemacs distribution */
     static char *clones[] = {"/dev/ptmx",      /* Various systems */
-                             "/dev/ptm/clone", /* HPUX */
                              "/dev/ptc",       /* AIX */
                              (char *)0};
 

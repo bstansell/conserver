@@ -373,15 +373,6 @@ AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <sys/types.h>
 dnl ### Host specific checks. ######################################
 AC_CANONICAL_HOST
 
-case "$host" in
-*-*-hpux*)
-    CPPFLAGS="$CPPFLAGS -D_XOPEN_SOURCE_EXTENDED=1"
-    AC_CHECK_LIB(xnet,t_error,,AC_MSG_ERROR([-lxnet needed on HP-UX]))
-    AC_CHECK_LIB(sec,getspnam)
-    AC_CHECK_HEADERS(hpsecurity.h prot.h)
-    AC_CHECK_FUNCS(bigcrypt iscomsec getprpwnam)
-    ;;
-esac
 
 dnl ### Check for libraries. #######################################
 AC_SEARCH_LIBS(socket,socket)

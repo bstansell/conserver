@@ -198,14 +198,6 @@ extern char *sys_errlist[];
 #include <crypt.h>
 #endif
 
-#ifdef HAVE_HPSECURITY_H
-#include <hpsecurity.h>
-#endif
-
-#ifdef HAVE_PROT_H
-#include <prot.h>
-#endif
-
 #ifdef HAVE_GETOPT_H
 #include <getopt.h>
 #endif

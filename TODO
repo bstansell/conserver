@@ -21,7 +21,6 @@ Bryan Stansell
 
 - alternate (md5) password encryption support in conserver.passwd
     - actually happens if the crypt() call supports it, like under linux
-    - hpux has bigcrypt() also, which we support, so maybe we're covered
 
 - config file examples for various configurations
     - sample conserver.cf has some...but it's not explained well
