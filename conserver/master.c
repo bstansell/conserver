@@ -46,9 +46,6 @@ static unsigned long dmallocMarkClientConnection = 0;
 
 static void FlagSawCHLD(int sig) {
     fSawCHLD = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGCHLD, FlagSawCHLD);
-#endif
 }
 
 /* check all the kids and respawn as needed.				(fine)
@@ -117,9 +114,6 @@ static void FixKids(int msfd) {
  */
 static void FlagQuitIt(int arg) {
     fSawQuit = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGTERM, FlagQuitIt);
-#endif
 }
 
 /* yes, this is basically the same as FlagQuitIt but we *may*
@@ -127,30 +121,18 @@ static void FlagQuitIt(int arg) {
  */
 static void FlagSawINT(int arg) {
     fSawQuit = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGINT, FlagSawINT);
-#endif
 }
 
 static void FlagSawHUP(int arg) {
     fSawHUP = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGHUP, FlagSawHUP);
-#endif
 }
 
 static void FlagSawUSR2(int arg) {
     fSawUSR2 = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGUSR2, FlagSawUSR2);
-#endif
 }
 
 static void FlagSawUSR1(int arg) {
     fSawUSR1 = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGUSR1, FlagSawUSR1);
-#endif
 }
 
 /* Signal all the kids...

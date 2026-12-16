@@ -774,14 +774,8 @@ static void ReapVirt(void) {
 
 static sig_atomic_t fSawReapVirt = 0;
 
-#if HAVE_SIGACTION
-static
-#endif
-    void FlagReapVirt(int sig) {
+static void FlagReapVirt(int sig) {
     fSawReapVirt = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGCHLD, FlagReapVirt);
-#endif
 }
 
 /* invoke the execcmd command */

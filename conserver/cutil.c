@@ -458,16 +458,12 @@ void Verbose(const char *fmt, ...) {
 }
 
 void SimpleSignal(int sig, void (*disp)(int)) {
-#if HAVE_SIGACTION
     struct sigaction sa;
 
     sa.sa_handler = disp;
     sa.sa_flags = 0;
     sigemptyset(&sa.sa_mask);
     sigaction(sig, &sa, NULL);
-#else
-    signal(sig, disp);
-#endif
 }
 
 /* Switch a newly forked child to uid and gid, as the execrunas, initrunas

@@ -30,29 +30,17 @@ static int GetPseudoTTY(STRING *slave, int *slaveFD) {
     int sfd = -1;
     int opty = 0;
     char *pcName;
-#if HAVE_SIGACTION
     sigset_t oldmask, newmask;
-#else
-    extern void FlagReapVirt(int);
-#endif
 
-#if HAVE_SIGACTION
     sigemptyset(&newmask);
     sigaddset(&newmask, SIGCHLD);
     if (sigprocmask(SIG_BLOCK, &newmask, &oldmask) < 0)
         Error("GetPseudoTTY(): sigprocmask(SIG_BLOCK): %s", strerror(errno));
-#else
-    SimpleSignal(SIGCHLD, SIG_DFL);
-#endif
 
     opty = openpty(&fd, &sfd, NULL, NULL, NULL);
 
-#if HAVE_SIGACTION
     if (sigprocmask(SIG_SETMASK, &oldmask, NULL) < 0)
         Error("GetPseudoTTY(): sigprocmask(SIG_SETMASK): %s", strerror(errno));
-#else
-    SimpleSignal(SIGCHLD, FlagReapVirt);
-#endif
 
     if (opty != 0) {
         if (fd >= 0)
@@ -76,11 +64,7 @@ static int GetPseudoTTY(STRING *slave, int *slaveFD) {
     int fd = -1;
     int sfd = -1;
     char *pcName;
-#if HAVE_SIGACTION
     sigset_t oldmask, newmask;
-#else
-    extern void FlagReapVirt(int);
-#endif
     int c;
     /* clone list and idea stolen from xemacs distribution */
     static char *clones[] = {"/dev/ptmx",      /* Various systems */
@@ -97,25 +81,17 @@ static int GetPseudoTTY(STRING *slave, int *slaveFD) {
     if (fd < 0)
         return -1;
 
-#if HAVE_SIGACTION
     sigemptyset(&newmask);
     sigaddset(&newmask, SIGCHLD);
     if (sigprocmask(SIG_BLOCK, &newmask, &oldmask) < 0)
         Error("GetPseudoTTY(): sigprocmask(SIG_BLOCK): %s", strerror(errno));
-#else
-    SimpleSignal(SIGCHLD, SIG_DFL);
-#endif
 
 #if HAVE_GRANTPT
     grantpt(fd); /* change permission of slave */
 #endif
 
-#if HAVE_SIGACTION
     if (sigprocmask(SIG_SETMASK, &oldmask, NULL) < 0)
         Error("GetPseudoTTY(): sigprocmask(SIG_SETMASK): %s", strerror(errno));
-#else
-    SimpleSignal(SIGCHLD, FlagReapVirt);
-#endif
 
 #if HAVE_UNLOCKPT
     unlockpt(fd); /* unlock slave */

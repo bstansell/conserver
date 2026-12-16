@@ -804,9 +804,6 @@ finished_pass:
  */
 static void FlagSawChldHUP(int sig) {
     fSawChldHUP = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGHUP, FlagSawChldHUP);
-#endif
 }
 
 /* on an USR2 close and re-open log files so lop can trim them		(ksb)
@@ -814,9 +811,6 @@ static void FlagSawChldHUP(int sig) {
  */
 static void FlagSawChldUSR2(int sig) {
     fSawChldUSR2 = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGUSR2, FlagSawChldUSR2);
-#endif
 }
 
 void ConsoleError(CONSENT *pCE) {
@@ -858,9 +852,6 @@ static void ReOpen(GRPENT *pGE) {
 
 static void FlagReUp(int sig) {
     fSawReUp = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGUSR1, FlagReUp);
-#endif
 }
 
 static struct delay {
@@ -1224,24 +1215,15 @@ void WriteLog(CONSENT *pCE, char *s, int len) {
 
 static void FlagGoAway(int sig) {
     fSawGoAway = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGTERM, FlagGoAway);
-#endif
 }
 
 /* yep, basically the same...ah well, maybe someday */
 static void FlagGoAwayAlso(int sig) {
     fSawGoAway = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGINT, FlagGoAwayAlso);
-#endif
 }
 
 static void FlagReapVirt(int sig) {
     fSawReapVirt = 1;
-#if !HAVE_SIGACTION
-    SimpleSignal(SIGCHLD, FlagReapVirt);
-#endif
 }
 
 /* on a TERM we have to cleanup utmp entries (ask ptyd to do it)	(ksb)
