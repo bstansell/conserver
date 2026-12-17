@@ -9,7 +9,6 @@ sbindir = @sbindir@
 sysconfdir = @sysconfdir@
 mandir = @mandir@
 datadir = @datadir@
-pkglibdir = @libexecdir@/conserver
 exampledir = $(datadir)/examples/conserver
 
 ### Installation programs and flags
@@ -37,7 +36,7 @@ CONSERVER_HDRS = ../config.h $(top_srcdir)/compat.h $(srcdir)/access.h \
 		 $(srcdir)/group.h $(srcdir)/main.h $(srcdir)/master.h \
 		 $(srcdir)/readcfg.h $(srcdir)/version.h
 
-ALL = conserver convert
+ALL = conserver
 
 
 all: $(ALL)
@@ -46,8 +45,6 @@ $(CONSERVER_OBJS): $(CONSERVER_HDRS)
 
 conserver: $(CONSERVER_OBJS)
 	$(LINK.o) $^ $(LOADLIBES) $(LDLIBS) -o $@
-
-convert: convert.o cutil.o
 
 clean:
 	rm -f *~ *.o $(ALL) core
@@ -62,7 +59,5 @@ install: conserver
 	$(INSTALL) -m 0644 conserver.man $(DESTDIR)$(mandir)/man8/conserver.8
 	$(MKDIR) $(DESTDIR)$(exampledir)
 	$(INSTALL) conserver.rc $(DESTDIR)$(exampledir)
-	$(MKDIR) $(DESTDIR)$(pkglibdir)
-	$(INSTALL) convert $(DESTDIR)$(pkglibdir)/convert
 
 .PHONY: clean distclean install
