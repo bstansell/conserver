@@ -10,3 +10,7 @@ ERROR: [i1] connect timeout: forcing down
 tried again
 -- reload, nothing changed: reset 0 time(s)
 -- reload, new ipmikg: reset 1 time(s)
+-- warnings about files with passwords that all users can read
+warning: all users can read `DIR/pw.cf', which holds IPMI passwords or keys
+warning: all users can read `DIR/kg.cf', which holds IPMI passwords or keys
+warning: all users can read `DIR/file', which holds an IPMI password

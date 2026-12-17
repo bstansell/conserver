@@ -42,6 +42,7 @@ int maxfd = 0;
 int debugLineNo = 0;
 const char *debugFileName = (char *)0;
 int isMaster = 1;
+void (*parseFileCheck)(const char *) = 0;
 
 /* in the routines below (the init code) we can bomb if malloc fails	(ksb)
  */
@@ -2512,6 +2513,9 @@ void ParseFile(const char *filename, FILE *fp, int level) {
             Error("ParseFile(): nesting too deep, not parsing `%s'", filename);
         return;
     }
+
+    if (parseFileCheck != 0)
+        parseFileCheck(filename);
 
     /* set some globals */
     line = 1;

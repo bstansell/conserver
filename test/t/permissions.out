@@ -1,0 +1,16 @@
+-- readable, without secrets: no warning
+-- c.cf is writable
+warning: all users can change `DIR/c.cf'
+-- an included file is writable
+warning: all users can change `DIR/more.cf'
+-- writable by the group only: no warning
+-- the password file is writable
+warning: all users can change `DIR/pw'
+-- and has an encrypted password
+warning: all users can change `DIR/pw'
+warning: all users can read `DIR/pw', which holds encrypted passwords
+-- no longer open to all users: no warning
+-- in a directory that keeps other users out: no warning
+== a running server, which checks again at a reload
+0
+warning: all users can read `DIR/pw', which holds encrypted passwords

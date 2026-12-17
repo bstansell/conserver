@@ -70,3 +70,18 @@ server_require_ssl=1
 start_server c.cf || return
 printf 'L login dev\nL exit\n' | wire "$PORT" | sed -n 's/^  < //p'
 try "console -E" "" -E
+stop_server
+
+# the scratch directory keeps other users out, so use one that doesn't
+echo "-- the private key's file is open to all users"
+open=`mktemp -d /tmp/conserver-open.XXXXXX` || return
+trap 'rm -rf "$open"' 0
+chmod 755 "$open"
+cat "$t/tls-server.pem" >"$open/server.pem"
+echo 'console c { type exec; exec /bin/cat; master 127.0.0.1; }' >c.cf
+for mode in 666 644 640; do
+    echo "mode $mode"
+    chmod $mode "$open/server.pem"
+    syntax_check c.cf -c "$open/server.pem" | grep warning: |
+	sed "s,$open,DIR,"
+done

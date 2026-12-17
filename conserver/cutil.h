@@ -155,6 +155,8 @@ extern int line;           /* used by ParseFile */
 extern const char *file;   /* used by ParseFile */
 extern SECTION sections[]; /* used by ParseFile */
 extern int isMaster;
+/* if set, ParseFile calls this with the name of each file it reads */
+extern void (*parseFileCheck)(const char *);
 extern STRING *allStrings;
 
 extern const char *StrTime(time_t *);

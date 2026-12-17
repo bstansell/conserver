@@ -58,6 +58,16 @@ console simple {
 }
 .fi
 .ft
+.PP
+When it starts, and when it rereads its configuration,
+.B conserver
+logs a warning if all users on its host can change this file or one that
+it includes, or can read one that has IPMI passwords or keys in it.
+It does the same for each
+.B passwordfile
+and for the
+.B sslcredentials
+file, which holds a private key.
 .SH PARSER
 .PP
 The parser has six characters that it considers special.

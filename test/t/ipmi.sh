@@ -57,3 +57,26 @@ reload() {
 }
 echo "-- reload, nothing changed: reset `reload ''` time(s)"
 echo "-- reload, new ipmikg: reset `reload 's/key1/key2/'` time(s)"
+
+# the scratch directory keeps other users out, so use one that doesn't
+echo "-- warnings about files with passwords that all users can read"
+open=`mktemp -d /tmp/conserver-open.XXXXXX` || return
+trap 'rm -rf "$open"' 0
+chmod 755 "$open"
+for f in pw.cf kg.cf; do
+    secret='password p;'
+    [ $f = kg.cf ] && secret='ipmikg key1;'
+    for c in a b; do
+	echo "console $c$f { type ipmi; host 127.0.0.1; master 127.0.0.1; $secret }"
+    done >"$open/$f"
+done
+echo secret >"$open/file"
+cat >"$open/c.cf" <<C
+#include $open/pw.cf
+#include $open/kg.cf
+console c { type ipmi; host 127.0.0.1; master 127.0.0.1; passwordfile $open/file; }
+C
+chmod 644 "$open"/*
+syntax_check "$open/c.cf" | grep warning: | sed "s,$open,DIR,g"
+chmod 640 "$open"/*
+syntax_check "$open/c.cf" | grep warning:

@@ -29,6 +29,11 @@ So any user with a login on the conserver host can connect with their
 login password.
 Create the file, even an empty one, to prevent that.
 .PP
+When it starts, and when it rereads its configuration,
+.B conserver
+logs a warning if all users on its host can change the file, or if they
+can read it and it has encrypted passwords.
+.PP
 Clients connecting from
 .B trusted
 hosts (see
