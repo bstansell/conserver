@@ -43,7 +43,7 @@ try() {
 	# out on its first read or write, whichever comes first
 	_r="refused: SSL error after the handshake"
     else
-	_r="refused: `grep -v '^ *[0-9]*:error:' client.out | tr -d '\r' | head -1`"
+	_r="refused: `grep -v '^ *[0-9]*:error:' client.out | tr -d '\r' | head -n 1`"
     fi
     printf '%-32s %s\n' "$_what" "$_r"
 }

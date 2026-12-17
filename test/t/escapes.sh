@@ -5,7 +5,7 @@ echo "=== console -e: which escape characters are accepted"
 for e in '^?c' '^Ac' 'M-^?c' '^[c' '^?' '^%c'; do
     printf '%-7s ' "$e"
     limit 15 /dev/null "$CONSOLE" -e "$e" -M 127.0.0.1 -p 1 -C /dev/null x 2>&1 |
-	head -1 | sed 's/console: .*[Cc]onnect.*/accepted (then no server)/'
+	head -n 1 | sed 's/console: .*[Cc]onnect.*/accepted (then no server)/'
 done
 
 cat >c.cf <<'C'
