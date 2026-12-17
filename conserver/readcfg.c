@@ -1245,6 +1245,12 @@ void CheckPasswdPerms(void) {
                    hashes ? "encrypted passwords" : (const char *)0);
 }
 
+#if HAVE_OPENSSL
+void CheckCredentialsPerms(void) {
+    CheckFilePerms(config->sslcredentials, "an SSL private key");
+}
+#endif
+
 #if HAVE_FREEIPMI
 void ProcessIpmiKG(CONSENT *c, char *id) {
     char s;
@@ -5103,6 +5109,7 @@ void ReReadCfg(int fd, int msfd) {
                 }
             }
         }
+        CheckCredentialsPerms();
         if (optConf->sslcacertificatefile == (char *)0) {
             if (pConfig->sslcacertificatefile == (char *)0) {
                 if (config->sslcacertificatefile != (char *)0) {

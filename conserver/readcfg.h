@@ -67,6 +67,9 @@ extern SUBST *substData; /* substitution function data */
 extern void ReadCfg(char *, FILE *);
 extern void ReReadCfg(int, int);
 extern void CheckPasswdPerms(void);
+#if HAVE_OPENSSL
+extern void CheckCredentialsPerms(void);
+#endif
 extern void DestroyBreakList(void);
 extern void InitBreakList(void);
 extern void DestroyTaskList(void);

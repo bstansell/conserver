@@ -1410,6 +1410,7 @@ int main(int argc, char **argv) {
         config->sslcredentials = StrDup(pConfig->sslcredentials);
     else
         config->sslcredentials = StrDup(defConfig.sslcredentials);
+    CheckCredentialsPerms();
 
     if (optConf->sslcacertificatefile != (char *)0)
         config->sslcacertificatefile = StrDup(optConf->sslcacertificatefile);

@@ -10,3 +10,10 @@ ok
 encryption required
 goodbye
 console -E                       refused: 127.0.0.1: encryption required
+-- the private key's file is open to all users
+mode 666
+warning: all users can change `DIR/server.pem'
+warning: all users can read `DIR/server.pem', which holds an SSL private key
+mode 644
+warning: all users can read `DIR/server.pem', which holds an SSL private key
+mode 640

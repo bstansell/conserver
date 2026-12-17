@@ -20,9 +20,9 @@ version 8.4.3 (unreleased):
         - Remove the Solaris and Red Hat packaging files from contrib, which were badly
           out of date
         - Remove the --with-dmalloc configure option
-        - Warn if all users can change conserver.cf, a file it includes or conserver.passwd,
-          or can read one that has encrypted or IPMI passwords in it (suggested by Erik
-          Sjolund)
+        - Warn if all users can change conserver.cf, a file it includes, conserver.passwd or
+          the sslcredentials file, or can read one that has passwords or a private key in it
+          (suggested by Erik Sjolund)
         - contrib/maketestcerts now makes certificates that current versions of OpenSSL
           accept, with 2048-bit keys and SHA-256
 
