@@ -25,6 +25,8 @@ version 8.4.3 (unreleased):
           (suggested by Erik Sjolund)
         - contrib/maketestcerts now makes certificates that current versions of OpenSSL
           accept, with 2048-bit keys and SHA-256
+        - Remove the convert program, which converted a conserver.cf from before version
+          8.0.0.  To upgrade from a version that old, use the convert in 8.4.2
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,

@@ -16,6 +16,5 @@ Makefile
 /conserver/conserver
 /conserver/conserver.man
 /conserver/conserver.rc
-/conserver/convert
 /console/console
 /console/console.man
