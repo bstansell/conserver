@@ -52,7 +52,7 @@ access * { trusted 127.0.0.1; }
 C
 start_server c.cf || return
 # the first one to start
-first() { sed -n 's/.*\[\([a-d]\)\] pid .*/\1/p' server.log | head -1; }
+first() { sed -n 's/.*\[\([a-d]\)\] pid .*/\1/p' server.log | head -n 1; }
 wait_for 10 grep -q '\] pid ' server.log
 f=`first`
 printf '\005cd\005c.' | con_in $f >/dev/null

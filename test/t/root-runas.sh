@@ -46,7 +46,7 @@ wait_for 10 ran task_u
 sleep 1
 for f in e_none.log e_user.log e_usergrp.log e_grp.log e_baduser.log \
     e_badgrp.log i_user i_baduser task_u task_b; do
-    r=`grep -h uid= "out/$f" 2>/dev/null | tr -d '\r' | head -1 |
+    r=`grep -h uid= "out/$f" 2>/dev/null | tr -d '\r' | head -n 1 |
 	sed 's/[0-9]*(/(/g'`
     printf '%-14s %s\n' "$f" "${r:-(didn't run)}"
 done

@@ -97,7 +97,7 @@ wire() {
 # group_port: the port of the server's first group process
 group_port() {
     printf 'L login dev\nL groups\n' | wire "$PORT" |
-	sed -n 's/^  < \([0-9][0-9]*\)[0-9:]*$/\1/p' | head -1
+	sed -n 's/^  < \([0-9][0-9]*\)[0-9:]*$/\1/p' | head -n 1
 }
 
 # skip <reason>: stop here, and report the test as skipped

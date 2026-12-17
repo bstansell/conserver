@@ -35,4 +35,4 @@ stop_server
 grep -c '^\[' server.log
 grep -e '^conserver.com version' -e '^started as' -e '^INFO: group #1' \
     server.log | tidy
-grep '^INFO: \[one\]' server.log | head -1 | tidy
+grep '^INFO: \[one\]' server.log | head -n 1 | tidy

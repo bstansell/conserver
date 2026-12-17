@@ -20,7 +20,7 @@ start_server c.cf || return
 
 tries() { grep -c '\[i1\] on 127.0.0.1$' server.log; }
 wait_for 10 test "`tries`" -ge 1
-echo "-- logged: `grep '\[i1\] on ' server.log | strip_log | head -1`"
+echo "-- logged: `grep '\[i1\] on ' server.log | strip_log | head -n 1`"
 
 echo "-- console -u while connecting"
 con -u | tr -d '\r' | sed 's/  */ /g'
@@ -36,7 +36,7 @@ echo "-- attached while connecting"
 con_from waiting i1 | tr -d '\r'
 
 echo "-- after the timeout"
-grep 'connect timeout' server.log | strip_log | head -1
+grep 'connect timeout' server.log | strip_log | head -n 1
 retried() { [ "`tries`" -ge 2 ]; }
 wait_for 10 retried && echo "tried again" || echo "didn't try again"
 
