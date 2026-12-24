@@ -534,6 +534,35 @@ void RestoreFiles(void) {
         Error("RestoreFiles(): setrlimit(): %s", strerror(errno));
 }
 
+/* accept() failed with err: returns true if that should be reported.  When
+ * we're out of descriptors (or memory), the connection stays in the queue and
+ * select() would return for it again at once, so set *retry to when to try
+ * again (see AcceptPaused()), and only report the first failure in a row.  The
+ * caller sets *retry to 0 when accept() works.
+ */
+int AcceptFailed(int err, time_t *retry) {
+    int first = (*retry == (time_t)0);
+
+    switch (err) {
+    case EMFILE:
+    case ENFILE:
+    case ENOBUFS:
+    case ENOMEM:
+        *retry = time((time_t *)0) + 1;
+        return first;
+    }
+    return 1;
+}
+
+/* true if it's not yet time to retry accept().  It's never more than a second
+ * away, unless the clock was set back.
+ */
+int AcceptPaused(time_t retry) {
+    time_t now = time((time_t *)0);
+
+    return retry > now && retry <= now + 1;
+}
+
 int GetMaxFiles(void) {
     int mf;
     mf = sysconf(_SC_OPEN_MAX);

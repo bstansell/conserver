@@ -4155,6 +4155,7 @@ static void Kiddie(GRPENT *pGE, int sfd) {
     fd_set wmask;
     struct timeval tv;
     struct timeval *tvp;
+    time_t acceptRetry = (time_t)0;
 
     /* nuke the other group lists - of no use in the child */
     while (pGroups != (GRPENT *)0) {
@@ -4414,6 +4415,16 @@ static void Kiddie(GRPENT *pGE, int sfd) {
         rmask = rinit;
         wmask = winit;
 
+        /* leave new connections waiting if we can't accept them yet */
+        if (AcceptPaused(acceptRetry)) {
+            FD_CLR(sfd, &rmask);
+            if (tvp == (struct timeval *)0 || tv.tv_sec > 1) {
+                tv.tv_sec = 1;
+                tv.tv_usec = 0;
+                tvp = &tv;
+            }
+        }
+
         if ((ret = select(maxfd, &rmask, &wmask, (fd_set *)0, tvp)) == -1) {
             if (errno != EINTR) {
                 Error("Kiddie(): select(): %s", strerror(errno));
@@ -4657,9 +4668,12 @@ static void Kiddie(GRPENT *pGE, int sfd) {
         so = sizeof(INADDR_STYPE);
         fd = accept(sfd, (struct sockaddr *)&pGE->pCLfree->cnct_port, &so);
         if (fd < 0) {
-            Error("Kiddie(): accept(): %s", strerror(errno));
+            int err = errno;
+            if (AcceptFailed(err, &acceptRetry))
+                Error("Kiddie(): accept(): %s", strerror(err));
             continue;
         }
+        acceptRetry = (time_t)0;
 
         if (SetFlags(fd, O_NONBLOCK, 0)) {
             pGE->pCLfree->fd = FileOpenFD(fd, simpleSocket);

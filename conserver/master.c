@@ -610,6 +610,9 @@ void Master(void) {
     int msfd = -1;
     socklen_t so;
     fd_set rmask, wmask;
+    struct timeval tv;
+    struct timeval *tvp;
+    time_t acceptRetry = (time_t)0;
 #if USE_IPV6 || !USE_UNIX_DOMAIN_SOCKETS
 #if USE_IPV6
     struct addrinfo *rp;
@@ -802,8 +805,16 @@ void Master(void) {
         rmask = rinit;
         wmask = winit;
 
-        if (-1 ==
-            select(maxfd, &rmask, &wmask, (fd_set *)0, (struct timeval *)0)) {
+        /* leave new connections waiting if we can't accept them yet */
+        tvp = (struct timeval *)0;
+        if (AcceptPaused(acceptRetry)) {
+            FD_CLR(msfd, &rmask);
+            tv.tv_sec = 1;
+            tv.tv_usec = 0;
+            tvp = &tv;
+        }
+
+        if (-1 == select(maxfd, &rmask, &wmask, (fd_set *)0, tvp)) {
             if (errno != EINTR) {
                 Error("Master(): select(): %s", strerror(errno));
                 break;
@@ -879,9 +890,12 @@ void Master(void) {
                 cfd = 0;
         }
         if (cfd < 0) {
-            Error("Master(): accept(%u): %s", msfd, strerror(errno));
+            int err = errno;
+            if (AcceptFailed(err, &acceptRetry))
+                Error("Master(): accept(%u): %s", msfd, strerror(err));
             continue;
         }
+        acceptRetry = (time_t)0;
 
         /* set to non-blocking and wrap in a File object */
         if (SetFlags(cfd, O_NONBLOCK, 0)) {
