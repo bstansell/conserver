@@ -4953,6 +4953,18 @@ void Spawn(GRPENT *pGE, int msfd) {
     pGE->port = ntohs(lstn_port.sin_port);
 #endif
 
+    /* listen before forking: with SO_REUSEADDR, the next group could bind to
+     * the same port until then
+     */
+    if (listen(sfd, SOMAXCONN) < 0) {
+#if USE_UNIX_DOMAIN_SOCKETS
+        Error("Spawn(): listen(%s): %s", lstn_port.sun_path, strerror(errno));
+#else
+        Error("Spawn(): listen(%hu): %s", pGE->port, strerror(errno));
+#endif
+        Bye(EX_OSERR);
+    }
+
     fflush(stderr);
     fflush(stdout);
     switch (pid = fork()) {
@@ -4961,17 +4973,6 @@ void Spawn(GRPENT *pGE, int msfd) {
         Bye(EX_OSERR);
     default:
         close(sfd);
-        /* hmm...there seems to be a potential linux bug here as well.
-         * if you have a parent and child both sharing a socket and the
-         * parent is able to close it and create a new socket (same port
-         * request) before the child is able to listen() and you have
-         * been using SO_REUSEADDR, then you get two processes listening
-         * to the same port - only one appears to get the connections.
-         * sleeping a bit not only throttles startup impact (a bit) but
-         * it gives the child a chance to listen() before the parent
-         * possibly opens another socket to the port.  this really is only
-         * an issue if you use the same port with -p and -b, i think.
-         */
         Sleep(750000); /* pause 0.75 sec to throttle startup a bit */
         pGE->pid = pid;
         return;
@@ -5018,14 +5019,6 @@ void Spawn(GRPENT *pGE, int msfd) {
         pCLmfree = pCL;
     }
 
-    if (listen(sfd, SOMAXCONN) < 0) {
-#if USE_UNIX_DOMAIN_SOCKETS
-        Error("Spawn(): listen(%s): %s", lstn_port.sun_path, strerror(errno));
-#else
-        Error("Spawn(): listen(%hu): %s", pGE->port, strerror(errno));
-#endif
-        Bye(EX_OSERR);
-    }
     Kiddie(pGE, sfd);
 
     /* should never get here...but on errors we could */

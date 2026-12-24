@@ -37,6 +37,8 @@ version 8.4.3 (unreleased):
           opening more connections than the limit on open files allows.  The server now
           tries again once a second, and logs the error once until a connection is accepted
           (reported by Weicheng Lin, Laile Xi and Kejin Xu)
+        - When several group processes were restarted at once, two could be given the same
+          port, and one of them exited and had to be restarted again
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,
