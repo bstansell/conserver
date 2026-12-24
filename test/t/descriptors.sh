@@ -26,12 +26,10 @@ done
 echo "== more clients than descriptors, on the master"
 printf 'H 1040\n' | wire "$PORT"
 
-echo "== and on a group, where a console then needs one"
+echo "== and on a group, which keeps some free, so a console can come up"
 gp=`group_port`
 printf 'L login dev\nH 1040\nL call later\nW 1\n' | wire "$gp"
-wait_for 10 grep -q 'later.*pseudo-tty' server.log
-# without the reason, which is worded differently by musl
-strip_log <server.log | sed -n 's/\(later.*pseudo-tty\):.*/\1/p'
+grep -c 'later.*forcing down' server.log
 
 echo "== both still answer"
 echo 'L exit' | wire "$PORT"

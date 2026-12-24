@@ -127,6 +127,8 @@ parent process will automatically respawn any child process that dies.
 .PP
 Each process can have at most FD_SETSIZE files open (1024 on most systems),
 counting its client connections, consoles and logfiles.
+It keeps 16 of them free for its own use (or a quarter, if the limit is
+under 64) by leaving new clients waiting when there are no others.
 If the limit on open files (``ulimit \-n'') is higher when
 .B conserver
 starts, it lowers its own to that, but commands it runs, such as those of

@@ -885,7 +885,8 @@ void Master(void) {
         so = sizeof(struct sockaddr_in);
 #endif
         for (cfd = 0; cfd == 0;) {
-            cfd = accept(msfd, (struct sockaddr *)&pCLmfree->cnct_port, &so);
+            cfd = AcceptClient(msfd, (struct sockaddr *)&pCLmfree->cnct_port,
+                               &so);
             if (cfd < 0 && errno == EINTR)
                 cfd = 0;
         }

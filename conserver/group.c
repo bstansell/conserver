@@ -4666,7 +4666,8 @@ static void Kiddie(GRPENT *pGE, int sfd) {
         /* accept new connections and deal with them
          */
         so = sizeof(INADDR_STYPE);
-        fd = accept(sfd, (struct sockaddr *)&pGE->pCLfree->cnct_port, &so);
+        fd =
+            AcceptClient(sfd, (struct sockaddr *)&pGE->pCLfree->cnct_port, &so);
         if (fd < 0) {
             int err = errno;
             if (AcceptFailed(err, &acceptRetry))

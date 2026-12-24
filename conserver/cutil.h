@@ -169,6 +169,7 @@ extern int FallBack(char **, int *);
 extern void RunAs(char *, uid_t, gid_t);
 extern void LimitFiles(void);
 extern void RestoreFiles(void);
+extern int AcceptClient(int, struct sockaddr *, socklen_t *);
 extern int AcceptFailed(int, time_t *);
 extern int AcceptPaused(time_t);
 extern int GetMaxFiles(void);

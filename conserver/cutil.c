@@ -534,6 +534,34 @@ void RestoreFiles(void) {
         Error("RestoreFiles(): setrlimit(): %s", strerror(errno));
 }
 
+/* accept() a client, but only if that leaves some descriptors free: it fails
+ * with EMFILE when fewer than RESERVED_FILES would be.  They're for what the
+ * process has to do however many clients there are: the socket for a group
+ * that's restarted, the config and password files, logfiles, name lookups,
+ * bringing a console back up.  It does one such thing at a time and closes
+ * most of them again, so the number doesn't depend on how many groups there
+ * are.
+ */
+#define RESERVED_FILES 16
+int AcceptClient(int sfd, struct sockaddr *addr, socklen_t *len) {
+    struct rlimit rl, low;
+    int fd, err, limited = 0;
+
+    /* descriptors are given out lowest first, so a lower limit does it */
+    if (getrlimit(RLIMIT_NOFILE, &rl) == 0) {
+        low = rl;
+        low.rlim_cur -=
+            rl.rlim_cur / 4 < RESERVED_FILES ? rl.rlim_cur / 4 : RESERVED_FILES;
+        limited = (setrlimit(RLIMIT_NOFILE, &low) == 0);
+    }
+    fd = accept(sfd, addr, len);
+    err = errno;
+    if (limited && setrlimit(RLIMIT_NOFILE, &rl) != 0)
+        Error("AcceptClient(): setrlimit(): %s", strerror(errno));
+    errno = err;
+    return fd;
+}
+
 /* accept() failed with err: returns true if that should be reported.  When
  * we're out of descriptors (or memory), the connection stays in the queue and
  * select() would return for it again at once, so set *retry to when to try

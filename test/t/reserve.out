@@ -1,0 +1,14 @@
+== fill the master
+  (greeted: not all)
+== all the groups exit, and are restarted
+restarted
+exit(0), restarting
+exit(0), restarting
+exit(0), restarting
+== reload with another console
+started its group
+== consoles
+ d                          up   <none>
+ c                          up   <none>
+ b                          up   <none>
+ a                          up   <none>

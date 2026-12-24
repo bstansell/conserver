@@ -6,7 +6,7 @@ task 4096
   < ok
 > (hold 1040 more)
   (greeted: not all)
-== and on a group, where a console then needs one
+== and on a group, which keeps some free, so a console can come up
   < ok
 > login dev
   < ok
@@ -15,7 +15,7 @@ task 4096
 > call later
   < [attached]
   (wait 1)
-ERROR: [later] failed to allocate pseudo-tty
+0
 == both still answer
   < ok
 > exit
