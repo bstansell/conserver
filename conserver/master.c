@@ -613,6 +613,7 @@ void Master(void) {
     struct timeval tv;
     struct timeval *tvp;
     time_t acceptRetry = (time_t)0;
+    time_t now, deadline, next;
 #if USE_IPV6 || !USE_UNIX_DOMAIN_SOCKETS
 #if USE_IPV6
     struct addrinfo *rp;
@@ -802,11 +803,30 @@ void Master(void) {
             break;
         }
 
+        /* drop clients that took too long to log in */
+        now = time((time_t *)0);
+        next = (time_t)0;
+        for (pCL = pCLmall; pCL != (CONSCLIENT *)0; pCL = pCL->pCLscan) {
+            if ((deadline = LoginDeadline(pCL, now)) == (time_t)0)
+                continue;
+            if (deadline <= now) {
+                Verbose("<master> login timeout for %s", pCL->peername->string);
+                DropMasterClient(pCL, FLAGTRUE);
+            } else if (next == (time_t)0 || deadline < next)
+                next = deadline;
+        }
+
         rmask = rinit;
         wmask = winit;
 
-        /* leave new connections waiting if we can't accept them yet */
         tvp = (struct timeval *)0;
+        if (next != (time_t)0) {
+            tv.tv_sec = next - now;
+            tv.tv_usec = 0;
+            tvp = &tv;
+        }
+
+        /* leave new connections waiting if we can't accept them yet */
         if (AcceptPaused(acceptRetry)) {
             FD_CLR(msfd, &rmask);
             tv.tv_sec = 1;
@@ -939,6 +959,7 @@ void Master(void) {
 
         /* init the fsm */
         pCL->iState = S_IDENT;
+        pCL->loginTimer = time((time_t *)0) + LOGIN_TIMEOUT;
         BuildString((char *)0, pCL->accmd);
         BuildString((char *)0, pCL->peername);
         BuildString((char *)0, pCL->username);

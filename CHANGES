@@ -42,6 +42,9 @@ version 8.4.3 (unreleased):
         - Clients can no longer use up all of a process's open files: 16 are kept free, so
           that the server can still restart a group process (it exited if it couldn't),
           reread its configuration and bring consoles up
+        - Clients now have 120 seconds to log in, after which the server drops the
+          connection.  Clients that never logged in could stay connected forever, and keep
+          others out
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,

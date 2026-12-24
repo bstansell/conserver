@@ -832,6 +832,7 @@ int FileClose(CONSFILE **pcfp) {
         CONDDEBUG(
             (2, "FileClose(): performing a SSL_free() on fd %d", cfp->fd));
         SSL_free(cfp->ssl);
+        cfp->ssl = (SSL *)0;
         /* set the sucker back to a simpleSocket and recall so we
          * do all that special stuff we oh so love...and make sure
          * we return so we don't try and free(0).  -bryan
@@ -849,6 +850,11 @@ int FileClose(CONSFILE **pcfp) {
     } else {
         CONDDEBUG((2, "FileClose(): closed fd %d", cfp->fd));
     }
+#if HAVE_OPENSSL
+    /* it's not an SSLSocket until the handshake is done */
+    if (cfp->ssl != (SSL *)0)
+        SSL_free(cfp->ssl);
+#endif
     DestroyString(cfp->wbuf);
 #if DEBUG_CONSFILE_IO
     if (cfp->debugwfd != -1)

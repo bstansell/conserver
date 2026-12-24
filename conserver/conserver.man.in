@@ -134,6 +134,8 @@ If the limit on open files (``ulimit \-n'') is higher when
 starts, it lowers its own to that, but commands it runs, such as those of
 consoles and tasks, get the original limit.
 .PP
+Clients that haven't logged in 120 seconds after they connect are dropped.
+.PP
 The following signals are propagated by the parent process to its children.
 .TP 10
 SIGTERM, SIGINT

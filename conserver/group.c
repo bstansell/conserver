@@ -4149,6 +4149,7 @@ static void Kiddie(GRPENT *pGE, int sfd) {
     int ret;
     time_t tyme;
     time_t tymer;
+    time_t deadline;
     int fd;
     socklen_t so;
     fd_set rmask;
@@ -4277,6 +4278,19 @@ static void Kiddie(GRPENT *pGE, int sfd) {
         /* check for timeouts with consoles */
         tymer = (time_t)0;
         tyme = time((time_t *)0);
+
+        /* drop clients that took too long to log in */
+        for (pCLServing = pGE->pCLall; pCLServing != (CONSCLIENT *)0;
+             pCLServing = pCLServing->pCLscan) {
+            if ((deadline = LoginDeadline(pCLServing, tyme)) == (time_t)0)
+                continue;
+            if (deadline <= tyme) {
+                Verbose("<group> login timeout for %s",
+                        pCLServing->peername->string);
+                DisconnectClient(pGE, pCLServing, (char *)0, FLAGTRUE);
+            } else if (tymer == (time_t)0 || deadline < tymer)
+                tymer = deadline;
+        }
 
         /* check for state timeouts (currently connect() timeouts) */
         if (timers[T_STATE] != (time_t)0 && tyme >= timers[T_STATE]) {
@@ -4730,6 +4744,7 @@ static void Kiddie(GRPENT *pGE, int sfd) {
          */
         pCL->fecho = 0;
         pCL->iState = S_IDENT;
+        pCL->loginTimer = time((time_t *)0) + LOGIN_TIMEOUT;
         pCL->ic[0] = DEFATTN;
         pCL->ic[1] = DEFESC;
         pCL->replay = DEFREPLAY;

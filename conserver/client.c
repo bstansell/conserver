@@ -556,3 +556,16 @@ setpeer:
         free(peername);
     return retval;
 }
+
+/* when a client has to be logged in by, or 0 if it already is.  That includes
+ * the time for an SSL or GSSAPI handshake, and nothing the client sends
+ * extends it.
+ */
+time_t LoginDeadline(CONSCLIENT *pCL, time_t now) {
+    if (pCL->iState != S_IDENT && pCL->iState != S_PASSWD)
+        return (time_t)0;
+    /* the clock was set back */
+    if (pCL->loginTimer > now + LOGIN_TIMEOUT)
+        pCL->loginTimer = now + LOGIN_TIMEOUT;
+    return pCL->loginTimer;
+}
