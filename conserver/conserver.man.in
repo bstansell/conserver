@@ -135,6 +135,9 @@ starts, it lowers its own to that, but commands it runs, such as those of
 consoles and tasks, get the original limit.
 .PP
 Clients that haven't logged in 120 seconds after they connect are dropped.
+There's no limit after that, but TCP keepalives, with the system's times
+(two hours to the first probe on most systems), detect clients whose host
+went away without closing the connection.
 .PP
 The following signals are propagated by the parent process to its children.
 .TP 10

@@ -45,6 +45,8 @@ version 8.4.3 (unreleased):
         - Clients now have 120 seconds to log in, after which the server drops the
           connection.  Clients that never logged in could stay connected forever, and keep
           others out
+        - Use TCP keepalives on client connections, so that the server notices clients whose
+          host went away without closing the connection
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,

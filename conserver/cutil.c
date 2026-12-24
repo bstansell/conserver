@@ -546,6 +546,9 @@ void RestoreFiles(void) {
 int AcceptClient(int sfd, struct sockaddr *addr, socklen_t *len) {
     struct rlimit rl, low;
     int fd, err, limited = 0;
+#if USE_IPV6 || !USE_UNIX_DOMAIN_SOCKETS
+    int on = 1;
+#endif
 
     /* descriptors are given out lowest first, so a lower limit does it */
     if (getrlimit(RLIMIT_NOFILE, &rl) == 0) {
@@ -558,6 +561,17 @@ int AcceptClient(int sfd, struct sockaddr *addr, socklen_t *len) {
     err = errno;
     if (limited && setrlimit(RLIMIT_NOFILE, &rl) != 0)
         Error("AcceptClient(): setrlimit(): %s", strerror(errno));
+#if USE_IPV6 || !USE_UNIX_DOMAIN_SOCKETS
+    /* notice, in time, a client whose host went away without closing the
+     * connection.  It fails with EINVAL (on macOS) if it's already closed,
+     * which we'll see when we read from it.
+     */
+    if (fd >= 0 &&
+        setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, (char *)&on, sizeof(on)) < 0 &&
+        errno != EINVAL)
+        Error("AcceptClient(): setsockopt(%d,SO_KEEPALIVE): %s", fd,
+              strerror(errno));
+#endif
     errno = err;
     return fd;
 }
