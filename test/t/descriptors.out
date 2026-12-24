@@ -1,0 +1,27 @@
+== commands get the original limit
+exec 4096
+initcmd 4096
+task 4096
+== more clients than descriptors, on the master
+  < ok
+> (hold 1040 more)
+  (greeted: not all)
+== and on a group, where a console then needs one
+  < ok
+> login dev
+  < ok
+> (hold 1040 more)
+  (greeted: not all)
+> call later
+  < [attached]
+  (wait 1)
+ERROR: [later] failed to allocate pseudo-tty
+== both still answer
+  < ok
+> exit
+  < goodbye
+  <EOF>
+  < ok
+> exit
+  < goodbye
+  <EOF>

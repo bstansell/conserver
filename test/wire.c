@@ -13,6 +13,8 @@
  *   L text     send "text\r\n"
  *   B bytes    send bytes, with \r \n \t \\ \xNN and \NNN (octal) escapes
  *   W secs     wait and read for that long
+ *   H count    open count more connections, and hold them until the end;
+ *              shows whether the server greeted all of them
  *
  * What's sent is shown as "> text"; what's received as "  < text", with
  * \r\n shown as a line break, 0xFF as <IAC>, and other control bytes as
@@ -186,6 +188,48 @@ static struct addrinfo *numeric(const char *host, const char *port) {
     return ai;
 }
 
+/* connect to where the first connection went; returns the socket or -1 */
+static int another(void) {
+    struct sockaddr_storage ss;
+    socklen_t len = sizeof(ss);
+    int s;
+
+    if (getpeername(sock, (struct sockaddr *)&ss, &len) < 0 ||
+        (s = socket(ss.ss_family, SOCK_STREAM, 0)) < 0)
+        return -1;
+    if (connect(s, (struct sockaddr *)&ss, len) < 0) {
+        close(s);
+        return -1;
+    }
+    return s;
+}
+
+/* open and hold connections.  Waiting for each greeting keeps the server's
+ * queue short; once one doesn't come, the server isn't accepting, so don't
+ * wait for the rest.  (On macOS, a failed accept() closes the connection.)
+ */
+static void hold(int count) {
+    int i, greeted = 0, waiting = 1;
+
+    for (i = 0; i < count; i++) {
+        struct pollfd pfd;
+        char c;
+
+        if ((pfd.fd = another()) < 0) {
+            printf("  <connection failed: %s>\n", strerror(errno));
+            fflush(stdout);
+            return;
+        }
+        pfd.events = POLLIN;
+        if (waiting && poll(&pfd, 1, 2000) == 1 && read(pfd.fd, &c, 1) == 1)
+            greeted++;
+        else
+            waiting = 0;
+    }
+    printf("  (greeted: %s)\n", greeted == count ? "all" : "not all");
+    fflush(stdout);
+}
+
 int main(int argc, char **argv) {
     const char *host = "127.0.0.1", *source = NULL, *dir = NULL;
     struct addrinfo *dst, *src = NULL;
@@ -274,6 +318,11 @@ connected:
         case 'W':
             printf("  (wait %s)\n", arg);
             slurp((long)(atof(arg) * 1000));
+            break;
+        case 'H':
+            printf("> (hold %s more)\n", arg);
+            fflush(stdout);
+            hold(atoi(arg));
             break;
         default:
             printf("bad script line: %s\n", line);

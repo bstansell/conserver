@@ -20,6 +20,7 @@
 #if HAVE_SYS_SOCKIO_H
 #include <sys/sockio.h>
 #endif
+#include <sys/resource.h>
 #if HAVE_OPENSSL
 #include <openssl/ssl.h>
 #endif
@@ -498,6 +499,39 @@ void RunAs(char *who, uid_t uid, gid_t gid) {
         Error("[%s] setuid(%lu): %s", who, (unsigned long)uid, strerror(errno));
         exit(EX_OSERR);
     }
+}
+
+/* the limit on open files we were started with, if LimitFiles() lowered it */
+static struct rlimit startFiles;
+static int filesLimited = 0;
+
+/* select() and the FD_*() macros only work on descriptors below FD_SETSIZE;
+ * FD_SET() on a higher one writes past the end of the fd_set.  So make sure
+ * we never get one, wherever it would come from: past the limit, accept(),
+ * open() and so on fail instead.
+ */
+void LimitFiles(void) {
+    struct rlimit rl;
+
+    if (getrlimit(RLIMIT_NOFILE, &startFiles) != 0) {
+        Error("LimitFiles(): getrlimit(): %s", strerror(errno));
+        Bye(EX_OSERR);
+    }
+    if (startFiles.rlim_cur <= FD_SETSIZE)
+        return;
+    rl = startFiles;
+    rl.rlim_cur = FD_SETSIZE;
+    if (setrlimit(RLIMIT_NOFILE, &rl) != 0) {
+        Error("LimitFiles(): setrlimit(): %s", strerror(errno));
+        Bye(EX_OSERR);
+    }
+    filesLimited = 1;
+}
+
+/* give a command we're about to run the limit we were started with */
+void RestoreFiles(void) {
+    if (filesLimited && setrlimit(RLIMIT_NOFILE, &startFiles) != 0)
+        Error("RestoreFiles(): setrlimit(): %s", strerror(errno));
 }
 
 int GetMaxFiles(void) {

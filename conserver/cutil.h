@@ -167,6 +167,8 @@ extern void Verbose(const char *, ...) PRINTF_LIKE(1, 2);
 extern void SimpleSignal(int, void (*)(int));
 extern int FallBack(char **, int *);
 extern void RunAs(char *, uid_t, gid_t);
+extern void LimitFiles(void);
+extern void RestoreFiles(void);
 extern int GetMaxFiles(void);
 extern char *FmtCtl(int, STRING *);
 extern void FmtCtlStr(const char *, int, STRING *);

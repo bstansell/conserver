@@ -27,6 +27,11 @@ version 8.4.3 (unreleased):
           accept, with 2048-bit keys and SHA-256
         - Remove the convert program, which converted a conserver.cf from before version
           8.0.0.  To upgrade from a version that old, use the convert in 8.4.2
+        - SECURITY: A client that the access list allows could, without logging in, crash the
+          server or write out of bounds in its memory by opening more than about 1000
+          connections, if the limit on open files was above 1024.  The server now lowers its
+          own limit to what select() can handle, usually 1024 (reported by Weicheng Lin,
+          Laile Xi and Kejin Xu)
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,

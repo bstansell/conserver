@@ -1712,6 +1712,7 @@ static int StartTask(CONSENT *pCE, char *cmd, uid_t uid, gid_t gid) {
     }
 #endif
 
+    RestoreFiles();
     RunAs(pCE->server, uid, gid);
 
     SetupTty(pCE, 1);

@@ -458,6 +458,7 @@ void StartInit(CONSENT *pCE) {
     close(pout[0]);
     close(pin[1]);
 
+    RestoreFiles();
     RunAs(pCE->server, pCE->inituid, pCE->initgid);
 
     tcsetpgrp(0, iNewGrp);
@@ -597,6 +598,7 @@ static int VirtDev(CONSENT *pCE) {
         fchown(0, pCE->execuid, -1) != 0)
         Error("[%s] fchown(pty, %lu): %s", pCE->server,
               (unsigned long)pCE->execuid, strerror(errno));
+    RestoreFiles();
     RunAs(pCE->server, pCE->execuid, pCE->execgid);
 
     SetupTty(pCE, 0);
