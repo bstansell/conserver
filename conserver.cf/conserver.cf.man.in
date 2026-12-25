@@ -1367,7 +1367,7 @@ If the null string (``\f3""\fP'') is used, no tasks will be available.
 .TP
 \f3tcpkeepalive\fP \f2number\fP[\f3s\fP|\f3m\fP|\f3h\fP]
 .br
-conserver always turns on TCP keepalive (via SO_KEEPALIVE) for network
+Conserver always turns on TCP keepalive (via SO_KEEPALIVE) for network
 consoles; this sets how quickly it notices a dead connection.
 Once the connection has been idle for
 .I number
