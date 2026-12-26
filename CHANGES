@@ -1,7 +1,7 @@
                                 CHANGES
                                 =======
 
-version 8.4.3 (unreleased):
+version 8.4.3 (December 26, 2026):
         - Fix "make test" failing in the shellname test when run from a terminal where root's
           shell prints escape sequences before a command's output, as bash 5.1 and later do
           (reported by Lukáš Zaoral @lzaoral)
