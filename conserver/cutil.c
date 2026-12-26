@@ -20,6 +20,7 @@
 #if HAVE_SYS_SOCKIO_H
 #include <sys/sockio.h>
 #endif
+#include <sys/resource.h>
 #if HAVE_OPENSSL
 #include <openssl/ssl.h>
 #endif
@@ -500,6 +501,110 @@ void RunAs(char *who, uid_t uid, gid_t gid) {
     }
 }
 
+/* the limit on open files we were started with, if LimitFiles() lowered it */
+static struct rlimit startFiles;
+static int filesLimited = 0;
+
+/* select() and the FD_*() macros only work on descriptors below FD_SETSIZE;
+ * FD_SET() on a higher one writes past the end of the fd_set.  So make sure
+ * we never get one, wherever it would come from: past the limit, accept(),
+ * open() and so on fail instead.
+ */
+void LimitFiles(void) {
+    struct rlimit rl;
+
+    if (getrlimit(RLIMIT_NOFILE, &startFiles) != 0) {
+        Error("LimitFiles(): getrlimit(): %s", strerror(errno));
+        Bye(EX_OSERR);
+    }
+    if (startFiles.rlim_cur <= FD_SETSIZE)
+        return;
+    rl = startFiles;
+    rl.rlim_cur = FD_SETSIZE;
+    if (setrlimit(RLIMIT_NOFILE, &rl) != 0) {
+        Error("LimitFiles(): setrlimit(): %s", strerror(errno));
+        Bye(EX_OSERR);
+    }
+    filesLimited = 1;
+}
+
+/* give a command we're about to run the limit we were started with */
+void RestoreFiles(void) {
+    if (filesLimited && setrlimit(RLIMIT_NOFILE, &startFiles) != 0)
+        Error("RestoreFiles(): setrlimit(): %s", strerror(errno));
+}
+
+/* accept() a client, but only if that leaves some descriptors free: it fails
+ * with EMFILE when fewer than RESERVED_FILES would be.  They're for what the
+ * process has to do however many clients there are: the socket for a group
+ * that's restarted, the config and password files, logfiles, name lookups,
+ * bringing a console back up.  It does one such thing at a time and closes
+ * most of them again, so the number doesn't depend on how many groups there
+ * are.
+ */
+#define RESERVED_FILES 16
+int AcceptClient(int sfd, struct sockaddr *addr, socklen_t *len) {
+    struct rlimit rl, low;
+    int fd, err, limited = 0;
+#if USE_IPV6 || !USE_UNIX_DOMAIN_SOCKETS
+    int on = 1;
+#endif
+
+    /* descriptors are given out lowest first, so a lower limit does it */
+    if (getrlimit(RLIMIT_NOFILE, &rl) == 0) {
+        low = rl;
+        low.rlim_cur -=
+            rl.rlim_cur / 4 < RESERVED_FILES ? rl.rlim_cur / 4 : RESERVED_FILES;
+        limited = (setrlimit(RLIMIT_NOFILE, &low) == 0);
+    }
+    fd = accept(sfd, addr, len);
+    err = errno;
+    if (limited && setrlimit(RLIMIT_NOFILE, &rl) != 0)
+        Error("AcceptClient(): setrlimit(): %s", strerror(errno));
+#if USE_IPV6 || !USE_UNIX_DOMAIN_SOCKETS
+    /* notice, in time, a client whose host went away without closing the
+     * connection.  It fails with EINVAL (on macOS) if it's already closed,
+     * which we'll see when we read from it.
+     */
+    if (fd >= 0 &&
+        setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, (char *)&on, sizeof(on)) < 0 &&
+        errno != EINVAL)
+        Error("AcceptClient(): setsockopt(%d,SO_KEEPALIVE): %s", fd,
+              strerror(errno));
+#endif
+    errno = err;
+    return fd;
+}
+
+/* accept() failed with err: returns true if that should be reported.  When
+ * we're out of descriptors (or memory), the connection stays in the queue and
+ * select() would return for it again at once, so set *retry to when to try
+ * again (see AcceptPaused()), and only report the first failure in a row.  The
+ * caller sets *retry to 0 when accept() works.
+ */
+int AcceptFailed(int err, time_t *retry) {
+    int first = (*retry == (time_t)0);
+
+    switch (err) {
+    case EMFILE:
+    case ENFILE:
+    case ENOBUFS:
+    case ENOMEM:
+        *retry = time((time_t *)0) + 1;
+        return first;
+    }
+    return 1;
+}
+
+/* true if it's not yet time to retry accept().  It's never more than a second
+ * away, unless the clock was set back.
+ */
+int AcceptPaused(time_t retry) {
+    time_t now = time((time_t *)0);
+
+    return retry > now && retry <= now + 1;
+}
+
 int GetMaxFiles(void) {
     int mf;
     mf = sysconf(_SC_OPEN_MAX);
@@ -741,6 +846,7 @@ int FileClose(CONSFILE **pcfp) {
         CONDDEBUG(
             (2, "FileClose(): performing a SSL_free() on fd %d", cfp->fd));
         SSL_free(cfp->ssl);
+        cfp->ssl = (SSL *)0;
         /* set the sucker back to a simpleSocket and recall so we
          * do all that special stuff we oh so love...and make sure
          * we return so we don't try and free(0).  -bryan
@@ -758,6 +864,11 @@ int FileClose(CONSFILE **pcfp) {
     } else {
         CONDDEBUG((2, "FileClose(): closed fd %d", cfp->fd));
     }
+#if HAVE_OPENSSL
+    /* it's not an SSLSocket until the handshake is done */
+    if (cfp->ssl != (SSL *)0)
+        SSL_free(cfp->ssl);
+#endif
     DestroyString(cfp->wbuf);
 #if DEBUG_CONSFILE_IO
     if (cfp->debugwfd != -1)

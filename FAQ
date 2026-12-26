@@ -133,8 +133,8 @@ The FAQ answers the following questions:
     process will have about ( 2 * consoles + users + 1 ) open files
     (-m or --with-maxmemb sets the maximum number of consoles per
     process in the equation).  Although most current operating systems
-    allow a large number of open files per process, the general
-    assumption is it's still pretty low.
+    allow a large number of open files per process, conserver can only
+    use the first 1024 or so (FD_SETSIZE, a limit of select()).
 
     You also have the speed of your conserver host vs the rates at which
     data could be streaming to it.  Go back a decade and this was probably

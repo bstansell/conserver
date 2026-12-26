@@ -149,6 +149,12 @@ when the client's host is trusted, when the user's password in
 conserver.passwd is empty, or when the server trusts the credentials of
 a Unix domain socket client (see conserver(8)).
 
+A client has 120 seconds to log in, counted from when the server accepts
+the connection and including any "ssl" or "gssapi" exchange and the wait
+for the password.  After that, the connection is dropped without a
+message.  This applies to "group" mode as well.  There's no limit once
+the client is logged in.
+
 A command split from its argument by ':' works as well as a space
 ("call:name" is the same as "call name").  Any command that isn't known,
 or isn't allowed yet (like "call" before logging in), gets "unknown

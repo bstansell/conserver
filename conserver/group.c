@@ -1712,6 +1712,7 @@ static int StartTask(CONSENT *pCE, char *cmd, uid_t uid, gid_t gid) {
     }
 #endif
 
+    RestoreFiles();
     RunAs(pCE->server, uid, gid);
 
     SetupTty(pCE, 1);
@@ -4148,12 +4149,14 @@ static void Kiddie(GRPENT *pGE, int sfd) {
     int ret;
     time_t tyme;
     time_t tymer;
+    time_t deadline;
     int fd;
     socklen_t so;
     fd_set rmask;
     fd_set wmask;
     struct timeval tv;
     struct timeval *tvp;
+    time_t acceptRetry = (time_t)0;
 
     /* nuke the other group lists - of no use in the child */
     while (pGroups != (GRPENT *)0) {
@@ -4275,6 +4278,19 @@ static void Kiddie(GRPENT *pGE, int sfd) {
         /* check for timeouts with consoles */
         tymer = (time_t)0;
         tyme = time((time_t *)0);
+
+        /* drop clients that took too long to log in */
+        for (pCLServing = pGE->pCLall; pCLServing != (CONSCLIENT *)0;
+             pCLServing = pCLServing->pCLscan) {
+            if ((deadline = LoginDeadline(pCLServing, tyme)) == (time_t)0)
+                continue;
+            if (deadline <= tyme) {
+                Verbose("<group> login timeout for %s",
+                        pCLServing->peername->string);
+                DisconnectClient(pGE, pCLServing, (char *)0, FLAGTRUE);
+            } else if (tymer == (time_t)0 || deadline < tymer)
+                tymer = deadline;
+        }
 
         /* check for state timeouts (currently connect() timeouts) */
         if (timers[T_STATE] != (time_t)0 && tyme >= timers[T_STATE]) {
@@ -4412,6 +4428,16 @@ static void Kiddie(GRPENT *pGE, int sfd) {
 
         rmask = rinit;
         wmask = winit;
+
+        /* leave new connections waiting if we can't accept them yet */
+        if (AcceptPaused(acceptRetry)) {
+            FD_CLR(sfd, &rmask);
+            if (tvp == (struct timeval *)0 || tv.tv_sec > 1) {
+                tv.tv_sec = 1;
+                tv.tv_usec = 0;
+                tvp = &tv;
+            }
+        }
 
         if ((ret = select(maxfd, &rmask, &wmask, (fd_set *)0, tvp)) == -1) {
             if (errno != EINTR) {
@@ -4654,11 +4680,15 @@ static void Kiddie(GRPENT *pGE, int sfd) {
         /* accept new connections and deal with them
          */
         so = sizeof(INADDR_STYPE);
-        fd = accept(sfd, (struct sockaddr *)&pGE->pCLfree->cnct_port, &so);
+        fd =
+            AcceptClient(sfd, (struct sockaddr *)&pGE->pCLfree->cnct_port, &so);
         if (fd < 0) {
-            Error("Kiddie(): accept(): %s", strerror(errno));
+            int err = errno;
+            if (AcceptFailed(err, &acceptRetry))
+                Error("Kiddie(): accept(): %s", strerror(err));
             continue;
         }
+        acceptRetry = (time_t)0;
 
         if (SetFlags(fd, O_NONBLOCK, 0)) {
             pGE->pCLfree->fd = FileOpenFD(fd, simpleSocket);
@@ -4714,6 +4744,7 @@ static void Kiddie(GRPENT *pGE, int sfd) {
          */
         pCL->fecho = 0;
         pCL->iState = S_IDENT;
+        pCL->loginTimer = time((time_t *)0) + LOGIN_TIMEOUT;
         pCL->ic[0] = DEFATTN;
         pCL->ic[1] = DEFESC;
         pCL->replay = DEFREPLAY;
@@ -4938,6 +4969,18 @@ void Spawn(GRPENT *pGE, int msfd) {
     pGE->port = ntohs(lstn_port.sin_port);
 #endif
 
+    /* listen before forking: with SO_REUSEADDR, the next group could bind to
+     * the same port until then
+     */
+    if (listen(sfd, SOMAXCONN) < 0) {
+#if USE_UNIX_DOMAIN_SOCKETS
+        Error("Spawn(): listen(%s): %s", lstn_port.sun_path, strerror(errno));
+#else
+        Error("Spawn(): listen(%hu): %s", pGE->port, strerror(errno));
+#endif
+        Bye(EX_OSERR);
+    }
+
     fflush(stderr);
     fflush(stdout);
     switch (pid = fork()) {
@@ -4946,17 +4989,6 @@ void Spawn(GRPENT *pGE, int msfd) {
         Bye(EX_OSERR);
     default:
         close(sfd);
-        /* hmm...there seems to be a potential linux bug here as well.
-         * if you have a parent and child both sharing a socket and the
-         * parent is able to close it and create a new socket (same port
-         * request) before the child is able to listen() and you have
-         * been using SO_REUSEADDR, then you get two processes listening
-         * to the same port - only one appears to get the connections.
-         * sleeping a bit not only throttles startup impact (a bit) but
-         * it gives the child a chance to listen() before the parent
-         * possibly opens another socket to the port.  this really is only
-         * an issue if you use the same port with -p and -b, i think.
-         */
         Sleep(750000); /* pause 0.75 sec to throttle startup a bit */
         pGE->pid = pid;
         return;
@@ -5003,14 +5035,6 @@ void Spawn(GRPENT *pGE, int msfd) {
         pCLmfree = pCL;
     }
 
-    if (listen(sfd, SOMAXCONN) < 0) {
-#if USE_UNIX_DOMAIN_SOCKETS
-        Error("Spawn(): listen(%s): %s", lstn_port.sun_path, strerror(errno));
-#else
-        Error("Spawn(): listen(%hu): %s", pGE->port, strerror(errno));
-#endif
-        Bye(EX_OSERR);
-    }
     Kiddie(pGE, sfd);
 
     /* should never get here...but on errors we could */

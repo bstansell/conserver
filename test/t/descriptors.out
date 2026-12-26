@@ -1,0 +1,27 @@
+== commands get the original limit
+exec 4096
+initcmd 4096
+task 4096
+== more clients than descriptors, on the master
+  < ok
+> (hold 1040 more)
+  (greeted: not all)
+== and on a group, which keeps some free, so a console can come up
+  < ok
+> login dev
+  < ok
+> (hold 1040 more)
+  (greeted: not all)
+> call later
+  < [attached]
+  (wait 1)
+0
+== both still answer
+  < ok
+> exit
+  < goodbye
+  <EOF>
+  < ok
+> exit
+  < goodbye
+  <EOF>

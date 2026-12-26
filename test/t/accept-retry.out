@@ -1,0 +1,22 @@
+== Master: more clients than descriptors
+  < ok
+> (hold 80 more)
+  (greeted: not all)
+  (wait 4)
+errors logged: a few at most
+== Master: accepts again
+  < ok
+> exit
+  < goodbye
+  <EOF>
+== Kiddie: more clients than descriptors
+  < ok
+> (hold 80 more)
+  (greeted: not all)
+  (wait 4)
+errors logged: a few at most
+== Kiddie: accepts again
+  < ok
+> exit
+  < goodbye
+  <EOF>

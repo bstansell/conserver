@@ -27,6 +27,26 @@ version 8.4.3 (unreleased):
           accept, with 2048-bit keys and SHA-256
         - Remove the convert program, which converted a conserver.cf from before version
           8.0.0.  To upgrade from a version that old, use the convert in 8.4.2
+        - SECURITY: A client that the access list allows could, without logging in, crash the
+          server or write out of bounds in its memory by opening more than about 1000
+          connections, if the limit on open files was above 1024.  The server now lowers its
+          own limit to what select() can handle, usually 1024 (reported by Weicheng Lin,
+          Laile Xi and Kejin Xu)
+        - SECURITY: A client that the access list allows could, without logging in, make the
+          server use all of a CPU and fill its log with "accept(): Too many open files", by
+          opening more connections than the limit on open files allows.  The server now
+          tries again once a second, and logs the error once until a connection is accepted
+          (reported by Weicheng Lin, Laile Xi and Kejin Xu)
+        - When several group processes were restarted at once, two could be given the same
+          port, and one of them exited and had to be restarted again
+        - Clients can no longer use up all of a process's open files: 16 are kept free, so
+          that the server can still restart a group process (it exited if it couldn't),
+          reread its configuration and bring consoles up
+        - Clients now have 120 seconds to log in, after which the server drops the
+          connection.  Clients that never logged in could stay connected forever, and keep
+          others out
+        - Use TCP keepalives on client connections, so that the server notices clients whose
+          host went away without closing the connection
 
 version 8.4.2 (December 15, 2026):
         - An exec console with no command now runs root's shell named as login(1) does,

@@ -1111,6 +1111,8 @@ int main(int argc, char **argv) {
 
     Msg("%s", MyVersion());
 
+    LimitFiles();
+
     origuser = getlogin();
     curuid = getuid();
 

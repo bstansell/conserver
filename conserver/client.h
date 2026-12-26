@@ -81,7 +81,7 @@ typedef struct client {        /* Connection Information:              */
     CLIENTSTATE iState;      /* state for fsm in server              */
     char caccess;            /* did we trust the remote machine      */
     IOSTATE ioState;         /* state of the socket                  */
-    time_t stateTimer;       /* timer for various ioState states */
+    time_t loginTimer;       /* when to give up on a login           */
     STRING *accmd;           /* the command the user issued          */
     INADDR_STYPE cnct_port;  /* where from                           */
     FLAG confirmed;          /* confirm state                        */
@@ -90,6 +90,12 @@ typedef struct client {        /* Connection Information:              */
     size_t tokenSize;        /* buffer size for GSSAPI token         */
 } CONSCLIENT;
 
+/* seconds a client gets to log in, from when it's accepted */
+#ifndef LOGIN_TIMEOUT
+#define LOGIN_TIMEOUT 120
+#endif
+
+extern time_t LoginDeadline(CONSCLIENT *, time_t);
 extern void Replay(CONSENT *, CONSFILE *, unsigned short);
 extern void HelpUser(CONSCLIENT *);
 extern void FindWrite(CONSENT *);
